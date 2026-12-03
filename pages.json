@@ -1,0 +1,318 @@
+[
+ {
+  "r": "app/ai",
+  "title": "الذكاء الاصطناعي والردود الآلية - ClickChat"
+ },
+ {
+  "r": "app/ai/chatbots",
+  "title": "روبوتات الدردشة · AI - ClickChat"
+ },
+ {
+  "r": "app/ai/knowledge-bases",
+  "title": "قواعد المعرفة · AI - ClickChat"
+ },
+ {
+  "r": "app/ai/providers",
+  "title": "مزوّدو الذكاء الاصطناعي - ClickChat"
+ },
+ {
+  "r": "app/api-docs",
+  "title": "توثيق API - ClickChat"
+ },
+ {
+  "r": "app/api-tokens",
+  "title": "رموز API - ClickChat"
+ },
+ {
+  "r": "app/audit-log",
+  "title": "سجل المراجعة - ClickChat"
+ },
+ {
+  "r": "app/automations",
+  "title": "الأتمتة - ClickChat"
+ },
+ {
+  "r": "app/billing",
+  "title": "الفوترة - ClickChat"
+ },
+ {
+  "r": "app/broadcasts/campaigns",
+  "title": "الحملات · البث - ClickChat"
+ },
+ {
+  "r": "app/broadcasts/campaigns/create",
+  "title": "حملة جديدة · البث - ClickChat"
+ },
+ {
+  "r": "app/broadcasts/email-server",
+  "title": "خادم البريد الإلكتروني - ClickChat"
+ },
+ {
+  "r": "app/broadcasts/sms-gateways",
+  "title": "بوابات SMS - ClickChat"
+ },
+ {
+  "r": "app/contacts",
+  "title": "جهات الاتصال - ClickChat"
+ },
+ {
+  "r": "app/contacts/bulk-import",
+  "title": "استيراد جهات الاتصال بشكل جماعي - ClickChat"
+ },
+ {
+  "r": "app/crm",
+  "title": "إدارة العملاء (CRM) - ClickChat"
+ },
+ {
+  "r": "app/crm/bin",
+  "title": "سلة المحذوفات - ClickChat"
+ },
+ {
+  "r": "app/crm/dashboard",
+  "title": "لوحة المبيعات - ClickChat"
+ },
+ {
+  "r": "app/crm/settings",
+  "title": "إعدادات CRM - ClickChat"
+ },
+ {
+  "r": "app/crm/today",
+  "title": "متابعات اليوم - ClickChat"
+ },
+ {
+  "r": "app/dashboard",
+  "title": "لوحة التحكم - ClickChat"
+ },
+ {
+  "r": "app/ecommerce/orders",
+  "title": "الطلبات - ClickChat"
+ },
+ {
+  "r": "app/ecommerce/products",
+  "title": "المنتجات والمخزون - ClickChat"
+ },
+ {
+  "r": "app/ecommerce/stores",
+  "title": "متاجر التجارة الإلكترونية - ClickChat"
+ },
+ {
+  "r": "app/guides/integration",
+  "title": "دليل ربط واتساب بنظام خارجي (ClickERP) - ClickChat"
+ },
+ {
+  "r": "app/guides/whatsapp",
+  "title": "دليل ربط واتساب للأعمال - ClickChat"
+ },
+ {
+  "r": "app/inbox",
+  "title": "المحادثات - ClickChat"
+ },
+ {
+  "r": "app/inbox/canned-replies",
+  "title": "الردود الجاهزة - ClickChat"
+ },
+ {
+  "r": "app/inbox/labels",
+  "title": "التسميات - ClickChat"
+ },
+ {
+  "r": "app/inbox/monitor",
+  "title": "مراقب المحادثات - ClickChat"
+ },
+ {
+  "r": "app/inbox/routing",
+  "title": "الأقسام والتوجيه - ClickChat"
+ },
+ {
+  "r": "app/inbox/setup",
+  "title": "قنوات المحادثة - ClickChat"
+ },
+ {
+  "r": "app/leads",
+  "title": "أداة جمع العملاء المحتملين - ClickChat"
+ },
+ {
+  "r": "app/media",
+  "title": "مكتبة الوسائط - ClickChat"
+ },
+ {
+  "r": "app/notifications",
+  "title": "الإشعارات - ClickChat"
+ },
+ {
+  "r": "app/onboarding",
+  "title": "البدء - ClickChat"
+ },
+ {
+  "r": "app/pricing",
+  "title": "الأسعار - ClickChat"
+ },
+ {
+  "r": "app/profile",
+  "title": "الملف الشخصي - ClickChat"
+ },
+ {
+  "r": "app/profile/sessions",
+  "title": "الجلسات النشطة - ClickChat"
+ },
+ {
+  "r": "app/profile/two-factor",
+  "title": "المصادقة الثنائية - ClickChat"
+ },
+ {
+  "r": "app/reports/ai",
+  "title": "تقرير استخدام الذكاء الاصطناعي - ClickChat"
+ },
+ {
+  "r": "app/reports/automations",
+  "title": "تقرير الأتمتة - ClickChat"
+ },
+ {
+  "r": "app/reports/calls",
+  "title": "تقرير المكالمات · مركز الاتصال - ClickChat"
+ },
+ {
+  "r": "app/reports/inbox",
+  "title": "أداء صندوق الوارد والوكلاء - ClickChat"
+ },
+ {
+  "r": "app/reports/insights",
+  "title": "تحليلات المحادثات - ClickChat"
+ },
+ {
+  "r": "app/reports/social",
+  "title": "تقرير وسائل التواصل الاجتماعي - ClickChat"
+ },
+ {
+  "r": "app/reports/visitors",
+  "title": "تقرير زوار الموقع - ClickChat"
+ },
+ {
+  "r": "app/segments",
+  "title": "الشرائح - ClickChat"
+ },
+ {
+  "r": "app/settings",
+  "title": "الإعدادات - ClickChat"
+ },
+ {
+  "r": "app/settings/automation/triggers",
+  "title": "المشغّلات - ClickChat"
+ },
+ {
+  "r": "app/settings/notifications",
+  "title": "إعدادات الإشعارات - ClickChat"
+ },
+ {
+  "r": "app/settings/profile/sounds",
+  "title": "أصوات الإشعارات - ClickChat"
+ },
+ {
+  "r": "app/settings/website-chat/help-center",
+  "title": "مركز المساعدة - ClickChat"
+ },
+ {
+  "r": "app/settings/website-chat/sites",
+  "title": "المواقع وكود التضمين - ClickChat"
+ },
+ {
+  "r": "app/social/accounts",
+  "title": "حسابات التواصل الاجتماعي - ClickChat"
+ },
+ {
+  "r": "app/social/calendar",
+  "title": "التقويم · التواصل الاجتماعي - ClickChat"
+ },
+ {
+  "r": "app/social/composer",
+  "title": "منشئ المنشورات · التواصل الاجتماعي - ClickChat"
+ },
+ {
+  "r": "app/social/posts",
+  "title": "منشورات التواصل الاجتماعي - ClickChat"
+ },
+ {
+  "r": "app/subscription",
+  "title": "الاشتراك - ClickChat"
+ },
+ {
+  "r": "app/support",
+  "title": "تذاكر الدعم - ClickChat"
+ },
+ {
+  "r": "app/support/create",
+  "title": "تذكرة جديدة - ClickChat"
+ },
+ {
+  "r": "app/team",
+  "title": "الفريق - ClickChat"
+ },
+ {
+  "r": "app/team-chat",
+  "title": "#عام · الدردشة الداخلية - ClickChat"
+ },
+ {
+  "r": "app/telephony",
+  "title": "المكالمات · مركز الاتصال - ClickChat"
+ },
+ {
+  "r": "app/telephony/center",
+  "title": "الربط والإعدادات · مركز الاتصال - ClickChat"
+ },
+ {
+  "r": "app/telephony/dev",
+  "title": "أدوات المطور · مركز الاتصال - ClickChat"
+ },
+ {
+  "r": "app/telephony/extensions",
+  "title": "ربط التحويلات · مركز الاتصال - ClickChat"
+ },
+ {
+  "r": "app/telephony/live",
+  "title": "مباشر · مركز الاتصال - ClickChat"
+ },
+ {
+  "r": "app/telephony/queues",
+  "title": "الطوابير · مركز الاتصال - ClickChat"
+ },
+ {
+  "r": "app/telephony/team",
+  "title": "الموظفون · مركز الاتصال - ClickChat"
+ },
+ {
+  "r": "app/telephony/tickets",
+  "title": "تذاكر المتابعة · مركز الاتصال - ClickChat"
+ },
+ {
+  "r": "app/webhooks",
+  "title": "Webhooks - ClickChat"
+ },
+ {
+  "r": "app/website-visitors",
+  "title": "زوار الموقع - ClickChat"
+ },
+ {
+  "r": "app/whatsapp/auto-replies",
+  "title": "الردود التلقائية · WhatsApp - ClickChat"
+ },
+ {
+  "r": "app/whatsapp/qr",
+  "title": "أرقام واتساب عبر QR - ClickChat"
+ },
+ {
+  "r": "app/whatsapp/templates",
+  "title": "قوالب WhatsApp - ClickChat"
+ },
+ {
+  "r": "app/whatsapp/templates/create",
+  "title": "قالب جديد · WhatsApp - ClickChat"
+ },
+ {
+  "r": "app/whatsapp/widget",
+  "title": "زر واتساب للموقع - ClickChat"
+ },
+ {
+  "r": "app/workspaces",
+  "title": "مساحات العمل - ClickChat"
+ }
+]
