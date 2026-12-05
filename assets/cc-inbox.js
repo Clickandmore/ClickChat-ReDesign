@@ -15,6 +15,38 @@
     });
   });
 
+  /* ---------------------------------------------------------- channel / number menu */
+  var chan = document.querySelector('.cci-chan');
+  var menu = document.querySelector('.cci-menu');
+  if (chan && menu) {
+    function setMenu(open) {
+      menu.hidden = !open;
+      chan.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) { var on = menu.querySelector('[aria-checked="true"]'); if (on) on.focus(); }
+    }
+    chan.addEventListener('click', function (e) { e.stopPropagation(); setMenu(menu.hidden); });
+    menu.addEventListener('click', function (e) {
+      var item = e.target.closest('[role="menuitemradio"]');
+      if (!item) return;
+      e.stopPropagation();
+      var group = item.hasAttribute('data-label') ? '[data-label]' : ':not([data-label])';
+      menu.querySelectorAll('[role="menuitemradio"]' + group).forEach(function (b) {
+        b.setAttribute('aria-checked', b === item ? 'true' : 'false');
+      });
+      if (item.hasAttribute('data-label')) {
+        var label = item.getAttribute('data-label');
+        chan.querySelector('span').textContent = label;
+        chan.classList.toggle('filtered', label !== 'كل القنوات');
+      }
+      setMenu(false);
+      chan.focus();
+    });
+    document.addEventListener('click', function (e) { if (!menu.hidden && !e.target.closest('.cci-chan-wrap')) setMenu(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !menu.hidden) { setMenu(false); chan.focus(); }
+    });
+  }
+
   var conv = document.querySelector('.cci-conv');
   if (!conv) return;
 

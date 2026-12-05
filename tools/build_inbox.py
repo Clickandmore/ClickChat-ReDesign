@@ -86,12 +86,65 @@ def mark_unread(s, name, count):
     return s[:j] + f'<span class="cci-unread" aria-label="{count} رسائل غير مقروءة">{count}</span>' + s[j:]
 
 
+CHANNELS = [  # (strip title, menu label, brand colour)
+    ('كل المحادثات', 'كل القنوات', '#0B1B3A'),
+    ('واتساب', 'واتساب', '#16A34A'),
+    ('إنستجرام', 'إنستجرام', '#C13584'),
+    ('ماسنجر', 'ماسنجر', '#0866FF'),
+    ('تيليجرام', 'تيليجرام', '#229ED9'),
+    ('دردشة الموقع', 'دردشة الموقع', '#0E7490'),
+]
+
+
+def channel_menu(s):
+    """The channel strip (a whole column) becomes one «القناة» button next to search."""
+    if 'cci-chan' in s:
+        return s
+    items = []
+    for title, label, color in CHANNELS:
+        m = re.search(r'<button type="button" title="' + title + r'"[^>]*>(?:<span[^>]*></span>)?(<svg.*?</svg>)</button>', s, flags=re.S)
+        if not m:
+            raise SystemExit(f'build_inbox: channel {title} not found')
+        on = 'true' if title == 'كل المحادثات' else 'false'
+        count = '<b>597</b>' if on == 'true' else ''
+        items.append(f'<button type="button" role="menuitemradio" aria-checked="{on}" data-label="{label}">'
+                     f'<span class="cci-mi" style="color:{color}">{m.group(1)}</span><span>{label}</span>{count}{icon("check", "cci-tick")}</button>')
+    wa = re.search(r'<button type="button" title="واتساب"[^>]*>(<svg.*?</svg>)</button>', s, flags=re.S).group(1)
+    menu = ('<div class="cci-chan-wrap">'
+            f'<button type="button" class="cci-chan" aria-haspopup="menu" aria-expanded="false" title="القناة ورقم الاستقبال">{icon("layers")}'
+            f'<span>كل القنوات</span>{icon("chevron-down")}</button>'
+            '<div class="cci-menu" role="menu" aria-label="القناة" hidden><p>القناة</p>' + ''.join(items) +
+            '<hr><p>رقم الاستقبال</p>'
+            f'<button type="button" role="menuitemradio" aria-checked="true"><span class="cci-mi" style="color:#16A34A">{wa}</span><span>كل الأرقام</span>{icon("check", "cci-tick")}</button>'
+            '</div></div>')
+    j = s.index('<button type="button" aria-label="فلترة"')
+    return s[:j] + menu + s[j:]
+
+
+TAGS_LINE = re.compile(
+    r'(<button type="button" aria-label="خيارات المحادثة"(?:(?!</button>).)*</button>)</span>'
+    r'<span class="flex items-center gap-1 mt-0.5 overflow-hidden empty:hidden">((?:(?!</div>).)+?)</span></span></div>', re.S)
+
+
+def inline_tags(s):
+    """Tags move up next to the preview, so every row is two lines tall."""
+    return TAGS_LINE.sub(lambda m: f'<span class="cci-rtags">{m.group(2)}</span>{m.group(1)}</span>'
+                                   '<span class="flex items-center gap-1 mt-0.5 overflow-hidden empty:hidden"></span></span></div>', s)
+
+
 def style_list(s):
     s = add_class(s, 'class="wa flex flex-1', 'cci')
     s = add_class(s, 'class="w-[64px] shrink-0 bg-[var(--wa-head)]', 'cci-ch')
     s = add_class(s, 'class="bg-[var(--wa-panel)] flex flex-col min-h-0 w-[340px]', 'cci-list')
+    s = add_class(s, 'class="h-[60px] px-4 flex items-center gap-1 shrink-0"><h1', 'cci-lhead')
+    s = add_class(s, 'class="px-3 pb-2 flex items-center gap-2 shrink-0"><label', 'cci-srow')
+    s = add_class(s, 'class="px-3 pb-2 shrink-0"><button type="button" aria-label="اختيار الرقم"', 'cci-gone')
+    s = add_class(s, 'class="px-3 pb-2 flex gap-2 overflow-x-auto no-scrollbar shrink-0"', 'cci-chips')
     s = add_class(s, 'class="flex-1 flex flex-col items-center justify-center gap-5 bg-[var(--wa-head)]', 'cci-empty')
+    s = channel_menu(s)
+    s = s.replace('placeholder="ابحث بالاسم أو الرقم أو الرسالة"', 'placeholder="بحث بالاسم أو الرقم" title="ابحث بالاسم أو الرقم أو الرسالة"', 1)
     s = rows(s)
+    s = inline_tags(s)
     s = avatar_colors(s)
     s = mark_unread(s, 'gamla4704', 2)
     s = re.sub(r'<!--cci:head-->.*?<!--/cci:head-->', '', s, flags=re.S)
@@ -137,7 +190,7 @@ def thread(wa):
         msg('in', 'حلو، أبغى عرض سعر لتصميم متجر إلكتروني', '10:38 ص', first=True),
         msg('in', '<span class="cci-file"><span>PDF</span><span><b>متطلبات-المتجر.pdf</b><small>صفحتان · <bdi dir="ltr">340 KB</bdi></small></span></span>'
                   'هذي متطلباتنا', '10:38 ص'),
-        f'<div class="cci-sys event">{icon("user-round")}<span>طلب العميل التحدث مع موظف، فتوقف الروبوت وأُسندت المحادثة إلى {ME}</span></div>',
+        f'<div class="cci-sys event">{icon("user-round")}<span>حُوّلت المحادثة من الروبوت إلى {ME} بطلب العميل</span></div>',
         f'<div class="cci-note"><header>{icon("sticky-note")}ملاحظة داخلية · {ME}<span>10:40 ص</span></header>'
         '<mark>@سارة</mark> تابعي معه عرض السعر، العميل مهتم بمتجر على سلة ويبغى ربط واتساب.</div>',
         msg('out', 'أهلاً أستاذ محمود، استلمنا الملف 👍\nبنرسل لك عرض السعر خلال اليوم إن شاء الله.', '10:42 ص', first=True, who='agent'),
@@ -184,53 +237,60 @@ def conversation(wa):
         f'<button type="button" class="cci-send" aria-label="تسجيل رسالة صوتية">{icon("mic", "i-mic")}{icon("send", "i-send")}</button>'
         '</div></div></div>'
     )
+    def sec(title, body, open_=True, extra=''):
+        return (f'<details class="cci-sec"{" open" if open_ else ""}><summary>{title}{extra}{icon("chevron-down", "cci-chev")}</summary>'
+                f'<div class="cci-sec-b">{body}</div></details>')
+
+    chb = f'<span class="cci-chb" style="display:inline-grid">{wa}</span>'
     info = (
         '<aside class="cci-info" aria-label="تفاصيل العميل">'
         '<div class="cci-info-top"><b>تفاصيل العميل</b>'
         f'<button type="button" class="cci-ib cci-close" data-cci-info="close" aria-label="إغلاق">{icon("x")}</button>'
         f'<button type="button" class="cci-ib cci-collapse" data-cci-info="close" aria-label="إخفاء اللوحة" title="إخفاء اللوحة">{icon("chevrons-left")}</button></div>'
 
-        f'<section class="cci-card cci-id">{av}<b>{NAME}</b><span class="ph" dir="ltr">{PHONE}</span>'
-        f'<span class="ch"><span class="cci-chb" style="display:inline-grid">{wa}</span>واتساب · {ACCOUNT}</span>'
+        f'<div class="cci-id">{av}<b>{NAME}</b><span class="ph" dir="ltr">{PHONE}</span>'
+        f'<span class="ch">{chb}واتساب · {ACCOUNT}</span>'
         '<div class="cci-acts">'
         f'<a href="contacts.html">{icon("contact")}ملف العميل</a>'
         f'<button type="button">{icon("arrow-right-left")}تحويل</button>'
         f'<a href="telephony.html">{icon("phone")}اتصال</a>'
-        '</div></section>'
+        '</div></div>'
 
-        '<section class="cci-card"><h3>المسؤول<button type="button">تغيير</button></h3>'
-        f'<div class="cci-owner"><span class="cci-mini">عا</span><span class="cci-owner-t"><b>{ME}</b><small>متاح الآن</small></span>'
-        f'<span class="cci-status human" style="flex:none">{icon("user-round")}يرد موظف</span></div></section>'
+        + sec('المسؤول والتسميات',
+              f'<div class="cci-owner"><span class="cci-mini">عا</span><span class="cci-owner-t"><b>{ME}</b><small>متاح الآن</small></span>'
+              '<button type="button" class="cci-link">تغيير</button></div>'
+              '<div class="cci-tags">'
+              '<span class="cci-tag" style="background:#E7F9F3;color:#087F62">عميل محتمل</span>'
+              '<span class="cci-tag" style="background:#EAF1FF;color:#2554C7">متجر إلكتروني</span>'
+              f'<button type="button" class="cci-tag add">{icon("plus")}تسمية</button></div>')
 
-        '<section class="cci-card"><h3>التسميات<a href="inbox__labels.html">إدارة</a></h3><div class="cci-tags">'
-        '<span class="cci-tag" style="background:#E7F9F3;color:#087F62">عميل محتمل</span>'
-        '<span class="cci-tag" style="background:#EAF1FF;color:#2554C7">متجر إلكتروني</span>'
-        f'<button type="button" class="cci-tag add">{icon("plus")}إضافة</button></div></section>'
+        + sec(f'{icon("sparkles", "cci-ai")}ملخص المحادثة',
+              '<p class="cci-p">يطلب عرض سعر لتصميم متجر إلكتروني على سلة مع ربط واتساب، وأرسل ملف المتطلبات.</p>'
+              '<div class="cci-tags"><span class="cci-status ok">مهتم بالشراء</span><span class="cci-status open">إيجابي</span></div>')
 
-        '<section class="cci-card"><h3>' + icon('sparkles') + 'ملخص المحادثة</h3><div class="cci-insight">'
-        '<p>يطلب عرض سعر لتصميم متجر إلكتروني على سلة مع ربط واتساب، وأرسل ملف المتطلبات.</p>'
-        '<div class="cci-tags"><span class="cci-status ok">مهتم بالشراء</span><span class="cci-status open">إيجابي</span></div></div></section>'
+        + sec('تفاصيل المحادثة',
+              '<div class="cci-kv"><span>الحالة</span><span><span class="cci-status open">مفتوحة</span></span></div>'
+              f'<div class="cci-kv"><span>من يرد</span><span><span class="cci-status human">{icon("user-round")}موظف</span></span></div>'
+              f'<div class="cci-kv"><span>القناة</span><span>{chb}واتساب</span></div>'
+              f'<div class="cci-kv"><span>رقم الاستقبال</span><span>{ACCOUNT}</span></div>'
+              '<div class="cci-kv"><span>أول تواصل</span><span>04/11/2026</span></div>'
+              '<div class="cci-kv"><span>الرسائل</span><span>8</span></div>')
 
-        '<section class="cci-card"><h3>تفاصيل المحادثة</h3>'
-        '<div class="cci-kv"><span>الحالة</span><span><span class="cci-status open">مفتوحة</span></span></div>'
-        f'<div class="cci-kv"><span>القناة</span><span><span class="cci-chb" style="display:inline-grid">{wa}</span>واتساب</span></div>'
-        f'<div class="cci-kv"><span>رقم الاستقبال</span><span>{ACCOUNT}</span></div>'
-        '<div class="cci-kv"><span>أول تواصل</span><span>04/11/2026</span></div>'
-        '<div class="cci-kv"><span>الرسائل</span><span>8</span></div></section>'
+        + sec('الوسائط والمستندات',
+              f'<div class="cci-media"><span class="pdf">PDF</span><span>{icon("image")}</span><span>{icon("file-text")}</span></div>',
+              open_=False, extra='<small>1</small>')
 
-        '<section class="cci-card"><h3>الوسائط والمستندات<span style="margin-inline-start:auto;font-weight:600">1</span></h3>'
-        f'<div class="cci-media"><span class="pdf">PDF</span><span>{icon("image")}</span><span>{icon("file-text")}</span></div></section>'
+        + sec('موافقات التواصل',
+              f'<div class="cci-kv"><span>واتساب</span><span><span class="cci-status ok">{icon("check")}موافق</span></span></div>'
+              '<div class="cci-kv"><span>SMS</span><span class="cci-none">لا</span></div>'
+              '<div class="cci-kv"><span>البريد الإلكتروني</span><span class="cci-none">لا</span></div>',
+              open_=False)
 
-        '<section class="cci-card"><h3>موافقات التواصل</h3>'
-        f'<div class="cci-kv"><span>واتساب</span><span><span class="cci-status ok">{icon("check")}موافق</span></span></div>'
-        '<div class="cci-kv"><span>SMS</span><span style="color:#94a3b8">—</span></div>'
-        '<div class="cci-kv"><span>البريد الإلكتروني</span><span style="color:#94a3b8">—</span></div></section>'
-
-        '<section class="cci-card cci-links">'
+        + '<div class="cci-links">'
         f'<button type="button">{icon("star")}الرسائل المميزة بنجمة<small>0</small></button>'
         f'<button type="button">{icon("archive")}إغلاق المحادثة</button>'
         f'<button type="button" class="danger">{icon("ban")}حظر {NAME}</button>'
-        '</section></aside>'
+        '</div></aside>'
     )
     return (f'<div class="cci-conv"><section class="cci-thread" aria-label="{NAME}">'
             f'{head}{banner}<div class="cci-scroll">{thread(wa)}</div>{composer}</section>'
