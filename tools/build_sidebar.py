@@ -22,13 +22,16 @@ NAV = [
      'desc': 'لوحة التحكم والصفحات المثبّتة',
      'sections': [(None, [('لوحة التحكم', 'dashboard.html', 'layout-dashboard')])]},
     {'key': 'conversations', 'label': 'المحادثات', 'short': 'المحادثات', 'icon': 'inbox',
-     'desc': 'صندوق الوارد والردود وتوزيع المحادثات',
+     'desc': 'محادثات العملاء ودردشة الفريق والموقع', 'badge': '1',
      'sections': [
          ('محادثات العملاء', [
              ('صندوق الوارد', 'inbox.html', 'inbox', '597'),
              ('الردود الجاهزة', 'inbox__canned-replies.html', 'message-square'),
              ('الأقسام والتوجيه', 'inbox__routing.html', 'users'),
              ('مراقب المحادثات', 'inbox__monitor.html', 'activity'),
+         ]),
+         ('الفريق', [
+             ('الدردشة الداخلية', 'team-chat.html', 'messages-square', '1', 'hot'),
          ]),
          ('دردشة الموقع', [
              ('زوار الموقع', 'website-visitors.html', 'globe'),
@@ -133,9 +136,6 @@ NAV = [
      ]},
 ]
 
-# Internal chat: fixed on the rail after «الرئيسية», opens straight away (as in ClickERP).
-CHAT = {'label': 'الدردشة الداخلية', 'short': 'الدردشة', 'href': 'team-chat.html',
-        'icon': 'messages-square', 'badge': '1'}
 
 # Pages that are not in the menu: which menu item they belong to.
 PARENT = {
@@ -195,7 +195,6 @@ def esc(s):
 def render(page, mode):
     target = PARENT.get(page, page)
     here = next((d['key'] for d in NAV for _, items in d['sections'] for it in items if it[1] == target), None)
-    chat_here = target == CHAT['href']
     open_dept = here or 'home'
 
     out = [f'<!--ccs:start--><div class="ccs" data-mode="{mode}">']
@@ -205,18 +204,15 @@ def render(page, mode):
     out.append(f'<a class="ccs-mark" href="dashboard.html" title="ClickChat"><img src="assets/39a3ac49d4.svg" alt="ClickChat"></a>')
     for i, d in enumerate(NAV):
         cls = ['ccs-rl']
-        if d['key'] == open_dept and not chat_here:
+        if d['key'] == open_dept:
             cls.append('on')
-        if d['key'] == here and not chat_here:
+        if d['key'] == here:
             cls.append('here')
         pressed = 'true' if 'on' in cls else 'false'
         out.append(f'<a class="{" ".join(cls)}" href="{first_href(d)}" data-dept="{d["key"]}" '
-                   f'title="{esc(d["label"])}" aria-pressed="{pressed}">{icon(d["icon"])}<small>{esc(d["short"])}</small></a>')
+                   f'title="{esc(d["label"])}" aria-pressed="{pressed}">{icon(d["icon"])}<small>{esc(d["short"])}</small>'
+                   + (f'<b class="ccs-rl-badge">{d["badge"]}</b>' if d.get('badge') else '') + '</a>')
         if i == 0:
-            cc = 'ccs-rl on here' if chat_here else 'ccs-rl'
-            cur = ' aria-current="page"' if chat_here else ''
-            out.append(f'<a class="{cc}" href="{CHAT["href"]}" title="{esc(CHAT["label"])}"{cur}>{icon(CHAT["icon"])}'
-                       f'<small>{esc(CHAT["short"])}</small><b class="ccs-rl-badge">{CHAT["badge"]}</b></a>')
             out.append('<span class="ccs-sep" aria-hidden="true"></span>')
     out.append('<div class="ccs-rail-foot">')
     if mode == 'full':
@@ -236,9 +232,7 @@ def render(page, mode):
     out.append('<div class="ccs-results" hidden></div>')
 
     for d in NAV:
-        hidden = '' if d['key'] == open_dept and not chat_here else ' hidden'
-        if chat_here and d['key'] == 'home':
-            hidden = ''
+        hidden = '' if d['key'] == open_dept else ' hidden'
         out.append(f'<div class="ccs-dept" data-dept="{d["key"]}" data-name="{esc(d["label"])}"{hidden}>')
         out.append(f'<div class="ccs-dh"><b>{esc(d["label"])}</b><small>{esc(d["desc"])}</small></div>')
         for title, items in d['sections']:
@@ -247,18 +241,17 @@ def render(page, mode):
             for it in items:
                 label, href, ic = it[0], it[1], it[2]
                 badge = it[3] if len(it) > 3 else None
+                hot = len(it) > 4 and it[4] == 'hot'
                 if not href:
                     out.append(f'<span class="ccs-item soon" aria-disabled="true">{icon(ic)}<span>{esc(label)}</span><em>قريباً</em></span>')
                     continue
                 on = href == target
                 attrs = ' aria-current="page"' if on else ''
-                b = f'<span class="ccs-badge">{badge}</span>' if badge else ''
+                b = f'<span class="ccs-badge{" hot" if hot else ""}">{badge}</span>' if badge else ''
                 pin = '' if d['key'] == 'home' else \
                     f'<span class="ccs-pin" role="button" tabindex="0" data-pin="{href}" title="تثبيت في الرئيسية">{icon("pin")}</span>'
                 out.append(f'<a class="ccs-item{" on" if on else ""}" href="{href}"{attrs}>{icon(ic)}<span>{esc(label)}</span>{b}{pin}</a>')
         if d['key'] == 'home':
-            out.append(f'<a class="ccs-item{" on" if chat_here else ""}" href="{CHAT["href"]}">{icon(CHAT["icon"])}'
-                       f'<span>{esc(CHAT["label"])}</span><span class="ccs-badge hot">{CHAT["badge"]}</span></a>')
             out.append('<div class="ccs-sec">المثبّتة<small class="ccs-pins-count">0</small></div>')
             out.append('<div class="ccs-pins"></div>')
             out.append(f'<div class="ccs-pins-empty">{icon("pin")}<span>ثبّت الصفحات اللي بتستخدمها كتير بالضغط على الدبوس جنبها.</span></div>')
