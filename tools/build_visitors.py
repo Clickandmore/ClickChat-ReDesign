@@ -119,7 +119,7 @@ MUSIC = '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18
 SITES = '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>'
 INFO = '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
 
-FILTERS = [('all', 'الكل'), ('new', 'جدد'), ('back', 'عائدون'), ('ad', 'من حملات'), ('chat', 'في محادثة')]
+FILTERS = [('all', 'الكل'), ('new', 'زوار جدد'), ('back', 'زوار عائدون'), ('ad', 'الحملات الإعلانية'), ('chat', 'في محادثة')]
 
 
 def bar():
@@ -127,30 +127,30 @@ def bar():
                     for k, t in FILTERS)
     menu = (
         '<div class="ccv-menu" role="menu" hidden>'
-        '<p>العرض</p>'
-        '<label role="menuitemcheckbox"><input type="checkbox" data-ccv-opt="time" checked><span>المدة تحت كل زائر</span></label>'
-        '<label role="menuitemcheckbox"><input type="checkbox" data-ccv-opt="flag" checked><span>علم الدولة</span></label>'
-        '<label role="menuitemcheckbox"><input type="checkbox" data-ccv-opt="sweep" checked><span>حركة الرادار</span></label>'
+        '<p>خيارات العرض</p>'
+        '<label role="menuitemcheckbox"><input type="checkbox" data-ccv-opt="time" checked><span>إظهار مدة الزيارة</span></label>'
+        '<label role="menuitemcheckbox"><input type="checkbox" data-ccv-opt="flag" checked><span>إظهار علم الدولة</span></label>'
+        '<label role="menuitemcheckbox"><input type="checkbox" data-ccv-opt="sweep" checked><span>إظهار مسح الرادار</span></label>'
         '<hr><p>الإعدادات</p>'
         f'<a role="menuitem" href="settings__website-chat__sites.html">{svg(PLUS)}إضافة موقع</a>'
         f'<a role="menuitem" href="settings__website-chat__sites.html">{svg(SITES)}إدارة المواقع</a>'
-        f'<a role="menuitem" href="settings__profile__sounds.html">{svg(MUSIC)}أصوات الزوار</a>'
-        f'<a role="menuitem" href="settings__notifications.html">{svg(BELL)}الإشعارات</a>'
+        f'<a role="menuitem" href="settings__profile__sounds.html">{svg(MUSIC)}التنبيهات الصوتية</a>'
+        f'<a role="menuitem" href="settings__notifications.html">{svg(BELL)}إعدادات الإشعارات</a>'
         '<hr>'
-        f'<p class="ccv-menu-note">{svg(INFO)}يُحسب الزائر متصلاً وهو يشاهد صفحتك، وكان نشطاً خلال آخر 5 دقائق.</p>'
+        f'<p class="ccv-menu-note">{svg(INFO)}يُعدّ الزائر متصلاً ما دامت صفحتك معروضة لديه، وكان نشطاً خلال الدقائق الخمس الأخيرة.</p>'
         '</div>'
     )
     return (
         '<!--ccv:bar--><div class="ccv-bar">'
         f'<div class="ccv-bar-s"><h1>{svg(GLOBE)}زوار الموقع</h1>'
-        '<span class="ccv-livepill" title="متصلون الآن"><i></i><b data-ccv-online>0</b>متصل</span>'
+        '<span class="ccv-livepill" title="متصلون الآن"><i></i><b data-ccv-online>0</b>متصل الآن</span>'
         '<div class="ccv-seg" role="tablist" aria-label="طريقة العرض">'
-        '<button type="button" role="tab" aria-selected="true">مباشر</button>'
-        '<a role="tab" aria-selected="false" href="reports__visitors.html">كل الزوار</a></div></div>'
+        '<button type="button" role="tab" aria-selected="true">العرض المباشر</button>'
+        '<a role="tab" aria-selected="false" href="reports__visitors.html">سجل الزوار</a></div></div>'
         f'<div class="ccv-filters" role="tablist" aria-label="الشرائح">{chips}</div>'
         '<div class="ccv-bar-e">'
-        f'<a class="ccv-demo" href="settings__website-chat__sites.html" title="لم يتم تثبيت الكود بعد، وهؤلاء زوار تجريبيون. ثبّت الكود لترى زوارك الحقيقيين.">{svg(CODE)}بيانات تجريبية · ثبّت الكود</a>'
-        f'<button type="button" class="ccv-ib" aria-pressed="true" aria-label="صوت وصول زائر" title="كتم أصوات الزوار">{svg(VOL)}</button>'
+        f'<a class="ccv-demo" href="settings__website-chat__sites.html" title="لم يُثبَّت كود التتبع بعد، والزوار المعروضون بيانات تجريبية. ثبّت الكود لعرض زوارك الفعليين.">{svg(CODE)}بيانات تجريبية · ثبّت كود التتبع</a>'
+        f'<button type="button" class="ccv-ib" aria-pressed="true" aria-label="صوت وصول زائر" title="إيقاف التنبيهات الصوتية">{svg(VOL)}</button>'
         f'<button type="button" class="ccv-ib" data-ccv-panel aria-pressed="false" title="لوحة النشاط المباشر" aria-label="لوحة النشاط المباشر">{svg(PANEL)}<span class="ccv-ib-dot" hidden></span></button>'
         f'<div class="ccv-more"><button type="button" class="ccv-ib" aria-haspopup="menu" aria-expanded="false" title="خيارات" aria-label="خيارات">{svg(MORE)}</button>{menu}</div>'
         '</div></div><!--/ccv:bar-->'
