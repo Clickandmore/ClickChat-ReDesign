@@ -159,14 +159,76 @@ ACCOUNT = 'Click &amp; More'
 ME = 'عبدالمنعم امين'
 
 
+MEDIA = 'assets/media/'
+WAVE = [61, 99, 93, 89, 70, 58, 66, 81, 72, 88, 83, 94, 69, 95, 84, 59, 89, 92, 75, 73,
+        85, 23, 96, 41, 87, 84, 90, 12, 81, 12, 93, 86, 66, 69, 99, 75, 77, 89, 100, 30]  # RMS of voice.m4a
+VOICE_TEXT = 'السلام عليكم، أبغى المتجر يكون فيه دفع عند الاستلام، وربط مع واتساب. ومتى تقدرون تسلّمون؟'
+# Every picture / video in the thread, in order: the viewer pages through this list.
+GALLERY = [
+    ('image', MEDIA + 'home.jpg', 'الصفحة الرئيسية لمتجر عطور', NAME, '10:39 ص'),
+    ('image', MEDIA + 'product.jpg', 'صفحة منتج مع زر الطلب عبر واتساب', NAME, '10:39 ص'),
+    ('image', MEDIA + 'checkout.jpg', 'صفحة الدفع عند الاستلام', NAME, '10:39 ص'),
+    ('video', MEDIA + 'tour.mp4', 'جولة في متجر شبيه', ME, '10:44 ص'),
+]
+
+
+def media_btn(i, cls, extra=''):
+    kind, src, alt, _, _ = GALLERY[i]
+    poster = MEDIA + 'tour-poster.jpg' if kind == 'video' else src
+    return (f'<button type="button" class="{cls}" data-media="{i}" aria-label="{"تشغيل الفيديو" if kind == "video" else "عرض الصورة"}: {alt}">'
+            f'<img src="{poster}" alt="" loading="lazy" decoding="async" width="240" height="{426 if kind == "video" else 360}">{extra}</button>')
+
+
+def album():
+    """Three photos sent together: one bubble, a 2-up grid with the first one tall."""
+    return ('<div class="cci-album">' + ''.join(media_btn(i, 'cci-ph') for i in range(3)) + '</div>')
+
+
+def video_card():
+    return media_btn(3, 'cci-vid',
+                     f'<span class="cci-vplay" aria-hidden="true">{icon("play")}</span>'
+                     f'<span class="cci-vdur">{icon("video")}0:14 · <bdi dir="ltr">126 KB</bdi></span>')
+
+
+def voice(av):
+    bars = ''.join(f'<i style="--h:{h}%"></i>' for h in WAVE)
+    return (f'<div class="cci-voice" data-src="{MEDIA}voice.m4a">'
+            f'<button type="button" class="cci-play" aria-label="تشغيل الرسالة الصوتية">{icon("play", "i-play")}{icon("pause", "i-pause")}</button>'
+            '<div class="cci-vbody">'
+            f'<div class="cci-wave" role="slider" tabindex="0" aria-label="موضع التشغيل" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">{bars}</div>'
+            '<div class="cci-vrow"><time>0:10</time>'
+            '<button type="button" class="cci-speed" dir="ltr" aria-label="سرعة التشغيل">1×</button>'
+            f'<button type="button" class="cci-trb" aria-expanded="false">{icon("captions")}تفريغ نصي</button></div></div>'
+            f'{av}</div>'
+            f'<p class="cci-tr" hidden>{icon("sparkles")}<span>{VOICE_TEXT}</span></p>')
+
+
+def viewer():
+    """One full-screen viewer for every picture and video in the thread (cc-inbox.js fills it)."""
+    thumbs = ''.join(media_btn(i, 'cci-lb-t') for i in range(len(GALLERY)))
+    return ('<div class="cci-lb" role="dialog" aria-modal="true" aria-label="عرض الوسائط" hidden>'
+            '<header><span class="cci-lb-who"><b></b><small></small></span>'
+            '<span class="cci-lb-n" aria-live="polite"></span>'
+            f'<button type="button" class="cci-lb-ib" data-lb="reply" title="رد">{icon("reply")}</button>'
+            f'<button type="button" class="cci-lb-ib" data-lb="forward" title="إعادة توجيه">{icon("forward")}</button>'
+            f'<a class="cci-lb-ib" data-lb="download" title="تنزيل" download>{icon("download")}</a>'
+            f'<button type="button" class="cci-lb-ib" data-lb="close" title="إغلاق (Esc)">{icon("x")}</button></header>'
+            f'<div class="cci-lb-stage"><button type="button" class="cci-lb-nav prev" data-lb="prev" aria-label="السابق">{icon("chevron-right")}</button>'
+            '<figure><img alt=""><video controls playsinline preload="none"></video><figcaption></figcaption></figure>'
+            f'<button type="button" class="cci-lb-nav next" data-lb="next" aria-label="التالي">{icon("chevron-left")}</button></div>'
+            f'<div class="cci-lb-strip">{thumbs}</div></div>')
+
+
 def thread(wa):
     """Messages, oldest first. wa = WhatsApp brand badge markup."""
     read = icon('check-check', 'read')
     bot = icon('bot')
     agent = icon('user-round')
 
-    def msg(side, body, time, first=False, who=None, tick=True):
-        cls = ['cci-msg', side] + (['first'] if first else []) + (['bot'] if who == 'bot' else [])
+    cav = '<span class="cci-vav" style="background:#EAF1FF;color:#2554C7">MA' + icon('mic') + '</span>'
+
+    def msg(side, body, time, first=False, who=None, tick=True, media=False):
+        cls = ['cci-msg', side] + (['first'] if first else []) + (['bot'] if who == 'bot' else []) + (['media'] if media else [])
         head = ''
         if first and who == 'bot':
             head = f'<span class="cci-from bot">{bot}روبوت الدردشة</span>'
@@ -190,10 +252,13 @@ def thread(wa):
         msg('in', 'حلو، أبغى عرض سعر لتصميم متجر إلكتروني', '10:38 ص', first=True),
         msg('in', '<span class="cci-file"><span>PDF</span><span><b>متطلبات-المتجر.pdf</b><small>صفحتان · <bdi dir="ltr">340 KB</bdi></small></span></span>'
                   'هذي متطلباتنا', '10:38 ص'),
+        msg('in', album() + '<span class="cci-cap">زي كذا أبغى الشكل تقريباً</span>', '10:39 ص', media=True),
+        msg('in', voice(cav), '10:39 ص', media=True),
         f'<div class="cci-sys event">{icon("user-round")}<span>حُوّلت المحادثة من الروبوت إلى {ME} بطلب العميل</span></div>',
         f'<div class="cci-note"><header>{icon("sticky-note")}ملاحظة داخلية · {ME}<span>10:40 ص</span></header>'
         '<mark>@سارة</mark> تابعي معه عرض السعر، العميل مهتم بمتجر على سلة ويبغى ربط واتساب.</div>',
         msg('out', 'أهلاً أستاذ محمود، استلمنا الملف 👍\nبنرسل لك عرض السعر خلال اليوم إن شاء الله.', '10:42 ص', first=True, who='agent'),
+        msg('out', video_card() + '<span class="cci-cap">جولة سريعة في متجر شبيه للي تبغاه 👇 الدفع عند الاستلام وزر واتساب موجودين</span>', '10:44 ص', media=True),
         '<div class="cci-typing" aria-label="العميل يكتب الآن"><i></i><i></i><i></i></div>',
     ])
 
@@ -202,6 +267,7 @@ def conversation(wa):
     av = f'<span class="cci-av" style="background:#EAF1FF;color:#2554C7">MA<span class="cci-chb">{wa}</span></span>'
     head = (
         '<header class="cci-head">'
+        f'<a class="cci-ib cci-back" href="inbox.html" aria-label="رجوع إلى المحادثات" title="رجوع إلى المحادثات">{icon("chevron-right")}</a>'
         f'<button type="button" class="cci-who" data-cci-info="toggle" aria-expanded="true" title="معلومات جهة الاتصال">{av}'
         f'<span style="min-width:0"><b>{NAME}</b><small><span class="cci-dot"></span>مفتوحة · عبر {ACCOUNT} · مع {ME}</small></span></button>'
         f'<button type="button" class="cci-pill cci-hide-md" title="من يرد على هذه المحادثة؟">{icon("user-round")}يرد موظف{icon("chevron-down")}</button>'
@@ -229,12 +295,27 @@ def conversation(wa):
         f'<button type="button" role="tab" class="cci-tab" data-mode="note" aria-selected="false">{icon("sticky-note")}ملاحظة داخلية</button>'
         '<small class="cci-hide-md"><kbd>/</kbd> للردود الجاهزة · <kbd>Shift</kbd>+<kbd>Enter</kbd> سطر جديد</small></div>'
         '<div class="cci-field">'
-        f'<button type="button" class="cci-ib" aria-label="إرفاق" title="إرفاق">{icon("plus")}</button>'
+        '<span class="cci-att-wrap">'
+        f'<button type="button" class="cci-ib cci-att" aria-label="إرفاق" title="إرفاق" aria-haspopup="menu" aria-expanded="false">{icon("plus")}</button>'
+        '<span class="cci-att-menu" role="menu" hidden>'
+        f'<button type="button" role="menuitem"><span style="background:#EAF1FF;color:#2554C7">{icon("images")}</span>صور وفيديو</button>'
+        f'<button type="button" role="menuitem"><span style="background:#F1ECFE;color:#6D4BD8">{icon("file-text")}</span>مستند</button>'
+        f'<button type="button" role="menuitem"><span style="background:#FDEEF3;color:#B4235A">{icon("camera")}</span>كاميرا</button>'
+        f'<button type="button" role="menuitem"><span style="background:#E7F9F3;color:#087F62">{icon("layout-template")}</span>قالب واتساب</button>'
+        f'<button type="button" role="menuitem"><span style="background:#FFF4E5;color:#A35F00">{icon("map-pin")}</span>موقع</button>'
+        '</span></span>'
         f'<button type="button" class="cci-ib" aria-label="رموز تعبيرية" title="رموز تعبيرية">{icon("smile")}</button>'
         '<textarea rows="1" placeholder="اكتب رسالة… أو / للردود الجاهزة" aria-label="الرسالة"></textarea>'
         f'<button type="button" class="cci-ib" aria-label="الردود الجاهزة" title="الردود الجاهزة">{icon("zap")}</button>'
         f'<button type="button" class="cci-ib" aria-label="اكتب الرد بالذكاء الاصطناعي" title="اكتب الرد بالذكاء الاصطناعي">{icon("sparkles")}</button>'
         f'<button type="button" class="cci-send" aria-label="تسجيل رسالة صوتية">{icon("mic", "i-mic")}{icon("send", "i-send")}</button>'
+        '</div>'
+        '<div class="cci-rec" hidden>'
+        f'<button type="button" class="cci-ib cci-rec-x" aria-label="حذف التسجيل" title="حذف">{icon("trash-2")}</button>'
+        '<span class="cci-rec-dot" aria-hidden="true"></span><time>0:00</time>'
+        '<span class="cci-rec-wave" aria-hidden="true"></span>'
+        '<small>جاري التسجيل…</small>'
+        f'<button type="button" class="cci-send cci-rec-send" aria-label="إرسال الرسالة الصوتية">{icon("send", "i-send")}</button>'
         '</div></div></div>'
     )
     def sec(title, body, open_=True, extra=''):
@@ -274,11 +355,16 @@ def conversation(wa):
               f'<div class="cci-kv"><span>القناة</span><span>{chb}واتساب</span></div>'
               f'<div class="cci-kv"><span>رقم الاستقبال</span><span>{ACCOUNT}</span></div>'
               '<div class="cci-kv"><span>أول تواصل</span><span>04/11/2026</span></div>'
-              '<div class="cci-kv"><span>الرسائل</span><span>8</span></div>')
+              '<div class="cci-kv"><span>الرسائل</span><span>11</span></div>')
 
         + sec('الوسائط والمستندات',
-              f'<div class="cci-media"><span class="pdf">PDF</span><span>{icon("image")}</span><span>{icon("file-text")}</span></div>',
-              open_=False, extra='<small>1</small>')
+              '<div class="cci-media">' + ''.join(media_btn(i, 'cci-mt') for i in range(3))
+              + media_btn(3, 'cci-mt vid', f'<span class="cci-vdur">{icon("play")}0:14</span>') + '</div>'
+              '<div class="cci-mfiles">'
+              f'<span class="cci-mf"><span class="pdf">PDF</span><span><b>متطلبات-المتجر.pdf</b><small><bdi dir="ltr">340 KB</bdi> · 10:38 ص</small></span></span>'
+              f'<button type="button" class="cci-mf" data-play-voice><span class="aud">{icon("mic")}</span><span><b>رسالة صوتية</b><small>0:10 · 10:39 ص</small></span></button>'
+              '</div>',
+              extra='<small>6</small>')
 
         + sec('موافقات التواصل',
               f'<div class="cci-kv"><span>واتساب</span><span><span class="cci-status ok">{icon("check")}موافق</span></span></div>'
@@ -294,7 +380,7 @@ def conversation(wa):
     )
     return (f'<div class="cci-conv"><section class="cci-thread" aria-label="{NAME}">'
             f'{head}{banner}<div class="cci-scroll">{thread(wa)}</div>{composer}</section>'
-            f'{info}<div class="cci-scrim" data-cci-info="close"></div></div>')
+            f'{info}<div class="cci-scrim" data-cci-info="close"></div>{viewer()}</div>')
 
 
 def build_conversation(s):
