@@ -127,7 +127,7 @@
     el.addEventListener('focus', () => showCard(v, el));
     el.addEventListener('mouseleave', () => hideCardSoon());
     el.addEventListener('blur', () => hideCardSoon());
-    el.addEventListener('click', () => { pinned = pinned === v.id ? null : v.id; showCard(v, el); });
+    el.addEventListener('click', () => { cardEl.hidden = true; openDrawer(v.id); });
     nodesEl.appendChild(el);
     nodeOf.set(v.id, el);
     return el;
@@ -192,7 +192,7 @@
       `<footer>${v.chat
         ? `<a class="ccv-btn primary" href="inbox__conversation.html">${ico('chat')}فتح المحادثة</a>`
         : `<button type="button" class="ccv-btn primary" data-ccv-chat="${esc(v.id)}">${ico('chat')}بدء محادثة</button>`}` +
-      `<button type="button" class="ccv-btn" data-ccv-close>إغلاق</button></footer>`;
+      `<button type="button" class="ccv-btn" data-ccv-open="${esc(v.id)}">التفاصيل</button></footer>`;
     cardEl.hidden = false;
     cardEl.dataset.id = v.id;
     const x = parseFloat(el.style.getPropertyValue('--x')), y = parseFloat(el.style.getPropertyValue('--y'));
@@ -211,21 +211,168 @@
   cardEl.addEventListener('mouseenter', () => clearTimeout(hideTimer));
   cardEl.addEventListener('mouseleave', () => hideCardSoon());
   cardEl.addEventListener('click', (e) => {
-    if (e.target.closest('[data-ccv-close]')) { pinned = null; cardEl.hidden = true; return; }
+    const o = e.target.closest('[data-ccv-open]');
+    if (o) { cardEl.hidden = true; openDrawer(o.dataset.ccvOpen); return; }
     const b = e.target.closest('[data-ccv-chat]');
-    if (b) {
-      const v = visitors.find((x) => x.id === b.dataset.ccvChat);
-      if (!v) return;
-      v.chat = true;
-      const el = nodeOf.get(v.id);
-      el.innerHTML = nodeHTML(v);
-      classes(v, el);
-      feed('chat', v, 'بدأت محادثة مع');
-      showCard(v, el);
-      counts();
+    if (b) { startChatWith(b.dataset.ccvChat); showCard(visitors.find((x) => x.id === b.dataset.ccvChat), nodeOf.get(b.dataset.ccvChat)); }
+  });
+
+  function startChatWith(id) {
+    const v = visitors.find((x) => x.id === id);
+    if (!v || v.chat) return;
+    v.chat = true;
+    const el = nodeOf.get(v.id);
+    el.innerHTML = nodeHTML(v);
+    classes(v, el);
+    feed('chat', v, 'بدأت محادثة مع');
+    counts();
+    if (drawerId === id) drawDrawer();
+  }
+
+  // ------------------------------------------------------------------ details drawer (click a visitor)
+  /* Everything not in the snapshot (journey, device, city, past visits) is made up from the visitor id,
+     so the same visitor always shows the same details. */
+  const hash = (v, k) => { let h = 2166136261; for (const c of v.id + k) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return Math.abs(h); };
+  const pick = (v, k, list) => list[hash(v, k) % list.length];
+  const CITIES = { sa: ['الرياض', 'جدة', 'الدمام', 'مكة المكرمة', 'المدينة المنورة', 'الخبر'], ae: ['دبي', 'أبوظبي', 'الشارقة'],
+    eg: ['القاهرة', 'الإسكندرية'], kw: ['مدينة الكويت'], qa: ['الدوحة'], bh: ['المنامة'], jo: ['عمّان'] };
+  const PAGES = ['الصفحة الرئيسية', 'من نحن', 'المنتجات المتاحة', 'العروض الحالية', 'الأسعار والباقات', 'طلب خدمة - نموذج الطلب', 'تواصل معنا'];
+  const PATHS = { 'الصفحة الرئيسية': '/', 'من نحن': '/about', 'المنتجات المتاحة': '/products', 'العروض الحالية': '/offers',
+    'الأسعار والباقات': '/pricing', 'طلب خدمة - نموذج الطلب': '/request', 'تواصل معنا': '/contact' };
+  const INVITES = ['أهلاً بك 👋 هل تحتاج مساعدة في اختيار الباقة المناسبة؟', 'عندنا عرض خاص اليوم، تحب أرسل لك التفاصيل؟', 'لاحظت إنك تتصفح طلب الخدمة، أقدر أساعدك تكمل الطلب؟'];
+
+  function details(v) {
+    const mobile = hash(v, 'dev') % 10 < 7;
+    const n = Math.max(1, Math.min(v.pages, 7));
+    const journey = [];
+    let left = v.sec;
+    for (let i = 0; i < n; i++) {
+      const page = i === n - 1 ? v.page : PAGES[hash(v, 'p' + i) % PAGES.length];
+      const spent = i === n - 1 ? left : Math.max(8, Math.floor(left / (n - i) * (0.5 + (hash(v, 's' + i) % 100) / 100)));
+      left = Math.max(0, left - spent);
+      journey.push({ page, spent, at: v.sec - (v.sec - left - (i === n - 1 ? 0 : 0)) });
+    }
+    const parts = v.src.split(' · ');
+    return {
+      city: pick(v, 'city', CITIES[v.cc] || [v.country]),
+      device: mobile ? 'جوال' : 'كمبيوتر',
+      os: mobile ? pick(v, 'os', ['iOS 18', 'Android 15']) : pick(v, 'os', ['Windows 11', 'macOS 15']),
+      browser: mobile ? pick(v, 'br', ['Safari', 'Chrome']) : pick(v, 'br', ['Chrome', 'Edge', 'Safari']),
+      screen: mobile ? pick(v, 'sc', ['390×844', '412×915', '430×932']) : pick(v, 'sc', ['1920×1080', '1536×864', '1440×900']),
+      ip: `${(hash(v, 'ip1') % 200) + 20}.${hash(v, 'ip2') % 255}.•••.•••`,
+      channel: v.ad ? 'إعلان مدفوع' : parts.length > 1 ? parts[0] : v.src === 'دخول مباشر' ? 'دخول مباشر' : 'إحالة',
+      campaign: v.ad ? parts[1] : null,
+      referrer: parts.length > 2 ? parts[2] : v.ad ? null : v.src === 'دخول مباشر' ? '—' : v.src,
+      landing: journey[0].page,
+      visits: v.back ? 2 + (hash(v, 'vis') % 4) : 1,
+      journey,
+    };
+  }
+
+  const drawer = document.createElement('aside');
+  drawer.className = 'ccv-drawer';
+  drawer.setAttribute('aria-label', 'تفاصيل الزائر');
+  drawer.hidden = true;
+  root.appendChild(drawer);
+  let drawerId = null;
+
+  function openDrawer(id) {
+    nodeOf.forEach((el) => el.classList.remove('is-sel'));
+    drawerId = id;
+    const el = nodeOf.get(id);
+    if (el) el.classList.add('is-sel');
+    drawDrawer();
+    drawer.hidden = false;
+    if (!root.classList.contains('has-drawer')) { root.classList.add('has-drawer'); layout(); }
+    requestAnimationFrame(() => drawer.classList.add('is-open'));
+    drawer.querySelector('.ccv-dr-x').focus({ preventScroll: true });
+  }
+  function closeDrawer() {
+    if (drawer.hidden) return;
+    drawer.classList.remove('is-open');
+    root.classList.remove('has-drawer');
+    layout();
+    nodeOf.forEach((el) => el.classList.remove('is-sel'));
+    const back = nodeOf.get(drawerId);
+    drawerId = null;
+    setTimeout(() => { if (!drawerId) drawer.hidden = true; }, 220);
+    if (back && !back.hidden) back.focus({ preventScroll: true });
+  }
+
+  function drawDrawer() {
+    const v = visitors.find((x) => x.id === drawerId);
+    if (!v) { closeDrawer(); return; }
+    const d = details(v);
+    const tag = v.chat ? '<span class="ccv-pill chat">في محادثة</span>' : v.ad ? '<span class="ccv-pill ad">من إعلان</span>'
+      : v.back ? '<span class="ccv-pill back">عائد</span>' : '<span class="ccv-pill new">زائر جديد</span>';
+    const row = (k, val) => `<div><dt>${k}</dt><dd>${val}</dd></div>`;
+    const local = new Date().toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: { sa: 'Asia/Riyadh', ae: 'Asia/Dubai', eg: 'Africa/Cairo', kw: 'Asia/Kuwait', qa: 'Asia/Qatar', bh: 'Asia/Bahrain', jo: 'Asia/Amman' }[v.cc] || 'Asia/Riyadh' });
+    const ri = ringOf(v.sec);
+    drawer.innerHTML =
+      '<header class="ccv-dr-h">' +
+      `<span class="ccv-dr-av"><span class="ccv-glyph">${v.glyph}</span><img alt="" src="https://flagcdn.com/${v.cc}.svg"></span>` +
+      `<span class="ccv-dr-t"><b>زائر <bdi dir="ltr">#${esc(v.id)}</bdi></b><small>${esc(d.city)}، ${esc(v.country)} · ${d.device}</small></span>` +
+      `<button type="button" class="ccv-ib ccv-dr-x" aria-label="إغلاق التفاصيل" title="إغلاق (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="ccv-i"><path d="M18 6 6 18M6 6l12 12"/></svg></button>` +
+      '</header>' +
+      '<div class="ccv-dr-b">' +
+      `<div class="ccv-dr-now"><span class="ccv-live"></span><span>يتصفح الآن <b>${esc(v.page)}</b></span>${tag}</div>` +
+      '<div class="ccv-dr-kpis">' +
+      `<div><b data-ccv-dr-time dir="ltr">${clock(v.sec)}</b><span>في الموقع</span></div>` +
+      `<div><b>${d.journey.length}</b><span>صفحات</span></div>` +
+      `<div><b>${d.visits}</b><span>${d.visits > 1 ? 'زيارات' : 'زيارة'}</span></div>` +
+      `<div><b style="color:${RINGS[ri].color}">●</b><span>${RINGS[ri].long}</span></div>` +
+      '</div>' +
+      '<div class="ccv-dr-acts">' +
+      (v.chat ? `<a class="ccv-btn primary" href="inbox__conversation.html">${ico('chat')}فتح المحادثة</a>`
+        : `<button type="button" class="ccv-btn primary" data-ccv-dr-chat>${ico('chat')}بدء محادثة</button>`) +
+      `<button type="button" class="ccv-btn" data-ccv-dr-invite>${ico('ad')}إرسال دعوة</button>` +
+      '</div>' +
+      `<div class="ccv-dr-invite" hidden><p>رسالة تظهر للزائر في نافذة الدردشة:</p>` +
+      INVITES.map((t) => `<button type="button" data-ccv-dr-send>${t}</button>`).join('') + '</div>' +
+
+      `<section><h3>${ico('page')}الرحلة في الموقع</h3><ol class="ccv-dr-journey">` +
+      d.journey.map((j, i) => `<li class="${i === d.journey.length - 1 ? 'is-now' : ''}"><i></i><span><b>${esc(j.page)}</b><small dir="ltr">${PATHS[j.page] || '/'}</small></span><time dir="ltr">${i === d.journey.length - 1 ? 'الآن' : clock(j.spent)}</time></li>`).join('') +
+      '</ol></section>' +
+
+      `<section><h3>${ico('ad')}المصدر</h3><dl>` +
+      row('القناة', `<span class="ccv-mini">${v.glyph}</span>${esc(d.channel)}`) +
+      (d.campaign ? row('الحملة', `<bdi dir="ltr">utm_campaign=${esc(d.campaign)}</bdi>`) : '') +
+      (d.referrer ? row('المُحيل', `<bdi>${esc(d.referrer)}</bdi>`) : '') +
+      row('صفحة الهبوط', esc(d.landing)) +
+      '</dl></section>' +
+
+      `<section><h3>${ico('globe')}الموقع والجهاز</h3><dl>` +
+      row('المدينة', `<img class="ccv-dr-flag" alt="" src="https://flagcdn.com/${v.cc}.svg">${esc(d.city)}، ${esc(v.country)}`) +
+      row('الوقت المحلي', `<bdi dir="ltr">${local}</bdi>`) +
+      row('الجهاز', `${d.device} · <bdi dir="ltr">${d.os}</bdi>`) +
+      row('المتصفح', `<bdi dir="ltr">${d.browser} · ${d.screen}</bdi>`) +
+      row('اللغة', 'العربية') +
+      row('عنوان IP', `<bdi dir="ltr">${d.ip}</bdi>`) +
+      '</dl></section>' +
+
+      `<section><h3>${ico('back')}الزيارات</h3>` +
+      (d.visits > 1
+        ? '<ul class="ccv-dr-visits">' + Array.from({ length: d.visits - 1 }, (_, i) => {
+            const days = 1 + (hash(v, 'd' + i) % 20) + i * 7;
+            return `<li><span>قبل ${days} ${days > 10 ? 'يوماً' : 'أيام'}</span><span>${2 + (hash(v, 'n' + i) % 5)} صفحات · ${3 + (hash(v, 'm' + i) % 9)} د</span></li>`;
+          }).join('') + '</ul>'
+        : '<p class="ccv-dr-empty">هذه أول زيارة له لموقعك.</p>') +
+      '</section></div>';
+  }
+
+  drawer.addEventListener('click', (e) => {
+    if (e.target.closest('.ccv-dr-x')) { closeDrawer(); return; }
+    if (e.target.closest('[data-ccv-dr-chat]')) { startChatWith(drawerId); return; }
+    if (e.target.closest('[data-ccv-dr-invite]')) { const box = drawer.querySelector('.ccv-dr-invite'); box.hidden = !box.hidden; return; }
+    const send = e.target.closest('[data-ccv-dr-send]');
+    if (send) {
+      const v = visitors.find((x) => x.id === drawerId);
+      const box = drawer.querySelector('.ccv-dr-invite');
+      box.innerHTML = `<p class="ccv-dr-sent">${ico('chat')}أُرسلت الدعوة، ستظهر للزائر الآن.</p>`;
+      if (v) feed('chat', v, 'أرسلت دعوة إلى');
     }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { pinned = null; cardEl.hidden = true; } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { cardEl.hidden = true; closeDrawer(); } });
   document.addEventListener('pointerdown', (e) => {
     if (pinned && !e.target.closest('.ccv-card, .ccv-node')) { pinned = null; cardEl.hidden = true; }
   });
@@ -402,7 +549,12 @@
     if (!v) return;
     visitors = visitors.filter((x) => x !== v);
     const el = nodeOf.get(v.id);
-    if (pinned === v.id || cardEl.dataset.id === v.id) { pinned = null; cardEl.hidden = true; }
+    if (cardEl.dataset.id === v.id) cardEl.hidden = true;
+    if (drawerId === v.id) {
+      const now = drawer.querySelector('.ccv-dr-now');
+      if (now) now.innerHTML = '<span class="ccv-dr-gone">غادر الموقع الآن</span>';
+      drawer.querySelector('[data-ccv-dr-chat]')?.setAttribute('disabled', '');
+    }
     feed('out', v, 'غادر');
     if (soundOn && Sound) Sound.play('visitor_left');
     if (el) {
@@ -445,6 +597,7 @@
     });
     const open = cardEl.hidden ? null : visitors.find((v) => v.id === cardEl.dataset.id);
     if (open) { const t = cardEl.querySelector('[data-ccv-card-time]'); if (t) t.textContent = words(open.sec); }
+    if (drawerId) { const v = visitors.find((x) => x.id === drawerId); const t = drawer.querySelector('[data-ccv-dr-time]'); if (v && t) t.textContent = clock(v.sec); }
     if (moved) layout();
     if (++seq % 5 === 0) {
       const avg = Math.round(visitors.reduce((a, v) => a + v.sec, 0) / Math.max(1, visitors.length));
