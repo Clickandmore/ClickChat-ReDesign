@@ -155,6 +155,7 @@ PARENT = {
     'crm__dashboard.html': 'crm__today.html',
     'crm__settings.html': 'crm__today.html',
     'inbox__labels.html': 'inbox.html',
+    'inbox__conversation.html': 'inbox.html',
     'settings__automation__triggers.html': 'settings__website-chat__sites.html',
     'settings__website-chat__help-center.html': 'settings__website-chat__sites.html',
     'settings__notifications.html': 'settings.html',
