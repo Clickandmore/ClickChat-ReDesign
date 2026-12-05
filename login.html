@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسجيل الدخول - ClickChat</title>
+<link rel="icon" type="image/svg+xml" href="assets/5441b41ae4.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/e5bb3bc8b2.png">
+<link rel="alternate icon" href="assets/f2485af190.ico" sizes="any">
+<meta name="theme-color" content="#0B1B3A">
+<!-- Main stylesheet: loaded for the Cairo / Inter font faces used across the dashboard -->
+<link rel="stylesheet" href="assets/10ed04ad56.css">
+<style>
+  :root{
+    --navy:#0B1B3A; --navy-deep:#06102A; --navy-soft:#1A2D57;
+    --mint:#12C99B; --mint-dark:#0FA882; --mint-ink:#087F62; --mint-soft:#E7F9F3;
+    --ink:#0F172A; --muted:#64748B; --line:#E2E8F0; --bg:#F8FAFC;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body.auth{font-family:"Inter Variable","Cairo Variable",Inter,Cairo,ui-sans-serif,system-ui,sans-serif;line-height:1.7;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+  .auth-shell{min-height:100vh;display:grid;grid-template-columns:1fr}
+  @media (min-width:1024px){.auth-shell{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+  /* Brand panel */
+  .auth-brand{display:none;position:relative;overflow:hidden;background:linear-gradient(160deg,var(--navy) 0%,var(--navy-deep) 100%);color:#fff;padding:48px 56px;flex-direction:column;justify-content:space-between}
+  @media (min-width:1024px){.auth-brand{display:flex}}
+  .auth-brand::before{content:"";position:absolute;inset-inline-end:-160px;top:-160px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(18,201,155,.28),transparent 70%)}
+  .auth-brand::after{content:"";position:absolute;inset-inline-start:-120px;bottom:-140px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(26,45,87,.9),transparent 70%)}
+  .auth-brand>*{position:relative;z-index:1}
+  .auth-brand img{height:44px;width:auto}
+  .auth-brand h2{font-size:34px;line-height:1.35;font-weight:700;margin:0 0 14px;max-width:460px}
+  .auth-brand h2 span{color:var(--mint)}
+  .auth-brand p{color:rgba(255,255,255,.72);font-size:17px;margin:0;max-width:440px}
+  .auth-feats{list-style:none;padding:0;margin:32px 0 0;display:grid;gap:14px}
+  .auth-feats li{display:flex;align-items:center;gap:12px;color:rgba(255,255,255,.88);font-size:15px}
+  .auth-feats svg{flex:none;width:30px;height:30px;padding:6px;border-radius:9px;background:rgba(18,201,155,.14);color:var(--mint)}
+  .auth-copy{color:rgba(255,255,255,.5);font-size:13px}
+
+  /* Form panel */
+  .auth-main{display:flex;align-items:center;justify-content:center;padding:40px 20px}
+  .auth-card{width:100%;max-width:420px}
+  .auth-logo-sm{display:block;height:40px;width:auto;margin-bottom:32px}
+  @media (min-width:1024px){.auth-logo-sm{display:none}}
+  .auth-card h1{font-size:28px;font-weight:700;margin:0 0 6px;color:var(--navy)}
+  .auth-card .sub{color:var(--muted);margin:0 0 28px;font-size:15px}
+  .field{margin-bottom:18px}
+  .field label{display:block;font-size:14px;font-weight:600;margin-bottom:6px;color:var(--ink)}
+  .field-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .field-row label{margin:0}
+  .input{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 14px;font:inherit;font-size:15px;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+  .input::placeholder{color:#94A3B8}
+  .input:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 4px rgba(18,201,155,.15)}
+  .input[dir=ltr]{text-align:left}
+  .link{color:var(--mint-ink);font-size:14px;font-weight:600;text-decoration:none}
+  .link:hover{text-decoration:underline}
+  .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin:4px 0 24px;cursor:pointer}
+  .check input{width:17px;height:17px;accent-color:var(--mint)}
+  .btn{width:100%;height:50px;border:0;border-radius:12px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;transition:background .15s,transform .05s}
+  .btn-primary{background:var(--mint);color:var(--navy)}
+  .btn-primary:hover{background:var(--mint-dark);color:#fff}
+  .btn-primary:active{transform:translateY(1px)}
+  .divider{display:flex;align-items:center;gap:12px;color:#94A3B8;font-size:13px;margin:24px 0}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+  .btn-outline{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:var(--ink);border:1px solid var(--line);text-decoration:none}
+  .btn-outline:hover{background:var(--bg)}
+  .foot{margin-top:28px;text-align:center;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body class="auth">
+<div class="auth-shell">
+
+  <aside class="auth-brand" aria-hidden="true">
+    <img src="assets/4c6adadaf4.svg" alt="">
+    <div>
+      <h2>كل محادثات عملائك في <span>مكان واحد</span></h2>
+      <p>واتساب، فيسبوك، إنستجرام، الموقع والاتصالات — صندوق وارد موحّد لفريقك مع ذكاء اصطناعي وأتمتة.</p>
+      <ul class="auth-feats">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>صندوق وارد موحّد لكل القنوات</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></svg>روبوتات دردشة بالذكاء الاصطناعي</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>تقارير وCRM لمتابعة كل عميل</li>
+      </ul>
+    </div>
+    <div class="auth-copy">© 2026 ClickChat</div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <img class="auth-logo-sm" src="assets/ac54f1b76a.svg" alt="ClickChat">
+      <h1>تسجيل الدخول</h1>
+      <p class="sub">أهلاً بعودتك! سجّل دخولك لمتابعة محادثاتك.</p>
+
+      <!-- Static prototype: submitting goes straight to the dashboard -->
+      <form action="dashboard.html" method="get">
+        <div class="field">
+          <label for="email">البريد الإلكتروني</label>
+          <input class="input" id="email" name="email" type="email" dir="ltr" placeholder="name@company.com" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <div class="field-row">
+            <label for="password">كلمة المرور</label>
+            <a class="link" href="#">نسيت كلمة المرور؟</a>
+          </div>
+          <input class="input" id="password" name="password" type="password" dir="ltr" placeholder="••••••••" autocomplete="current-password" required>
+        </div>
+        <label class="check"><input type="checkbox" name="remember"> تذكرني على هذا الجهاز</label>
+        <button class="btn btn-primary" type="submit">دخول</button>
+      </form>
+
+      <div class="divider">أو</div>
+      <a class="btn btn-outline" href="dashboard.html">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.09A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.43.34-2.09V7.07H2.18A11 11 0 0 0 1 12c0 1.78.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"/></svg>
+        المتابعة باستخدام Google
+      </a>
+
+      <p class="foot">ليس لديك حساب؟ <a class="link" href="onboarding.html">أنشئ حساباً جديداً</a></p>
+    </div>
+  </main>
+
+</div>
+</body>
+</html>
