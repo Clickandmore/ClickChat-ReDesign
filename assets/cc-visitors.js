@@ -173,6 +173,7 @@
     });
     hidden.forEach((id) => { const el = nodeOf.get(id); if (el && !el.classList.contains('is-leaving')) el.hidden = true; });
     counts();
+    if (typeof drawMap === 'function' && view === 'map') drawMap();
   }
 
   // ------------------------------------------------------------------ hover card
@@ -234,12 +235,14 @@
      so the same visitor always shows the same details. */
   const hash = (v, k) => { let h = 2166136261; for (const c of v.id + k) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return Math.abs(h); };
   const pick = (v, k, list) => list[hash(v, k) % list.length];
-  const CITIES = { sa: ['الرياض', 'جدة', 'الدمام', 'مكة المكرمة', 'المدينة المنورة', 'الخبر'], ae: ['دبي', 'أبوظبي', 'الشارقة'],
+  const CITIES = { sa: ['الرياض', 'الرياض', 'الرياض', 'جدة', 'جدة', 'الدمام', 'مكة المكرمة', 'المدينة المنورة', 'الخبر'], ae: ['دبي', 'دبي', 'أبوظبي', 'الشارقة'],
     eg: ['القاهرة', 'الإسكندرية'], kw: ['مدينة الكويت'], qa: ['الدوحة'], bh: ['المنامة'], jo: ['عمّان'] };
   const PAGES = ['الصفحة الرئيسية', 'من نحن', 'المنتجات المتاحة', 'العروض الحالية', 'الأسعار والباقات', 'طلب خدمة - نموذج الطلب', 'تواصل معنا'];
   const PATHS = { 'الصفحة الرئيسية': '/', 'من نحن': '/about', 'المنتجات المتاحة': '/products', 'العروض الحالية': '/offers',
     'الأسعار والباقات': '/pricing', 'طلب خدمة - نموذج الطلب': '/request', 'تواصل معنا': '/contact' };
   const INVITES = ['أهلاً بك 👋 هل تحتاج مساعدة في اختيار الباقة المناسبة؟', 'عندنا عرض خاص اليوم، تحب أرسل لك التفاصيل؟', 'لاحظت إنك تتصفح طلب الخدمة، أقدر أساعدك تكمل الطلب؟'];
+
+  const cityOf = (v) => pick(v, 'city', CITIES[v.cc] || [v.country]);
 
   function details(v) {
     const mobile = hash(v, 'dev') % 10 < 7;
@@ -254,7 +257,7 @@
     }
     const parts = v.src.split(' · ');
     return {
-      city: pick(v, 'city', CITIES[v.cc] || [v.country]),
+      city: cityOf(v),
       device: mobile ? 'جوال' : 'كمبيوتر',
       os: mobile ? pick(v, 'os', ['iOS 18', 'Android 15']) : pick(v, 'os', ['Windows 11', 'macOS 15']),
       browser: mobile ? pick(v, 'br', ['Safari', 'Chrome']) : pick(v, 'br', ['Chrome', 'Edge', 'Safari']),
@@ -284,6 +287,7 @@
     drawDrawer();
     drawer.hidden = false;
     if (!root.classList.contains('has-drawer')) { root.classList.add('has-drawer'); layout(); }
+    if (popEl && !popEl.hidden) { popEl.hidden = true; popCity = null; }
     requestAnimationFrame(() => drawer.classList.add('is-open'));
     drawer.querySelector('.ccv-dr-x').focus({ preventScroll: true });
   }
@@ -341,7 +345,7 @@
       row('صفحة الهبوط', esc(d.landing)) +
       '</dl></section>' +
 
-      `<section><h3>${ico('globe')}الموقع والجهاز</h3><dl>` +
+      `<section><h3>${ico('globe')}الموقع والجهاز</h3>${miniMap(d.city)}<dl>` +
       row('المدينة', `<img class="ccv-dr-flag" alt="" src="https://flagcdn.com/${v.cc}.svg">${esc(d.city)}، ${esc(v.country)}`) +
       row('الوقت المحلي', `<bdi dir="ltr">${local}</bdi>`) +
       row('الجهاز', `${d.device} · <bdi dir="ltr">${d.os}</bdi>`) +
@@ -388,6 +392,7 @@
     `<div><span>${ico('clock')}متوسط البقاء</span><b data-ccv-stat="avg" dir="ltr">0</b></div>` +
     '</div>' +
     '<section class="ccv-block"><h3>من أين جاؤوا</h3><ul class="ccv-sources" data-ccv-sources></ul></section>' +
+    '<section class="ccv-block"><h3>أهم المدن <small>(تقريبي)</small></h3><ul class="ccv-sources" data-ccv-cities-top></ul></section>' +
     '<section class="ccv-block ccv-feed-b"><h3>آخر الأحداث</h3><ol class="ccv-feed" data-ccv-feed aria-live="polite"></ol></section>';
   const feedEl = sideEl.querySelector('[data-ccv-feed]');
   const sndBtn = sideEl.querySelector('[data-ccv-sound]');
@@ -465,6 +470,13 @@
     sideEl.querySelector('[data-ccv-sources]').innerHTML = top.map(([name, { n: c, v }]) =>
       `<li><span class="ccv-mini" style="--sb:${v.bg};--sf:${v.fg}">${v.glyph}</span><span class="ccv-src-n">${esc(name)}</span>` +
       `<span class="ccv-meter"><i style="width:${Math.round((c / max) * 100)}%"></i></span><b>${c}</b></li>`).join('');
+    const cities = {};
+    visitors.forEach((v) => { const k = cityOf(v); cities[k] = (cities[k] || 0) + 1; });
+    const topC = Object.entries(cities).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const maxC = topC.length ? topC[0][1] : 1;
+    sideEl.querySelector('[data-ccv-cities-top]').innerHTML = topC.map(([name, c]) =>
+      `<li><span class="ccv-mini">${ico('globe')}</span><span class="ccv-src-n">${esc(name)}</span>` +
+      `<span class="ccv-meter"><i style="width:${Math.round((c / maxC) * 100)}%"></i></span><b>${c}</b></li>`).join('');
   }
 
   // ------------------------------------------------------------------ chips + legend
@@ -525,6 +537,132 @@
   labelEls.forEach((b) => b.addEventListener('click', () => setFocus(+b.dataset.ring)));
 
 
+  // ------------------------------------------------------------------ map view (visitors by city)
+  /* Country outlines: Natural Earth 1:110m (public domain), projected by tools/build_visitors.py.
+     A visitor's city is approximate (from the IP address), so the map says so and shows cities only. */
+  const geo = JSON.parse(document.getElementById('ccv-geo').textContent);
+  const mapEl = root.querySelector('[data-ccv-map]');
+  const viewBtns = [...root.querySelectorAll('.ccv-views [data-view]')];
+  const GCC = { SAU: 1, ARE: 1, QAT: 1, KWT: 1, BHR: 1, OMN: 1 };
+  // Nudges (map units) pull apart cities that sit almost on top of each other; side = where the label goes.
+  const PLACE = {
+    'الرياض': [0, 0, 'e'], 'جدة': [-7, 3, 'w'], 'مكة المكرمة': [7, -3, 'e'], 'المدينة المنورة': [0, 0, 'w'],
+    'الدمام': [-7, -6, 'w'], 'الخبر': [-7, 6, 'w'], 'المنامة': [6, -2, 'e'], 'الدوحة': [3, 4, 'e'],
+    'دبي': [4, 3, 'e'], 'الشارقة': [5, -8, 'e'], 'أبوظبي': [0, 3, 's'], 'مدينة الكويت': [0, 0, 'e'],
+    'القاهرة': [0, 0, 'e'], 'الإسكندرية': [0, 0, 'e'], 'عمّان': [0, 0, 'e'],
+  };
+  const CROWD_SAFE = { 'الرياض': 1, 'جدة': 1, 'المدينة المنورة': 1, 'مدينة الكويت': 1, 'القاهرة': 1, 'الإسكندرية': 1, 'عمّان': 1 };
+  const countryPaths = geo.countries.map((c) => `<path d="${c.d}" class="${c.id === 'SAU' ? 'is-home' : GCC[c.id] ? 'is-gcc' : ''}"/>`).join('');
+
+  function miniMap(city) {
+    const pt = geo.cities[city];
+    if (!pt) return '';
+    const w = 220, h = 120;
+    const x0 = Math.max(0, Math.min(geo.w - w, pt[0] - w / 2)), y0 = Math.max(0, Math.min(geo.h - h, pt[1] - h / 2));
+    return `<div class="ccv-dr-map"><svg viewBox="${x0} ${y0} ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${countryPaths}</svg>` +
+      `<span class="ccv-dr-pin" style="left:${((pt[0] - x0) / w) * 100}%;top:${((pt[1] - y0) / h) * 100}%"></span>` +
+      `<small>${ico('globe')}موقع تقريبي من عنوان IP، على مستوى المدينة فقط</small></div>`;
+  }
+
+  mapEl.innerHTML =
+    '<div class="ccv-map-box">' +
+    `<svg class="ccv-map-svg" viewBox="0 0 ${geo.w} ${geo.h}" aria-hidden="true">${countryPaths}` +
+    geo.countries.filter((c) => c.lx && c.name && !['KWT', 'QAT', 'ARE'].includes(c.id)).map((c) => `<text x="${c.lx}" y="${c.ly}" class="${c.id === 'SAU' ? 'is-home' : ''}">${c.name}</text>`).join('') +
+    '</svg><div class="ccv-cities" data-ccv-cities></div>' +
+    '<div class="ccv-city-pop" role="dialog" dir="rtl" hidden></div></div>' +
+    '<div class="ccv-map-foot"><span class="ccv-map-k"><i style="--s:10px"></i><i style="--s:16px"></i><i style="--s:24px"></i>حجم الدائرة = عدد الزوار</span>' +
+    `<span class="ccv-map-k">${ico('globe')}المدينة تقريبية من عنوان IP</span><span class="ccv-map-top" data-ccv-maptop></span></div>`;
+  const citiesEl = mapEl.querySelector('[data-ccv-cities]');
+  const popEl = mapEl.querySelector('.ccv-city-pop');
+  const mapBox = mapEl.querySelector('.ccv-map-box');
+  let view = 'radar';
+  try { view = localStorage.getItem('ccv.view') === 'map' ? 'map' : 'radar'; } catch (e) { /* ignore */ }
+  let popCity = null;
+
+  function byCity() {
+    const groups = {};
+    visitors.filter(FILTERS[filter]).forEach((v) => { const c = cityOf(v); (groups[c] = groups[c] || []).push(v); });
+    return groups;
+  }
+
+  function drawMap() {
+    if (view !== 'map') return;
+    const box = root.querySelector('.ccv-stage').getBoundingClientRect();
+    const foot = mapEl.querySelector('.ccv-map-foot').getBoundingClientRect().height;
+    const pad = root.classList.contains('has-drawer') && window.innerWidth > 1100 ? 420 : 0;
+    const avW = box.width - 48 - pad, avH = box.height - foot - 110;
+    const w = Math.max(320, Math.min(avW, avH * geo.w / geo.h));
+    mapBox.style.width = w + 'px';
+    mapBox.style.height = (w * geo.h / geo.w) + 'px';
+
+    const groups = byCity();
+    const max = Math.max(1, ...Object.values(groups).map((g) => g.length));
+    citiesEl.innerHTML = Object.entries(groups).sort((a, b) => a[1].length - b[1].length).map(([city, list]) => {
+      const pt = geo.cities[city];
+      if (!pt) return '';
+      const [dx, dy, side] = PLACE[city] || [0, 0, 'e'];
+      const size = Math.round(12 + Math.sqrt(list.length / max) * 30);
+      const chat = list.some((v) => v.chat);
+      const quiet = w < 820 && list.length < 2 && !CROWD_SAFE[city]; // small map: single-visitor cities show their name on hover
+      return `<button type="button" class="ccv-city side-${side}${chat ? ' has-chat' : ''}${quiet ? ' no-label' : ''}${popCity === city ? ' is-open' : ''}" data-city="${city}" ` +
+        `style="left:${((pt[0] + dx) / geo.w) * 100}%;top:${((pt[1] + dy) / geo.h) * 100}%;--s:${size}px" aria-label="${city}: ${list.length} زوار">` +
+        `<i class="ccv-city-dot"></i><span class="ccv-city-l">${city}<b>${list.length}</b></span></button>`;
+    }).join('');
+    const top = Object.entries(groups).sort((a, b) => b[1].length - a[1].length).slice(0, 3);
+    mapEl.querySelector('[data-ccv-maptop]').innerHTML = top.length ? 'الأكثر: ' + top.map(([c, l]) => `<b>${c}</b> ${l.length}`).join(' · ') : '';
+    if (popCity) drawPop();
+  }
+
+  function drawPop() {
+    const list = (byCity()[popCity] || []).slice().sort((a, b) => b.sec - a.sec);
+    const btn = citiesEl.querySelector(`[data-city="${popCity}"]`);
+    if (!list.length || !btn) { popEl.hidden = true; popCity = null; return; }
+    popEl.innerHTML = `<header><b>${popCity}</b><span>${list.length} ${list.length > 2 && list.length < 11 ? 'زوار' : 'زائر'}</span>` +
+      '<button type="button" class="ccv-ib" data-ccv-popx aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="ccv-i"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header><ul>' +
+      list.map((v) => `<li><button type="button" data-ccv-open="${esc(v.id)}"><span class="ccv-mini">${v.glyph}</span>` +
+        `<span class="ccv-pop-t"><b>زائر <bdi dir="ltr">#${esc(v.id)}</bdi></b><small>${esc(v.page)}</small></span>` +
+        `${v.chat ? '<em class="chat">محادثة</em>' : v.ad ? '<em class="ad">إعلان</em>' : v.back ? '<em class="back">عائد</em>' : ''}` +
+        `<time dir="ltr">${clock(v.sec)}</time></button></li>`).join('') + '</ul>';
+    popEl.hidden = false;
+    const bx = mapBox.getBoundingClientRect(), r = btn.getBoundingClientRect();
+    let left = r.left - bx.left + r.width / 2 + 18, top = r.top - bx.top - 20;
+    if (left + 280 > bx.width) left = r.left - bx.left - 280 - 4;
+    popEl.style.left = Math.max(0, left) + 'px';
+    popEl.style.top = Math.max(0, Math.min(bx.height - popEl.offsetHeight, top)) + 'px';
+  }
+
+  citiesEl.addEventListener('click', (e) => {
+    const c = e.target.closest('[data-city]');
+    if (!c) return;
+    popCity = popCity === c.dataset.city ? null : c.dataset.city;
+    if (!popCity) popEl.hidden = true;
+    drawMap();
+  });
+  popEl.addEventListener('click', (e) => {
+    if (e.target.closest('[data-ccv-popx]')) { popCity = null; popEl.hidden = true; drawMap(); return; }
+    const o = e.target.closest('[data-ccv-open]');
+    if (o) openDrawer(o.dataset.ccvOpen);
+  });
+
+  function pingCity(v) {
+    if (view !== 'map' || reduced) return;
+    const el = citiesEl.querySelector(`[data-city="${cityOf(v)}"]`);
+    if (!el) return;
+    el.classList.remove('is-ping'); void el.offsetWidth; el.classList.add('is-ping');
+  }
+
+  function setView(v) {
+    view = v;
+    try { localStorage.setItem('ccv.view', v); } catch (e) { /* ignore */ }
+    viewBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+    radarEl.hidden = v !== 'radar';
+    legendEl.hidden = v !== 'radar';
+    mapEl.hidden = v !== 'map';
+    cardEl.hidden = true;
+    if (v === 'radar') layout(); else drawMap();
+  }
+  viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+
   // ------------------------------------------------------------------ live simulation
   let seq = 0;
   function arrive() {
@@ -538,6 +676,7 @@
     layout();
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('is-arriving')));
     ripple(el);
+    pingCity(v);
     const ev = v.ad ? 'visitor_campaign' : v.back ? 'visitor_returned' : 'visitor_arrived';
     feed(v.ad ? 'ad' : v.back ? 'back' : 'in', v, v.ad ? 'وصل من إعلان' : v.back ? 'عاد' : 'وصل');
     if (soundOn && Sound) Sound.play(ev);
@@ -620,6 +759,7 @@
   // ------------------------------------------------------------------ start
   visitors.forEach((v) => makeNode(v));
   setPanel(panelOpen);
+  if (view === 'map') setView('map');
   // A few past events so the panel is not empty on first look.
   const recent = visitors.slice().sort((a, b) => a.sec - b.sec).slice(0, 6).reverse();
   recent.forEach((v) => feed(v.ad ? 'ad' : v.back ? 'back' : 'in', v, v.ad ? 'وصل من إعلان' : v.back ? 'عاد' : 'وصل',

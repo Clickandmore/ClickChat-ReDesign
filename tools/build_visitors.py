@@ -86,13 +86,20 @@ def enrich(vs):
 
 def stage(vs):
     data = json.dumps(vs, ensure_ascii=False).replace('</', '<\\/')
+    # Country outlines (Natural Earth 1:110m, public domain) projected for the region; see tools/gulf-map.json.
+    geo = open(os.path.join(ROOT, 'tools', 'gulf-map.json'), encoding='utf-8').read().strip().replace('</', '<\\/')
     return ('<!--ccv:stage--><div class="ccv" data-ccv>'
             '<section class="ccv-stage" aria-label="رادار الزوار">'
+            '<div class="ccv-views" role="tablist" aria-label="طريقة العرض">'
+            '<button type="button" role="tab" data-view="radar" aria-selected="true">الرادار</button>'
+            '<button type="button" role="tab" data-view="map" aria-selected="false">الخريطة</button></div>'
             '<div class="ccv-radar" data-ccv-radar></div>'
+            '<div class="ccv-map" data-ccv-map hidden></div>'
             '<div class="ccv-legend" data-ccv-legend></div>'
             '</section>'
             '<aside class="ccv-side" data-ccv-side aria-label="النشاط المباشر"></aside>'
             f'<script type="application/json" id="ccv-data">{data}</script>'
+            f'<script type="application/json" id="ccv-geo">{geo}</script>'
             '</div><!--/ccv:stage-->')
 
 
