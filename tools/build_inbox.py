@@ -132,6 +132,37 @@ def inline_tags(s):
                                    '<span class="flex items-center gap-1 mt-0.5 overflow-hidden empty:hidden"></span></span></div>', s)
 
 
+WEB_HREF = 'inbox__webchat.html'
+
+
+def web_row(s):
+    """A website-chat conversation at the top of the list (live visitor: green dot)."""
+    if f'data-href="{WEB_HREF}"' in s:
+        return s
+    i = s.find('<bdi>Mahmoud Amer</bdi>')
+    a = s.rfind('<div class="cci-row ', 0, i)
+    depth = 0
+    for m in re.finditer(r'<(/?)div\b[^>]*>', s[a:]):
+        depth += -1 if m.group(1) else 1
+        if depth == 0:
+            b = a + m.end()
+            break
+    r = s[a:b]
+    r = r.replace(f'data-href="{CONV_HREF}"', f'data-href="{WEB_HREF}"', 1)
+    r = r.replace('background: #EAF1FF; color: #2554C7;', 'background: #E7F9F3; color: #087F62;', 1).replace('>MA</span>', '>أش</span>', 1)
+    r = re.sub(r'<span class="inline-flex items-center justify-center rounded-full bg-\[var\(--wa-panel\)\] shrink-0" title="WhatsApp" style="([^"]*)">.*?</svg></span>',
+               lambda m: f'<span class="inline-flex items-center justify-center rounded-full bg-[var(--wa-panel)] shrink-0 cci-webb" title="دردشة الموقع" style="{m.group(1)}">{icon("globe")}</span>',
+               r, count=1, flags=re.S)
+    r = r.replace('<bdi>Mahmoud Amer</bdi>', '<bdi>أحمد الشهري</bdi>', 1)
+    r = re.sub(r'(<span class="text-\[12px\] shrink-0 text-\[var\(--wa-sub\)\]">)[^<]*', r'\g<1>10:51 ص', r, count=1)
+    r = re.sub(r'(<span class="truncate">)[^<]*', r'\g<1>تمام، وكم مدة التنفيذ؟', r, count=1, flags=re.S)
+    r = r.replace('<span class="cci-rtags">', '<span class="cci-rtags">', 1)
+    r = r.replace('<button type="button" aria-label="خيارات المحادثة"',
+                  '<span class="cci-live" title="الزائر على الموقع الآن">متصل</span><button type="button" aria-label="خيارات المحادثة"', 1)
+    first = s.find('<div class="cci-row ')
+    return s[:first] + r + s[first:]
+
+
 def style_list(s):
     s = add_class(s, 'class="wa flex flex-1', 'cci')
     s = add_class(s, 'class="w-[64px] shrink-0 bg-[var(--wa-head)]', 'cci-ch')
@@ -147,6 +178,7 @@ def style_list(s):
     s = inline_tags(s)
     s = avatar_colors(s)
     s = mark_unread(s, 'gamla4704', 2)
+    s = web_row(s)
     s = re.sub(r'<!--cci:head-->.*?<!--/cci:head-->', '', s, flags=re.S)
     return s.replace('</head>', HEAD + '</head>', 1)
 
@@ -219,25 +251,105 @@ def viewer():
             f'<div class="cci-lb-strip">{thumbs}</div></div>')
 
 
-def thread(wa):
-    """Messages, oldest first. wa = WhatsApp brand badge markup."""
+# ------------------------------------------------------------------ shared pieces
+# Everything the live app (Click-Chat, Pages/Inbox/Wa.jsx) can do in a conversation has a place
+# here: message actions, reply/quote, reactions, location / contact / product / template,
+# snooze, transfer, who replies, search in chat, quick replies, emoji, AI suggestion.
+
+WEB_NAME = 'أحمد الشهري'
+WEB_PHONE = '+966 50 118 4420'
+TEAM = [('عا', ME, 'متاح', '#12C99B', '#0B1B3A', '#fff'), ('سأ', 'سارة أحمد', 'متاحة', '#12C99B', '#FDEEF3', '#B4235A'),
+        ('حع', 'حسين عادل', 'مشغول', '#F5A524', '#EAF1FF', '#2554C7'), ('مع', 'محمد عيد', 'غير متصل', '#94A3B8', '#F1ECFE', '#6D4BD8')]
+DEPTS = [('المبيعات', '3 في الانتظار'), ('الدعم الفني', '1 في الانتظار')]
+CANNED = [('/سعر', 'عرض السعر', 'أرسلنا لك عرض السعر، وإذا عندك أي استفسار أنا موجود.'),
+          ('/دوام', 'ساعات العمل', 'نستقبلكم من الأحد إلى الخميس، من 9 صباحاً إلى 6 مساءً.'),
+          ('/موقع', 'موقعنا', 'مكتبنا في الرياض، طريق الملك فهد، برج العليا، الدور 12.'),
+          ('/شكرا', 'شكر', 'شكراً لتواصلك مع كليك آند مور، يسعدنا خدمتك دائماً 🌷')]
+EMOJI = '😀 😁 😂 🤣 😊 😍 😘 😉 😎 🤔 😅 🙂 😮 😢 😡 🥳 👍 👎 👏 🙏 🤝 👋 💪 ✌️ ❤️ 🔥 ⭐ ✅ 🎉 💯 💰 📄 📍 📞 ⏰ 📅'.split()
+REACTS = ['👍', '❤️', '😂', '😮', '😢', '🙏']
+BRANCHES = [('المكتب الرئيسي', 'الرياض، طريق الملك فهد، برج العليا', '24.7136, 46.6753'),
+            ('فرع جدة', 'جدة، حي الروضة، شارع الأمير سلطان', '21.5433, 39.1728')]
+TEMPLATES = [('متابعة_عرض_سعر', 'تسويق', 'أهلاً {{1}} 👋 أرسلنا لك عرض السعر الخاص بـ {{2}}. تحب نحجز لك مكالمة نشرح فيها التفاصيل؟', ['Mahmoud', 'متجر إلكتروني']),
+             ('تذكير_موعد', 'خدمة', 'تذكير بموعدك مع كليك آند مور يوم {{1}} الساعة {{2}}.', ['الأحد', '11:00 ص']),
+             ('متابعة_استفسار_الموقع', 'خدمة', 'أهلاً {{1}} 👋 معك {{2}} من كليك آند مور. كنا نتكلم على موقعنا عن {{3}}، تحب نكمل معك هنا؟', ['أحمد', 'عبدالمنعم', 'باقة متجر سلة'])]
+PRODUCTS = [('باقة متجر سلة', '4,900 ر.س', True, '#E7F9F3', '#087F62'), ('إدارة حسابات التواصل', '2,500 ر.س / شهر', True, '#EAF1FF', '#2554C7'),
+            ('حملة إعلانية ممولة', '3,000 ر.س', True, '#FDEEF3', '#B4235A'), ('هوية بصرية', '1,800 ر.س', False, '#FFF4E5', '#A35F00')]
+
+
+def pw(btn, pop):
+    return f'<span class="cci-pw">{btn}{pop}</span>'
+
+
+def popbox(key, body, cls='', role='menu'):
+    return f'<div class="cci-pop {cls}" data-pop-id="{key}" role="{role}" hidden>{body}</div>'
+
+
+def mi(ic, label, attrs='', cls='', sub=''):
+    small = f'<small>{sub}</small>' if sub else ''
+    return f'<button type="button" class="cci-mi2 {cls}" role="menuitem" {attrs}>{icon(ic)}<span>{label}{small}</span></button>'
+
+
+def radio(ic, label, sub, on, attrs=''):
+    return (f'<button type="button" class="cci-mi2 rad" role="menuitemradio" aria-checked="{"true" if on else "false"}" data-label="{label}" {attrs}>'
+            f'{icon(ic)}<span>{label}<small>{sub}</small></span>{icon("check", "cci-tick")}</button>')
+
+
+def modal(key, title, body, foot, sub='', wide=False):
+    return (f'<div class="cci-modal" data-modal="{key}" hidden><div class="cci-dlg{" wide" if wide else ""}" role="dialog" aria-modal="true" aria-label="{title}">'
+            f'<header><span><b>{title}</b>{f"<small>{sub}</small>" if sub else ""}</span>'
+            f'<button type="button" class="cci-ib" data-close aria-label="إغلاق">{icon("x")}</button></header>'
+            f'<div class="cci-dlg-b">{body}</div><footer>{foot}</footer></div></div>')
+
+
+def loc_card(title, addr, coords):
+    q = coords.replace(' ', '')
+    return (f'<a class="cci-loc" href="https://maps.google.com/?q={q}" target="_blank" rel="noopener">'
+            f'<img src="{MEDIA}map.jpg" alt="خريطة: {title}" loading="lazy" decoding="async" width="300" height="162">'
+            f'<span class="cci-loc-t"><b>{icon("map-pin")}{title}</b><small>{addr}</small><em>فتح في الخرائط{icon("external-link")}</em></span></a>')
+
+
+def contact_card(initials, name, role, phone, bg='#FDEEF3', ink='#B4235A'):
+    return (f'<div class="cci-ccard"><div class="cci-ccard-h"><span class="cci-mini lg" style="background:{bg};color:{ink}">{initials}</span>'
+            f'<span><b>{name}</b><small>{role}</small><small dir="ltr">{phone}</small></span></div>'
+            '<div class="cci-ccard-a"><button type="button" data-toast="بيفتح محادثة جديدة مع جهة الاتصال">مراسلة</button>'
+            '<button type="button" data-toast="اتحفظت في جهات الاتصال">حفظ</button></div></div>')
+
+
+def quote(who, text, ic=''):
+    return f'<span class="cci-quote"><b>{who}</b><span>{ic}{text}</span></span>'
+
+
+def make_msg():
     read = icon('check-check', 'read')
-    bot = icon('bot')
-    agent = icon('user-round')
 
-    cav = '<span class="cci-vav" style="background:#EAF1FF;color:#2554C7">MA' + icon('mic') + '</span>'
-
-    def msg(side, body, time, first=False, who=None, tick=True, media=False):
-        cls = ['cci-msg', side] + (['first'] if first else []) + (['bot'] if who == 'bot' else []) + (['media'] if media else [])
+    def msg(side, body, time, first=False, who=None, tick=True, media=False, react=None, failed=False, show=None, sender=None):
+        cls = ['cci-msg', side] + (['first'] if first else []) + (['bot'] if who == 'bot' else []) + (['media'] if media else []) + (['failed'] if failed else [])
         head = ''
         if first and who == 'bot':
-            head = f'<span class="cci-from bot">{bot}روبوت الدردشة</span>'
+            head = f'<span class="cci-from bot">{icon("bot")}روبوت الدردشة</span>'
         elif first and who == 'agent':
-            head = f'<span class="cci-from agent">{agent}{ME}</span>'
-        meta = f'<span class="cci-meta">{time}{read if side == "out" and tick else ""}</span>'
-        return f'<div class="{" ".join(cls)}">{head}<div class="cci-bub">{body}{meta}</div></div>'
+            head = f'<span class="cci-from agent">{icon("user-round")}{sender or ME}</span>'
+        if failed:
+            meta = (f'<span class="cci-meta">{time}<span class="cci-fail">{icon("circle-alert")}لم تُرسل</span>'
+                    f'<button type="button" class="cci-retry">{icon("rotate-cw")}إعادة المحاولة</button></span>')
+        else:
+            meta = f'<span class="cci-meta">{time}{read if side == "out" and tick else ""}</span>'
+        r = f'<span class="cci-reacts">{react}</span>' if react else ''
+        sh = f' data-show="{show}"' + ('' if 'online' in show.split() else ' hidden') if show else ''
+        return f'<div class="{" ".join(cls)}"{sh}>{head}<div class="cci-bub">{body}{meta}</div>{r}</div>'
+    return msg
 
+
+def sys(ic, text, cls='event', show=None):
+    sh = f' data-show="{show}"' + ('' if 'online' in show.split() else ' hidden') if show else ''
+    return f'<div class="cci-sys {cls}"{sh}>{icon(ic)}<span>{text}</span></div>'
+
+
+def thread():
+    msg = make_msg()
+    cav = '<span class="cci-vav" style="background:#EAF1FF;color:#2554C7">MA' + icon('mic') + '</span>'
     return ''.join([
+        f'<button type="button" class="cci-older" data-toast="جارٍ تحميل رسائل أقدم…">{icon("chevron-up")}رسائل أقدم</button>',
         f'<div class="cci-sys">{icon("lock")}<span>الرسائل تمر عبر WhatsApp Business API. الملاحظات الداخلية الصفراء يراها فريقك فقط.</span></div>',
         '<div class="cci-day">الثلاثاء 4 نوفمبر</div>',
         msg('in', 'السلام عليكم', '9:14 م', first=True),
@@ -254,137 +366,431 @@ def thread(wa):
                   'هذي متطلباتنا', '10:38 ص'),
         msg('in', album() + '<span class="cci-cap">زي كذا أبغى الشكل تقريباً</span>', '10:39 ص', media=True),
         msg('in', voice(cav), '10:39 ص', media=True),
-        f'<div class="cci-sys event">{icon("user-round")}<span>حُوّلت المحادثة من الروبوت إلى {ME} بطلب العميل</span></div>',
+        sys('user-round', f'حُوّلت المحادثة من الروبوت إلى {ME} بطلب العميل'),
         f'<div class="cci-note"><header>{icon("sticky-note")}ملاحظة داخلية · {ME}<span>10:40 ص</span></header>'
         '<mark>@سارة</mark> تابعي معه عرض السعر، العميل مهتم بمتجر على سلة ويبغى ربط واتساب.</div>',
         msg('out', 'أهلاً أستاذ محمود، استلمنا الملف 👍\nبنرسل لك عرض السعر خلال اليوم إن شاء الله.', '10:42 ص', first=True, who='agent'),
-        msg('out', video_card() + '<span class="cci-cap">جولة سريعة في متجر شبيه للي تبغاه 👇 الدفع عند الاستلام وزر واتساب موجودين</span>', '10:44 ص', media=True),
+        msg('out', quote(NAME, 'رسالة صوتية (0:10)', icon('mic')) + 'أكيد، الدفع عند الاستلام وربط واتساب متاحين، والتسليم خلال 10 أيام عمل.', '10:43 ص'),
+        msg('out', video_card() + '<span class="cci-cap">جولة سريعة في متجر شبيه للي تبغاه 👇 الدفع عند الاستلام وزر واتساب موجودين</span>', '10:44 ص', media=True, react='😍'),
+        msg('in', loc_card('موقع المحل', 'الرياض، حي النرجس، شارع الثمامة', '24.8466, 46.6427') + '<span class="cci-cap">هذا موقع المحل لو تبغون تزورونا</span>', '10:46 ص', first=True, media=True),
+        msg('out', contact_card('سأ', 'سارة أحمد', 'مسؤولة المبيعات · كليك آند مور', '+966 55 010 2233'), '10:47 ص', first=True, who='agent', media=True),
+        msg('out', 'أرسلت لك عرض السعر على الإيميل كمان 📧', '10:48 ص', failed=True),
         '<div class="cci-typing" aria-label="العميل يكتب الآن"><i></i><i></i><i></i></div>',
     ])
 
 
-def conversation(wa):
-    av = f'<span class="cci-av" style="background:#EAF1FF;color:#2554C7">MA<span class="cci-chb">{wa}</span></span>'
-    head = (
+def web_thread():
+    msg = make_msg()
+    globe = icon('globe')
+    form = ('<div class="cci-form"><header>' + icon('clipboard-check') + 'بيانات الزائر</header>'
+            f'<div class="cci-kv"><span>الاسم</span><span>{WEB_NAME}</span></div>'
+            f'<div class="cci-kv"><span>الجوال</span><span dir="ltr">{WEB_PHONE}</span></div>'
+            f'<div class="cci-ok">{icon("shield-check")}موافق على التواصل عبر واتساب</div></div>')
+    return ''.join([
+        f'<div class="cci-sys">{icon("lock")}<span>دردشة الموقع: رسائلك تظهر للزائر فوراً ما دام فاتح الموقع.</span></div>',
+        '<div class="cci-day">اليوم</div>',
+        sys('globe', 'بدأ الزائر المحادثة من صفحة «الأسعار» · <bdi dir="ltr">clickandmore.sa/pricing</bdi>'),
+        msg('in', 'مرحبا، عندكم باقة لمتجر على سلة؟', '10:41 ص', first=True),
+        msg('out', 'أهلاً وسهلاً 👋 أكيد! عندنا باقة متجر سلة كاملة من التصميم للربط مع واتساب.\n'
+                   'ممكن اسمك ورقم جوالك عشان نكمل معك حتى لو قفلت الصفحة؟', '10:41 ص', first=True, who='bot'),
+        msg('in', form, '10:43 ص', first=True, media=True, show='online left-phone moved'),
+        sys('user-plus', f'سجّل الزائر رقمه · أُنشئت جهة اتصال «{WEB_NAME}»', show='online left-phone moved'),
+        msg('in', 'خليني أتصفح أول وأرجع لك', '10:43 ص', first=True, show='online-nophone left'),
+        sys('user-round', f'انضم {ME} للمحادثة'),
+        msg('out', 'أهلاً، معك عبدالمنعم 👋 الباقة تشمل التصميم والربط مع واتساب والدفع عند الاستلام. تحب أرسل لك أمثلة من شغلنا؟', '10:46 ص', first=True, who='agent'),
+        msg('in', 'تمام، وكم مدة التنفيذ؟', '10:51 ص', first=True),
+        sys('log-out', 'غادر الزائر الموقع · 10:52 ص', cls='event left', show='left-phone left moved'),
+        f'<div class="cci-sys event moved" data-show="moved" hidden>{icon("message-circle")}<span>أُرسل قالب «متابعة_استفسار_الموقع» على واتساب، والمحادثة مستمرة هناك</span>'
+        '<a href="inbox__conversation.html">فتح محادثة واتساب</a></div>',
+        '<div class="cci-typing" aria-label="الزائر يكتب الآن" data-show="online online-nophone"><i></i><i></i><i></i></div>',
+    ])
+
+
+def header(kind, av, name, sub):
+    who = popbox('who',
+                 '<p class="cci-pop-h">من يرد على هذه المحادثة؟</p>'
+                 + radio('user-round', 'يرد موظف', 'يتوقف المساعد والردود الآلية في هذه المحادثة', True)
+                 + radio('bot', 'المساعد الذكي', 'مساعد الرقم نفسه: يرد على النص، وعلى الصوت بصوت', False)
+                 + radio('ban', 'بدون بوت', 'لا ردود آلية في هذه المحادثة', False), cls='w300', role='menu')
+    people = ''.join(
+        f'<button type="button" class="cci-mi2 person" role="menuitem" data-transfer="{n}" data-initials="{i}">'
+        f'<span class="cci-mini" style="background:{bg};color:{ink}">{i}<i style="background:{dot}"></i></span>'
+        f'<span>{n}{" (أنت)" if n == ME else ""}<small>{st}</small></span></button>'
+        for i, n, st, dot, bg, ink in TEAM)
+    depts = ''.join(f'<button type="button" class="cci-mi2" role="menuitem" data-transfer="قسم {n}" data-initials="{n[0]}">{icon("users")}<span>{n}<small>{q}</small></span></button>' for n, q in DEPTS)
+    transfer = popbox('transfer',
+                      f'<label class="cci-psearch">{icon("search")}<input type="search" placeholder="بحث عن موظف أو قسم…" aria-label="بحث عن موظف"></label>'
+                      f'<p class="cci-pop-h">الفريق</p>{people}<p class="cci-pop-h">الأقسام (قائمة الانتظار)</p>{depts}'
+                      '<textarea class="cci-pnote" rows="2" placeholder="ملاحظة التحويل (اختياري) — يراها الموظف فقط"></textarea>'
+                      f'<button type="button" class="cci-mi2 muted" data-transfer="" data-initials="">{icon("x")}<span>إلغاء الإسناد</span></button>', cls='w300')
+    snooze = popbox('snooze',
+                    '<p class="cci-pop-h">تأجيل المحادثة<small>ترجع للمفتوحة في الموعد، أو أول ما العميل يراسلك</small></p>'
+                    + mi('clock', 'ساعة', 'data-snooze="بعد ساعة"', sub='11:48 ص')
+                    + mi('clock', '3 ساعات', 'data-snooze="بعد 3 ساعات"', sub='1:48 م')
+                    + mi('calendar-days', 'غداً', 'data-snooze="غداً 9:00 ص"', sub='الأحد 9:00 ص')
+                    + mi('calendar-days', 'الأسبوع الجاي', 'data-snooze="الأحد القادم 9:00 ص"', sub='الأحد 13 ديسمبر')
+                    + '<label class="cci-pdate"><span>موعد مخصص</span><input type="datetime-local" aria-label="موعد مخصص"></label>', cls='w260')
+    ai = popbox('ai',
+                '<p class="cci-pop-h">مساعد المحادثة<small>الذكاء الاصطناعي يقترح بس، ومش بيبعت حاجة من غير موافقتك</small></p>'
+                + mi('wand-sparkles', 'اقترح رداً', 'data-ai="suggest"')
+                + mi('list-checks', 'لخّص المحادثة', 'data-ai="summary"')
+                + mi('languages', 'ترجم آخر رسالة', 'data-ai="translate"')
+                + mi('sparkles', 'حسّن صياغة رسالتي', 'data-ai="improve"'), cls='w260')
+    more = popbox('more',
+                  mi('user-round', 'من يرد على المحادثة…', 'data-pop-proxy="who"')
+                  + mi('arrow-right-left', 'تحويل المحادثة…', 'data-pop-proxy="transfer"')
+                  + '<hr>'
+                  + mi('star', 'تمييز المحادثة بنجمة', 'data-flip="إزالة التمييز|تمييز المحادثة بنجمة" data-toast="اتعلّمت المحادثة بنجمة"')
+                  + mi('pin', 'تثبيت المحادثة', 'data-flip="إلغاء تثبيت المحادثة|تثبيت المحادثة" data-toast="اتثبتت المحادثة فوق القائمة"')
+                  + mi('eye', 'تمييز كغير مقروءة', 'data-toast="اتعلّمت كغير مقروءة"')
+                  + mi('tag', 'الوسوم…', 'data-open="labels"')
+                  + mi('link', 'نسخ رابط المحادثة', 'data-toast="اتنسخ رابط المحادثة"')
+                  + '<hr>'
+                  + mi('archive', 'أرشفة المحادثة', 'data-toast="اتنقلت المحادثة للأرشيف، وهترجع لو العميل راسلك"')
+                  + mi('ban', f'حظر {name}', 'data-toast="اتحظر الرقم من الردود الآلية"', cls='danger')
+                  + mi('trash-2', 'حذف نهائي', 'data-open="delconv"', cls='danger'), cls='w260')
+
+    pill_who = f'<button type="button" class="cci-pill cci-hide-md" data-pop="who" aria-haspopup="menu" aria-expanded="false" title="من يرد على هذه المحادثة؟">{icon("user-round")}<span class="cci-pl">يرد موظف</span>{icon("chevron-down")}</button>'
+    pill_tr = (f'<button type="button" class="cci-pill cci-hide-md" data-pop="transfer" aria-haspopup="menu" aria-expanded="false" title="تحويل المحادثة">'
+               f'<span class="cci-mini" style="background:#0B1B3A;color:#fff">عا</span><span class="cci-pl">{ME}</span>{icon("chevron-down")}</button>')
+    return (
         '<header class="cci-head">'
         f'<a class="cci-ib cci-back" href="inbox.html" aria-label="رجوع إلى المحادثات" title="رجوع إلى المحادثات">{icon("chevron-right")}</a>'
         f'<button type="button" class="cci-who" data-cci-info="toggle" aria-expanded="true" title="معلومات جهة الاتصال">{av}'
-        f'<span style="min-width:0"><b>{NAME}</b><small><span class="cci-dot"></span>مفتوحة · عبر {ACCOUNT} · مع {ME}</small></span></button>'
-        f'<button type="button" class="cci-pill cci-hide-md" title="من يرد على هذه المحادثة؟">{icon("user-round")}يرد موظف{icon("chevron-down")}</button>'
-        f'<button type="button" class="cci-pill cci-hide-md" title="تحويل المحادثة"><span class="cci-mini" style="background:#0B1B3A;color:#fff">عا</span>{ME}{icon("chevron-down")}</button>'
+        f'<span style="min-width:0"><b>{name}</b><small class="cci-sub">{sub}</small></span></button>'
+        + pw(pill_who, who) + pw(pill_tr, transfer) +
         '<span class="cci-vsep cci-hide-md"></span>'
-        f'<button type="button" class="cci-ib" aria-label="بحث في المحادثة" title="بحث في المحادثة">{icon("search")}</button>'
-        f'<button type="button" class="cci-ib cci-hide-sm" aria-label="مساعد المحادثة" title="مساعد المحادثة">{icon("sparkles")}</button>'
-        f'<button type="button" class="cci-ib cci-hide-sm" aria-label="تأجيل" title="تأجيل">{icon("clock")}</button>'
-        f'<button type="button" class="cci-btn ghost cci-hide-md" title="إغلاق المحادثة">{icon("circle-check")}إغلاق</button>'
-        f'<button type="button" class="cci-ib" aria-label="المزيد" title="المزيد">{icon("ellipsis-vertical")}</button>'
-        f'<button type="button" class="cci-ib on" data-cci-info="toggle" aria-label="تفاصيل العميل" title="تفاصيل العميل">{icon("user-round")}</button>'
+        f'<button type="button" class="cci-ib" data-act="search" aria-label="بحث في المحادثة" title="بحث في المحادثة">{icon("search")}</button>'
+        + pw(f'<button type="button" class="cci-ib cci-hide-sm" data-pop="ai" aria-haspopup="menu" aria-expanded="false" aria-label="مساعد المحادثة" title="مساعد المحادثة">{icon("sparkles")}</button>', ai)
+        + ('' if kind == 'web' else pw(f'<button type="button" class="cci-ib cci-hide-sm" data-pop="snooze" aria-haspopup="menu" aria-expanded="false" aria-label="تأجيل" title="تأجيل">{icon("clock")}</button>', snooze))
+        + f'<button type="button" class="cci-btn ghost cci-hide-md" data-act="close" title="إغلاق المحادثة">{icon("circle-check")}<span>إغلاق</span></button>'
+        + pw(f'<button type="button" class="cci-ib" data-pop="more" aria-haspopup="menu" aria-expanded="false" aria-label="المزيد" title="المزيد">{icon("ellipsis-vertical")}</button>', more)
+        + f'<button type="button" class="cci-ib on" data-cci-info="toggle" aria-label="تفاصيل العميل" title="تفاصيل العميل">{icon("user-round")}</button>'
         '</header>'
+        '<div class="cci-find" hidden>'
+        f'<label>{icon("search")}<input type="search" placeholder="ابحث في الرسائل" aria-label="ابحث في الرسائل"></label>'
+        '<span class="cci-find-n" aria-live="polite"></span>'
+        f'<button type="button" class="cci-ib" data-find="prev" aria-label="النتيجة السابقة">{icon("chevron-up")}</button>'
+        f'<button type="button" class="cci-ib" data-find="next" aria-label="النتيجة التالية">{icon("chevron-down")}</button>'
+        f'<button type="button" class="cci-ib" data-find="close" aria-label="إغلاق البحث">{icon("x")}</button></div>'
+        f'<div class="cci-pinned" hidden>{icon("pin")}<span><b>رسالة مثبتة للفريق</b><span class="cci-pinned-t"></span></span>'
+        f'<button type="button" class="cci-ib" data-act="unpin" aria-label="إلغاء التثبيت" title="إلغاء التثبيت">{icon("x")}</button></div>'
     )
-    banner = (
-        f'<div class="cci-banner" role="status">{icon("clock")}'
-        '<p>نافذة خدمة العملاء (24 ساعة) تنتهي خلال <strong>23:18:04</strong> '
-        '<span style="color:#6b7a92">— بعدها يلزم إرسال قالب معتمد.</span></p>'
-        '<span class="cci-meter cci-hide-md" aria-hidden="true"><i></i></span>'
-        f'<button type="button" class="cci-btn ghost">{icon("layout-template")}اختر قالباً</button></div>'
-    )
-    composer = (
-        '<div class="cci-composer"><div class="cci-cbox">'
+
+
+def composer(kind):
+    att = []
+    if True:
+        att.append(f'<button type="button" role="menuitem" data-file="image/*,video/*"><span style="background:#EAF1FF;color:#2554C7">{icon("images")}</span>صور وفيديو</button>')
+        att.append(f'<button type="button" role="menuitem" data-file=""><span style="background:#F1ECFE;color:#6D4BD8">{icon("file-text")}</span>مستند</button>')
+    if kind == 'wa':
+        att.append(f'<button type="button" role="menuitem" data-file="image/*" data-capture><span style="background:#FDEEF3;color:#B4235A">{icon("camera")}</span>كاميرا</button>')
+    att.append(f'<button type="button" role="menuitem" data-open="location"><span style="background:#FFF4E5;color:#A35F00">{icon("map-pin")}</span>موقع</button>')
+    att.append(f'<button type="button" role="menuitem" data-open="contact"><span style="background:#E4F5F9;color:#0E7490">{icon("contact")}</span>جهة اتصال</button>')
+    att.append(f'<button type="button" role="menuitem" data-open="product"><span style="background:#FBF3DC;color:#8A6400">{icon("package")}</span>منتج من المتجر</button>')
+    if kind == 'wa':
+        att.append(f'<button type="button" role="menuitem" data-open="template"><span style="background:#E7F9F3;color:#087F62">{icon("layout-template")}</span>قالب واتساب</button>')
+    else:
+        att.append(f'<button type="button" role="menuitem" data-act="askphone"><span style="background:#E7F9F3;color:#087F62">{icon("smartphone")}</span>اطلب رقم واتساب</button>')
+    qr = ''.join(f'<button type="button" class="cci-qr-i" role="option" data-text="{t}"><b dir="ltr">{k}</b><span><strong>{n}</strong><small>{t}</small></span></button>' for k, n, t in CANNED)
+    emo = ''.join(f'<button type="button" aria-label="{e}">{e}</button>' for e in EMOJI)
+    mic = (f'<button type="button" class="cci-send" aria-label="تسجيل رسالة صوتية">{icon("mic", "i-mic")}{icon("send", "i-send")}</button>' if kind == 'wa'
+           else f'<button type="button" class="cci-send" aria-label="إرسال">{icon("send", "i-send")}</button>')
+    off = ''
+    if kind == 'web':
+        off = ('<div class="cci-off" data-show="left-phone" hidden>' + icon('log-out') + '<p><b>الزائر غادر الموقع</b>رسائل دردشة الموقع مش هتوصله، لكنه ساب رقمه ووافق على واتساب.</p>'
+               f'<button type="button" class="cci-btn wa" data-open="handoff">{icon("message-circle")}كمّل على واتساب</button></div>'
+               '<div class="cci-off" data-show="left" hidden>' + icon('log-out') + '<p><b>الزائر غادر الموقع ومسابش رقمه</b>مفيش طريقة توصله دلوقتي. المحادثة هتتقفل تلقائياً بعد 30 دقيقة، وهتتفتح تاني لو رجع للموقع من نفس الجهاز.</p></div>'
+               '<div class="cci-off ok" data-show="moved" hidden>' + icon('message-circle') + '<p><b>المحادثة اتنقلت لواتساب</b>كمّل الرد من محادثة واتساب. السجل والملاحظات اتنقلوا معاها.</p>'
+               f'<a class="cci-btn wa" href="inbox__conversation.html">{icon("message-circle")}فتح محادثة واتساب</a></div>')
+    hint = '<kbd>/</kbd> للردود الجاهزة · <kbd>Shift</kbd>+<kbd>Enter</kbd> سطر جديد'
+    return (
+        f'<div class="cci-composer{" no-voice" if kind == "web" else ""}"' + (' data-show="online online-nophone"' if kind == 'web' else '') + '>'
+        '<div class="cci-suggest" hidden><header>' + icon('wand-sparkles') + 'رد مقترح<small>الذكاء الاصطناعي يقترح بس، ومش بيبعت حاجة من غير موافقتك</small></header>'
+        '<p></p><div><button type="button" class="cci-btn" data-sug="use">استخدم الرد</button><button type="button" class="cci-btn ghost" data-sug="no">تجاهل</button></div></div>'
+        f'<div class="cci-qr" role="listbox" aria-label="الردود الجاهزة" hidden><p class="cci-pop-h">الردود الجاهزة<a href="inbox__canned-replies.html">إدارة</a></p>{qr}</div>'
+        f'<div class="cci-emo" hidden>{emo}</div>'
+        '<div class="cci-cbox">'
+        f'<div class="cci-replyto" hidden>{icon("reply")}<span><b></b><span></span></span><button type="button" class="cci-ib" data-act="noreply" aria-label="إلغاء الرد">{icon("x")}</button></div>'
         '<div class="cci-tabs" role="tablist" aria-label="نوع الرسالة">'
-        f'<button type="button" role="tab" class="cci-tab" data-mode="reply" aria-selected="true">{icon("reply")}رد على العميل</button>'
+        f'<button type="button" role="tab" class="cci-tab" data-mode="reply" aria-selected="true">{icon("reply")}{"رد على العميل" if kind == "wa" else "رد على الزائر"}</button>'
         f'<button type="button" role="tab" class="cci-tab" data-mode="note" aria-selected="false">{icon("sticky-note")}ملاحظة داخلية</button>'
-        '<small class="cci-hide-md"><kbd>/</kbd> للردود الجاهزة · <kbd>Shift</kbd>+<kbd>Enter</kbd> سطر جديد</small></div>'
+        f'<small class="cci-hide-md">{hint}</small></div>'
         '<div class="cci-field">'
         '<span class="cci-att-wrap">'
         f'<button type="button" class="cci-ib cci-att" aria-label="إرفاق" title="إرفاق" aria-haspopup="menu" aria-expanded="false">{icon("plus")}</button>'
-        '<span class="cci-att-menu" role="menu" hidden>'
-        f'<button type="button" role="menuitem"><span style="background:#EAF1FF;color:#2554C7">{icon("images")}</span>صور وفيديو</button>'
-        f'<button type="button" role="menuitem"><span style="background:#F1ECFE;color:#6D4BD8">{icon("file-text")}</span>مستند</button>'
-        f'<button type="button" role="menuitem"><span style="background:#FDEEF3;color:#B4235A">{icon("camera")}</span>كاميرا</button>'
-        f'<button type="button" role="menuitem"><span style="background:#E7F9F3;color:#087F62">{icon("layout-template")}</span>قالب واتساب</button>'
-        f'<button type="button" role="menuitem"><span style="background:#FFF4E5;color:#A35F00">{icon("map-pin")}</span>موقع</button>'
-        '</span></span>'
-        f'<button type="button" class="cci-ib" aria-label="رموز تعبيرية" title="رموز تعبيرية">{icon("smile")}</button>'
+        '<span class="cci-att-menu" role="menu" hidden>' + ''.join(att) + '</span></span>'
+        '<input type="file" class="cci-file-in" hidden>'
+        f'<button type="button" class="cci-ib" data-act="emoji" aria-label="الإيموجي" title="الإيموجي">{icon("smile")}</button>'
         '<textarea rows="1" placeholder="اكتب رسالة… أو / للردود الجاهزة" aria-label="الرسالة"></textarea>'
-        f'<button type="button" class="cci-ib" aria-label="الردود الجاهزة" title="الردود الجاهزة">{icon("zap")}</button>'
-        f'<button type="button" class="cci-ib" aria-label="اكتب الرد بالذكاء الاصطناعي" title="اكتب الرد بالذكاء الاصطناعي">{icon("sparkles")}</button>'
-        f'<button type="button" class="cci-send" aria-label="تسجيل رسالة صوتية">{icon("mic", "i-mic")}{icon("send", "i-send")}</button>'
-        '</div>'
+        f'<button type="button" class="cci-ib" data-act="qr" aria-label="الردود الجاهزة" title="الردود الجاهزة">{icon("zap")}</button>'
+        f'<button type="button" class="cci-ib" data-ai="suggest" aria-label="اقترح رداً بالذكاء الاصطناعي" title="اقترح رداً بالذكاء الاصطناعي">{icon("sparkles")}</button>'
+        f'{mic}</div>'
         '<div class="cci-rec" hidden>'
         f'<button type="button" class="cci-ib cci-rec-x" aria-label="حذف التسجيل" title="حذف">{icon("trash-2")}</button>'
         '<span class="cci-rec-dot" aria-hidden="true"></span><time>0:00</time>'
         '<span class="cci-rec-wave" aria-hidden="true"></span>'
         '<small>جاري التسجيل…</small>'
         f'<button type="button" class="cci-send cci-rec-send" aria-label="إرسال الرسالة الصوتية">{icon("send", "i-send")}</button>'
-        '</div></div></div>'
+        '</div></div></div>' + off
     )
-    def sec(title, body, open_=True, extra=''):
-        return (f'<details class="cci-sec"{" open" if open_ else ""}><summary>{title}{extra}{icon("chevron-down", "cci-chev")}</summary>'
-                f'<div class="cci-sec-b">{body}</div></details>')
 
+
+def msg_menu():
+    reacts = ''.join(f'<button type="button" data-react="{e}" aria-label="تفاعل {e}">{e}</button>' for e in REACTS)
+    return ('<div class="cci-mmenu" role="menu" aria-label="خيارات الرسالة" hidden>'
+            f'<div class="cci-mreacts">{reacts}</div>'
+            + mi('reply', 'رد', 'data-mact="reply"')
+            + mi('copy', 'نسخ', 'data-mact="copy"')
+            + mi('forward', 'إعادة توجيه', 'data-mact="forward"')
+            + mi('pin', 'تثبيت للفريق', 'data-mact="pin"')
+            + mi('star', 'تمييز بنجمة', 'data-mact="star"')
+            + '<hr>'
+            + mi('message-square', 'مناقشة داخلية', 'data-mact="discuss"', sub='افتح نقاش مع زمايلك على الرسالة دي')
+            + mi('sticky-note', 'إضافة كملاحظة', 'data-mact="note"')
+            + mi('zap', 'حفظ كرد سريع', 'data-mact="canned"')
+            + mi('link', 'نسخ رابط الرسالة', 'data-mact="link"')
+            + '<hr>'
+            + mi('trash-2', 'حذف', 'data-mact="delete"', cls='danger')
+            + '</div>')
+
+
+def modals(kind):
+    out = []
+    br = ''.join(f'<label class="cci-opt"><input type="radio" name="cci-br" {"checked" if i == 0 else ""} data-title="{t}" data-addr="{a}" data-coords="{c}"><span><b>{t}</b><small>{a}</small></span></label>'
+                 for i, (t, a, c) in enumerate(BRANCHES))
+    out.append(modal('location', 'إرسال موقع',
+                     '<div class="cci-seg2" role="tablist"><button type="button" role="tab" aria-selected="true" data-seg="saved">مواقع الشركة</button>'
+                     '<button type="button" role="tab" aria-selected="false" data-seg="coords">إحداثيات أو رابط</button></div>'
+                     f'<div data-seg-p="saved">{br}</div>'
+                     '<div data-seg-p="coords" hidden><label class="cci-fld"><span>الإحداثيات أو رابط خرائط Google *</span>'
+                     '<input type="text" dir="ltr" placeholder="24.7136, 46.6753" data-coords-in></label>'
+                     '<p class="cci-hint">من الخريطة: دوس كليك يمين على المكان وانسخ الرقمين. الروابط المختصرة مش بتشتغل.</p>'
+                     '<label class="cci-fld"><span>اسم المكان (اختياري)</span><input type="text" data-loc-name placeholder="مثلاً: مستودع الشمال"></label></div>'
+                     f'<img class="cci-mapprev" src="{MEDIA}map.jpg" alt="" width="480" height="260" loading="lazy">',
+                     '<button type="button" class="cci-btn ghost" data-close>إلغاء</button>'
+                     f'<button type="button" class="cci-btn" data-send="location">{icon("send")}إرسال الموقع</button>'))
+    people = [('سأ', 'سارة أحمد', 'مسؤولة المبيعات', '+966 55 010 2233', '#FDEEF3', '#B4235A'),
+              ('دف', 'الدعم الفني', 'خط الدعم 24/7', '+966 920 012 345', '#E4F5F9', '#0E7490'),
+              ('حع', 'حسين عادل', 'مدير المشاريع', '+966 54 330 7781', '#EAF1FF', '#2554C7')]
+    pl = ''.join(f'<label class="cci-opt"><input type="radio" name="cci-ct" {"checked" if i == 0 else ""} data-i="{a}" data-n="{n}" data-r="{r}" data-p="{p}" data-bg="{bg}" data-ink="{ink}">'
+                 f'<span class="cci-mini" style="background:{bg};color:{ink}">{a}</span><span><b>{n}</b><small>{r} · <bdi dir="ltr">{p}</bdi></small></span></label>'
+                 for i, (a, n, r, p, bg, ink) in enumerate(people))
+    out.append(modal('contact', 'مشاركة جهة اتصال',
+                     f'<label class="cci-psearch">{icon("search")}<input type="search" placeholder="ابحث في الفريق وجهات الاتصال" aria-label="بحث"></label>{pl}'
+                     '<p class="cci-hint">بتوصل للعميل كبطاقة يقدر يحفظها أو يراسلها على طول.</p>',
+                     '<button type="button" class="cci-btn ghost" data-close>إلغاء</button>'
+                     f'<button type="button" class="cci-btn" data-send="contact">{icon("send")}إرسال</button>'))
+    pr = ''.join(f'<label class="cci-prod{"" if ok else " off"}"><input type="checkbox" {"" if ok else "disabled"} data-n="{n}" data-p="{p}" data-bg="{bg}" data-ink="{ink}">'
+                 f'<span class="cci-prod-img" style="background:{bg};color:{ink}">{icon("package")}</span><b>{n}</b><small>{p}</small>'
+                 f'<em>{"متوفر" if ok else "غير متوفر"}</em></label>' for n, p, ok, bg, ink in PRODUCTS)
+    out.append(modal('product', 'إرسال منتج من المتجر',
+                     f'<label class="cci-psearch">{icon("search")}<input type="search" placeholder="ابحث في المنتجات" aria-label="بحث في المنتجات"></label>'
+                     f'<div class="cci-prods">{pr}</div>',
+                     '<span class="cci-hint" data-prod-n>اختار منتج أو أكتر</span>'
+                     '<button type="button" class="cci-btn ghost" data-close>إلغاء</button>'
+                     f'<button type="button" class="cci-btn" data-send="product">{icon("send")}إرسال</button>', wide=True))
+    tl = ''.join(f'<label class="cci-opt"><input type="radio" name="cci-tp" {"checked" if i == 0 else ""} data-body="{b}" data-vars="{"|".join(v)}" data-name="{n}">'
+                 f'<span><b dir="ltr">{n}</b><small>{c} · العربية · معتمد</small></span></label>' for i, (n, c, b, v) in enumerate(TEMPLATES[:2]))
+    out.append(modal('template', 'إرسال قالب معتمد',
+                     f'<div class="cci-tpl"><div>{tl}</div><div><p class="cci-pop-h">المتغيرات</p><div class="cci-vars"></div>'
+                     '<p class="cci-pop-h">المعاينة</p><div class="cci-tprev"></div></div></div>',
+                     '<span class="cci-hint">بعد انتهاء نافذة الـ 24 ساعة، القالب المعتمد هو الطريقة الوحيدة للتواصل.</span>'
+                     '<button type="button" class="cci-btn ghost" data-close>إلغاء</button>'
+                     f'<button type="button" class="cci-btn" data-send="template">{icon("send")}إرسال القالب</button>', wide=True))
+    fw = ''.join(f'<label class="cci-opt"><input type="checkbox" data-n="{n}"><span class="cci-mini" style="background:{bg};color:{ink}">{a}</span><span><b>{n}</b><small dir="ltr">{p}</small></span></label>'
+                 for a, n, p, bg, ink in [('MA', 'Mahmoud', '+966 50 220 1144', '#E7F9F3', '#087F62'), ('GA', 'gamla4704', '+966 56 778 0012', '#FFF1E0', '#A35F00'), ('عط', 'عبدالمنعم ططاوي', '+20 10 1505 2218', '#FBF3DC', '#8A6400')])
+    out.append(modal('forward', 'إعادة توجيه الرسالة',
+                     f'<label class="cci-psearch">{icon("search")}<input type="search" placeholder="ابحث بالاسم أو الرقم" aria-label="بحث"></label>{fw}'
+                     '<p class="cci-hint">الرسالة بتوصل لهاتف العميل اللي تختاره، ومش ممكن ترجّعها على الأرقام الرسمية.</p>',
+                     '<button type="button" class="cci-btn ghost" data-close>إلغاء</button>'
+                     f'<button type="button" class="cci-btn" data-send="forward">{icon("forward")}إعادة توجيه</button>'))
+    out.append(modal('delmsg', 'حذف الرسالة',
+                     '<p class="cci-p">تحب تحذفها منين؟</p>'
+                     '<button type="button" class="cci-choice" data-del="inbox"><b>حذف من الوارد بس</b><small>هتفضل عند العميل، لأن واتساب الرسمي مش بيسمح تتحذف من موبايله.</small></button>'
+                     '<button type="button" class="cci-choice danger" data-del="both"><b>حذف من الطرفين</b><small>متاح خلال يومين تقريباً من الإرسال، وبس للرسائل اللي إنت بعتها.</small></button>',
+                     '<button type="button" class="cci-btn ghost" data-close>إلغاء</button>'))
+    out.append(modal('delconv', 'حذف المحادثة نهائياً',
+                     '<p class="cci-p">كل الرسائل والملاحظات هتتمسح من النظام ومش هتقدر ترجّعها. الرسائل هتفضل عند العميل زي ما هي.</p>',
+                     '<button type="button" class="cci-btn ghost" data-close>إلغاء</button>'
+                     f'<button type="button" class="cci-btn danger" data-close data-toast="اتحذفت المحادثة نهائياً (شكل بس)">{icon("trash-2")}حذف نهائي</button>'))
+    labels = [('عميل محتمل', '#E7F9F3', '#087F62', True), ('متجر إلكتروني', '#EAF1FF', '#2554C7', True), ('VIP', '#FFF4E5', '#A35F00', False), ('شكوى', '#FDECEC', '#B3262D', False)]
+    out.append(modal('labels', 'الوسوم',
+                     ''.join(f'<label class="cci-opt"><input type="checkbox" {"checked" if on else ""}><span class="cci-tag" style="background:{bg};color:{ink}">{n}</span></label>' for n, bg, ink, on in labels)
+                     + '<a class="cci-link" href="inbox__labels.html">إدارة الوسوم</a>',
+                     '<button type="button" class="cci-btn ghost" data-close>إلغاء</button>'
+                     '<button type="button" class="cci-btn" data-close data-toast="اتحفظت الوسوم">حفظ</button>'))
+    if kind == 'web':
+        t = TEMPLATES[2]
+        out.append(modal('handoff', 'كمّل المحادثة على واتساب',
+                         '<div class="cci-hand">'
+                         f'<div class="cci-hand-to"><span class="cci-mini lg" style="background:#E7F9F3;color:#087F62">أش</span><span><b>{WEB_NAME}</b><small dir="ltr">{WEB_PHONE}</small></span>'
+                         f'<span class="cci-status ok">{icon("shield-check")}وافق على واتساب · 10:43 ص</span></div>'
+                         '<label class="cci-fld"><span>من رقم</span><select><option>Click &amp; More · +966 11 520 7700 (WhatsApp Business API)</option><option>المبيعات · +966 55 900 1122</option></select></label>'
+                         f'<label class="cci-fld"><span>القالب</span><select><option dir="ltr">{t[0]}</option><option dir="ltr">ترحيب_عميل_جديد</option></select></label>'
+                         f'<div class="cci-tprev wa">{t[2].replace("{{1}}", "<mark>أحمد</mark>").replace("{{2}}", "<mark>عبدالمنعم</mark>").replace("{{3}}", "<mark>باقة متجر سلة</mark>")}</div>'
+                         f'<p class="cci-hint">{icon("circle-alert")}العميل ماراسلكش على واتساب قبل كده، فلازم أول رسالة تكون قالب معتمد. لما يرد، تقدر تكتب له عادي.</p>'
+                         '<label class="cci-chk"><input type="checkbox" checked><span>انقل سجل الدردشة والملاحظات والوسوم لمحادثة واتساب</span></label>'
+                         '<label class="cci-chk"><input type="checkbox" checked><span>اقفل دردشة الموقع بعد الإرسال</span></label>'
+                         '<label class="cci-chk"><input type="checkbox" checked><span>خلّيني المسؤول عن محادثة واتساب</span></label></div>',
+                         '<button type="button" class="cci-btn ghost" data-close>إلغاء</button>'
+                         f'<button type="button" class="cci-btn wa" data-send="handoff">{icon("send")}إرسال القالب وفتح محادثة واتساب</button>'))
+    return ''.join(out)
+
+
+def sec(title, body, open_=True, extra='', attrs=''):
+    return (f'<details class="cci-sec"{" open" if open_ else ""}{attrs}><summary>{title}{extra}{icon("chevron-down", "cci-chev")}</summary>'
+            f'<div class="cci-sec-b">{body}</div></details>')
+
+
+def owner_sec():
+    return sec('المسؤول والتسميات',
+               f'<div class="cci-owner"><span class="cci-mini">عا</span><span class="cci-owner-t"><b class="cci-owner-n">{ME}</b><small>متاح الآن</small></span>'
+               '<button type="button" class="cci-link" data-pop-proxy="transfer">تغيير</button></div>'
+               '<div class="cci-tags">'
+               '<span class="cci-tag" style="background:#E7F9F3;color:#087F62">عميل محتمل</span>'
+               '<span class="cci-tag" style="background:#EAF1FF;color:#2554C7">متجر إلكتروني</span>'
+               f'<button type="button" class="cci-tag add" data-open="labels">{icon("plus")}تسمية</button></div>')
+
+
+def info_panel(wa):
+    av = f'<span class="cci-av" style="background:#EAF1FF;color:#2554C7">MA<span class="cci-chb">{wa}</span></span>'
     chb = f'<span class="cci-chb" style="display:inline-grid">{wa}</span>'
-    info = (
+    return (
         '<aside class="cci-info" aria-label="تفاصيل العميل">'
         '<div class="cci-info-top"><b>تفاصيل العميل</b>'
         f'<button type="button" class="cci-ib cci-close" data-cci-info="close" aria-label="إغلاق">{icon("x")}</button>'
         f'<button type="button" class="cci-ib cci-collapse" data-cci-info="close" aria-label="إخفاء اللوحة" title="إخفاء اللوحة">{icon("chevrons-left")}</button></div>'
-
         f'<div class="cci-id">{av}<b>{NAME}</b><span class="ph" dir="ltr">{PHONE}</span>'
         f'<span class="ch">{chb}واتساب · {ACCOUNT}</span>'
         '<div class="cci-acts">'
         f'<a href="contacts.html">{icon("contact")}ملف العميل</a>'
-        f'<button type="button">{icon("arrow-right-left")}تحويل</button>'
+        f'<button type="button" data-pop-proxy="transfer">{icon("arrow-right-left")}تحويل</button>'
         f'<a href="telephony.html">{icon("phone")}اتصال</a>'
         '</div></div>'
-
-        + sec('المسؤول والتسميات',
-              f'<div class="cci-owner"><span class="cci-mini">عا</span><span class="cci-owner-t"><b>{ME}</b><small>متاح الآن</small></span>'
-              '<button type="button" class="cci-link">تغيير</button></div>'
-              '<div class="cci-tags">'
-              '<span class="cci-tag" style="background:#E7F9F3;color:#087F62">عميل محتمل</span>'
-              '<span class="cci-tag" style="background:#EAF1FF;color:#2554C7">متجر إلكتروني</span>'
-              f'<button type="button" class="cci-tag add">{icon("plus")}تسمية</button></div>')
-
+        + owner_sec()
         + sec(f'{icon("sparkles", "cci-ai")}ملخص المحادثة',
-              '<p class="cci-p">يطلب عرض سعر لتصميم متجر إلكتروني على سلة مع ربط واتساب، وأرسل ملف المتطلبات.</p>'
-              '<div class="cci-tags"><span class="cci-status ok">مهتم بالشراء</span><span class="cci-status open">إيجابي</span></div>')
-
+              '<p class="cci-p">يطلب عرض سعر لتصميم متجر إلكتروني على سلة مع ربط واتساب، وأرسل ملف المتطلبات وموقع المحل.</p>'
+              '<div class="cci-tags"><span class="cci-status ok">مهتم بالشراء</span><span class="cci-status open">إيجابي</span></div>'
+              '<p class="cci-p" style="margin-top:8px"><b>الخطوة الجاية:</b> إرسال عرض السعر وحجز مكالمة.</p>', attrs=' data-sec="summary"')
         + sec('تفاصيل المحادثة',
-              '<div class="cci-kv"><span>الحالة</span><span><span class="cci-status open">مفتوحة</span></span></div>'
-              f'<div class="cci-kv"><span>من يرد</span><span><span class="cci-status human">{icon("user-round")}موظف</span></span></div>'
+              '<div class="cci-kv"><span>الحالة</span><span><span class="cci-status open cci-st-v">مفتوحة</span></span></div>'
+              f'<div class="cci-kv"><span>من يرد</span><span><span class="cci-status human">{icon("user-round")}<span class="cci-who-v">موظف</span></span></span></div>'
               f'<div class="cci-kv"><span>القناة</span><span>{chb}واتساب</span></div>'
               f'<div class="cci-kv"><span>رقم الاستقبال</span><span>{ACCOUNT}</span></div>'
               '<div class="cci-kv"><span>أول تواصل</span><span>04/11/2026</span></div>'
-              '<div class="cci-kv"><span>الرسائل</span><span>11</span></div>')
-
+              '<div class="cci-kv"><span>الرسائل</span><span>14</span></div>')
         + sec('الوسائط والمستندات',
               '<div class="cci-media">' + ''.join(media_btn(i, 'cci-mt') for i in range(3))
               + media_btn(3, 'cci-mt vid', f'<span class="cci-vdur">{icon("play")}0:14</span>') + '</div>'
               '<div class="cci-mfiles">'
               f'<span class="cci-mf"><span class="pdf">PDF</span><span><b>متطلبات-المتجر.pdf</b><small><bdi dir="ltr">340 KB</bdi> · 10:38 ص</small></span></span>'
               f'<button type="button" class="cci-mf" data-play-voice><span class="aud">{icon("mic")}</span><span><b>رسالة صوتية</b><small>0:10 · 10:39 ص</small></span></button>'
-              '</div>',
-              extra='<small>6</small>')
-
+              f'<a class="cci-mf" href="https://maps.google.com/?q=24.8466,46.6427" target="_blank" rel="noopener"><span class="loc">{icon("map-pin")}</span><span><b>موقع المحل</b><small>حي النرجس · 10:46 ص</small></span></a>'
+              '</div>', extra='<small>7</small>')
         + sec('موافقات التواصل',
               f'<div class="cci-kv"><span>واتساب</span><span><span class="cci-status ok">{icon("check")}موافق</span></span></div>'
               '<div class="cci-kv"><span>SMS</span><span class="cci-none">لا</span></div>'
-              '<div class="cci-kv"><span>البريد الإلكتروني</span><span class="cci-none">لا</span></div>',
-              open_=False)
-
+              '<div class="cci-kv"><span>البريد الإلكتروني</span><span class="cci-none">لا</span></div>', open_=False)
         + '<div class="cci-links">'
-        f'<button type="button">{icon("star")}الرسائل المميزة بنجمة<small>0</small></button>'
-        f'<button type="button">{icon("archive")}إغلاق المحادثة</button>'
-        f'<button type="button" class="danger">{icon("ban")}حظر {NAME}</button>'
-        '</div></aside>'
-    )
-    return (f'<div class="cci-conv"><section class="cci-thread" aria-label="{NAME}">'
-            f'{head}{banner}<div class="cci-scroll">{thread(wa)}</div>{composer}</section>'
-            f'{info}<div class="cci-scrim" data-cci-info="close"></div>{viewer()}</div>')
+        f'<button type="button" data-act="starred">{icon("star")}الرسائل المميزة بنجمة<small class="cci-star-n">0</small></button>'
+        f'<button type="button" data-act="close">{icon("archive")}<span>إغلاق المحادثة</span></button>'
+        f'<button type="button" class="danger" data-toast="اتحظر الرقم من الردود الآلية">{icon("ban")}حظر {NAME}</button>'
+        '</div></aside>')
 
 
-def build_conversation(s):
-    s = s.replace('<title inertia="">المحادثات - ClickChat</title>', f'<title inertia="">{NAME} · المحادثات - ClickChat</title>', 1)
+def web_info():
+    av = f'<span class="cci-av" style="background:#E7F9F3;color:#087F62">أش<span class="cci-chb web">{icon("globe")}</span></span>'
+    pages = [('الرئيسية', '/', '10:29 ص', '2 د'), ('خدمات المتاجر', '/services/stores', '10:31 ص', '6 د'), ('الأسعار', '/pricing', '10:37 ص', 'الآن')]
+    now = ' class="now"'
+    journey = ''.join(f'<li{now if i == len(pages) - 1 else ""}><b>{t}</b><small><bdi dir="ltr">{u}</bdi> · {tm} · {d}</small></li>' for i, (t, u, tm, d) in enumerate(pages))
+    return (
+        '<aside class="cci-info" aria-label="تفاصيل الزائر">'
+        '<div class="cci-info-top"><b>تفاصيل الزائر</b>'
+        f'<button type="button" class="cci-ib cci-close" data-cci-info="close" aria-label="إغلاق">{icon("x")}</button>'
+        f'<button type="button" class="cci-ib cci-collapse" data-cci-info="close" aria-label="إخفاء اللوحة" title="إخفاء اللوحة">{icon("chevrons-left")}</button></div>'
+        f'<div class="cci-id">{av}<b class="cci-web-name">{WEB_NAME}</b>'
+        f'<span class="ph" dir="ltr" data-show="online left-phone moved">{WEB_PHONE}</span>'
+        '<span class="ph" data-show="online-nophone left" hidden>مسابش رقم لسه</span>'
+        f'<span class="ch"><span class="cci-pres"><i></i><span class="cci-pres-t">متصل الآن</span></span></span>'
+        f'<button type="button" class="cci-btn wa full" data-open="handoff" data-show="online left-phone">{icon("message-circle")}كمّل على واتساب</button>'
+        f'<button type="button" class="cci-btn ghost full" data-act="askphone" data-show="online-nophone" hidden>{icon("smartphone")}اطلب رقم واتساب</button>'
+        '<div class="cci-acts">'
+        f'<a href="contacts.html">{icon("contact")}ملف العميل</a>'
+        f'<button type="button" data-pop-proxy="transfer">{icon("arrow-right-left")}تحويل</button>'
+        f'<a href="website-visitors.html">{icon("globe")}كل الزوار</a>'
+        '</div></div>'
+        + sec('الزائر الآن',
+              '<div class="cci-kv"><span>الحالة</span><span class="cci-pres-kv">متصل · يتصفح «الأسعار»</span></div>'
+              '<div class="cci-kv"><span>مدة الزيارة</span><span>11 دقيقة</span></div>'
+              f'<ol class="cci-journey">{journey}</ol>')
+        + sec('المصدر والجهاز',
+              '<div class="cci-kv"><span>جاي من</span><span>إعلان Google · حملة الشتاء</span></div>'
+              '<div class="cci-kv"><span>الجهاز</span><span>iPhone · Safari</span></div>'
+              '<div class="cci-kv"><span>الموقع</span><span>الرياض، السعودية</span></div>'
+              '<div class="cci-kv"><span>الزيارات</span><span>الزيارة التالتة · أول مرة يكتب</span></div>')
+        + sec('بيانات التواصل والموافقة',
+              f'<div class="cci-kv" data-show="online left-phone moved"><span>الجوال</span><span dir="ltr">{WEB_PHONE}</span></div>'
+              '<div class="cci-kv" data-show="online left-phone moved"><span>المصدر</span><span>نموذج الدردشة · كتبه الزائر بنفسه</span></div>'
+              f'<div class="cci-kv" data-show="online left-phone moved"><span>واتساب</span><span><span class="cci-status ok">{icon("check")}موافق · 10:43 ص</span></span></div>'
+              '<div class="cci-kv" data-show="online-nophone left" hidden><span>الجوال</span><span class="cci-none">مسابش رقم</span></div>'
+              '<p class="cci-p cci-small">الرقم اللي بيكتبه الزائر بيتسجّل كـ«غير موثّق». ولو الرقم ده موجود عند عميل تاني، مش بيندمج معاه غير لما الموقع نفسه يأكد هوية الزائر.</p>')
+        + owner_sec()
+        + '<div class="cci-links">'
+        f'<button type="button" data-act="close">{icon("archive")}<span>إغلاق المحادثة</span></button>'
+        f'<button type="button" class="danger" data-toast="اتحظر الزائر من دردشة الموقع">{icon("ban")}حظر الزائر</button>'
+        '</div></aside>')
+
+
+def conversation(wa, kind='wa'):
+    if kind == 'wa':
+        av = f'<span class="cci-av" style="background:#EAF1FF;color:#2554C7">MA<span class="cci-chb">{wa}</span></span>'
+        sub = f'<span class="cci-dot"></span><span class="cci-sub-t">مفتوحة · عبر {ACCOUNT} · مع {ME}</span>'
+        banner = (
+            f'<div class="cci-banner" role="status">{icon("clock")}'
+            '<p>نافذة خدمة العملاء (24 ساعة) تنتهي خلال <strong>23:18:04</strong> '
+            '<span style="color:#6b7a92">— بعدها يلزم إرسال قالب معتمد.</span></p>'
+            '<span class="cci-meter cci-hide-md" aria-hidden="true"><i></i></span>'
+            f'<button type="button" class="cci-btn ghost" data-open="template">{icon("layout-template")}اختر قالباً</button></div>')
+        body, info, name = thread(), info_panel(wa), NAME
+    else:
+        av = f'<span class="cci-av" style="background:#E7F9F3;color:#087F62">أش<span class="cci-chb web">{icon("globe")}</span></span>'
+        sub = '<span class="cci-pres"><i></i><span class="cci-pres-t">متصل الآن · يتصفح «الأسعار»</span></span><span class="cci-sub-t"> · دردشة الموقع</span>'
+        banner = (
+            f'<div class="cci-banner web on" role="status" data-show="online">{icon("globe")}'
+            f'<p><b>الزائر على الموقع دلوقتي</b> · رسائلك بتظهر له على طول. ساب رقمه ووافق على واتساب، فلو مشي تقدر تكمّل معاه هناك.</p>'
+            f'<button type="button" class="cci-btn ghost" data-open="handoff">{icon("message-circle")}انقل لواتساب</button></div>'
+            f'<div class="cci-banner web on" role="status" data-show="online-nophone" hidden>{icon("globe")}'
+            '<p><b>الزائر على الموقع دلوقتي</b> · مسابش رقمه لسه. اطلبه دلوقتي علشان لو مشي تكمّل معاه على واتساب.</p>'
+            f'<button type="button" class="cci-btn ghost" data-act="askphone">{icon("smartphone")}اطلب رقم واتساب</button></div>'
+            f'<div class="cci-banner web left" role="status" data-show="left-phone" hidden>{icon("log-out")}'
+            f'<p><b>الزائر غادر الموقع من 3 دقايق</b> · ساب رقمه <bdi dir="ltr">{WEB_PHONE}</bdi> ووافق على التواصل.</p>'
+            f'<button type="button" class="cci-btn wa" data-open="handoff">{icon("message-circle")}كمّل على واتساب</button></div>'
+            f'<div class="cci-banner web off" role="status" data-show="left" hidden>{icon("log-out")}'
+            '<p><b>الزائر غادر الموقع</b> · ومسابش رقم، فمفيش طريقة توصله دلوقتي.</p></div>'
+            f'<div class="cci-banner web moved" role="status" data-show="moved" hidden>{icon("message-circle")}'
+            '<p><b>المحادثة اتنقلت لواتساب</b> · اتبعت القالب الساعة 10:55 ص، ولما يرد هتلاقيه في محادثة واتساب.</p>'
+            f'<a class="cci-btn wa" href="inbox__conversation.html">{icon("message-circle")}فتح محادثة واتساب</a></div>')
+        body, info, name = web_thread(), web_info(), WEB_NAME
+    demo = ''
+    if kind == 'web':
+        demo = ('<div class="cci-demo" role="group" aria-label="معاينة حالة الزائر"><span>معاينة (للعرض بس):</span>'
+                '<button type="button" data-st="online" aria-pressed="true">متصل وساب رقمه</button>'
+                '<button type="button" data-st="online-nophone" aria-pressed="false">متصل من غير رقم</button>'
+                '<button type="button" data-st="left-phone" aria-pressed="false">مشي وساب رقمه</button>'
+                '<button type="button" data-st="left" aria-pressed="false">مشي من غير رقم</button></div>')
+    return (f'<div class="cci-conv{" cci-web" if kind == "web" else ""}" data-kind="{kind}"' + (' data-st="online"' if kind == 'web' else '') + '>'
+            f'<section class="cci-thread" aria-label="{name}">'
+            f'{header(kind, av, name, sub)}{demo}{banner}<div class="cci-scroll">{body}</div>'
+            f'<button type="button" class="cci-tobottom" hidden aria-label="انزل لآخر رسالة">{icon("arrow-down")}<b hidden>0</b></button>'
+            f'{composer(kind)}</section>'
+            f'{info}<div class="cci-scrim" data-cci-info="close"></div>{viewer()}{msg_menu()}{modals(kind)}'
+            f'<div class="cci-toast" role="status" aria-live="polite" hidden></div></div>')
+
+
+def build_conversation(s, kind='wa'):
+    title = NAME if kind == 'wa' else WEB_NAME
+    s = s.replace('<title inertia="">المحادثات - ClickChat</title>', f'<title inertia="">{title} · المحادثات - ClickChat</title>', 1)
     s = s.replace('class="wa cci ', 'class="wa cci cci-page ', 1)
 
     m = re.search(r'<span class="inline-flex items-center justify-center rounded-full bg-\[var\(--wa-panel\)\] shrink-0" title="WhatsApp" style="[^"]*">(<svg.*?</svg>)</span>', s, flags=re.S)
@@ -392,8 +798,17 @@ def build_conversation(s):
         raise SystemExit('build_inbox: WhatsApp badge not found')
     wa = f'<span title="WhatsApp" style="display:inline-grid">{m.group(1)}</span>'
 
+    if kind == 'web':
+        j = s.find(f'data-href="{WEB_HREF}"')
+        start = s.rfind('<div class="cci-row ', 0, j)
+        s = s[:start] + s[start:].replace('class="cci-row ', 'class="cci-row is-active ', 1).replace('role="link">', 'role="link" aria-current="page">', 1)
+        a = s.find('<div class="flex-1 min-w-0 flex relative">')
+        end_marker = 'رسالة جديدة</button></div></div></div>'
+        b = s.find(end_marker, a)
+        return s[:a] + conversation(wa, kind) + s[b + len(end_marker):]
+
     # Mark the open conversation in the list and bring its preview up to date.
-    i = s.find(f'<bdi>{NAME}</bdi>')
+    i = s.find(f'<bdi>{NAME}</bdi>', s.find(f'data-href="{CONV_HREF}"'))
     start = s.rfind('<div class="cci-row ', 0, i)
     s = s[:start] + s[start:].replace('class="cci-row ', 'class="cci-row is-active ', 1).replace('role="link">', 'role="link" aria-current="page">', 1)
     i = s.find(f'<bdi>{NAME}</bdi>', start)
@@ -405,11 +820,12 @@ def build_conversation(s):
     b = s.find(end_marker, a)
     if a < 0 or b < 0:
         raise SystemExit('build_inbox: empty-state block not found')
-    return s[:a] + conversation(wa) + s[b + len(end_marker):]
+    return s[:a] + conversation(wa, kind) + s[b + len(end_marker):]
 
 
 if __name__ == '__main__':
     s = style_list(open(SRC, encoding='utf-8').read())
     open(SRC, 'w', encoding='utf-8').write(s)
     open(OUT, 'w', encoding='utf-8').write(build_conversation(s))
-    print('ok: inbox.html, inbox__conversation.html')
+    open(os.path.join(ROOT, WEB_HREF), 'w', encoding='utf-8').write(build_conversation(s, 'web'))
+    print('ok: inbox.html, inbox__conversation.html, inbox__webchat.html')
