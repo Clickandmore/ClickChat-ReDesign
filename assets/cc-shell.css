@@ -77,6 +77,16 @@
   border-radius: 9px; background: var(--ccs-mint); color: var(--ccs-navy);
   font-size: 11px; font-weight: 800; line-height: 18px; text-align: center;
 }
+.ccs-rl-badge.live {
+  display: inline-flex; align-items: center; gap: 3px;
+  top: 2px; inset-inline-end: 2px; padding-inline-start: 4px;
+}
+.ccs-rl-badge.live::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ccs-navy);
+  animation: ccsLive 1.6s ease-in-out infinite;
+}
+@keyframes ccsLive { 50% { opacity: .25; } }
 .ccs-sep { width: 32px; height: 1px; background: rgba(255,255,255,.14); margin: 4px 0 6px; flex: none; }
 .ccs-rail-foot { margin-top: auto; padding-top: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .ccs-av {
@@ -294,3 +304,57 @@ html.ccs-drawer, html.ccs-drawer body { overflow: hidden; }
 @keyframes ccsIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
 [dir="ltr"] .ccs { --ccs-dir: -1; }
 @media (prefers-reduced-motion: reduce) { .ccs * { animation: none !important; transition: none !important; } }
+
+/* ---------------------------------------------------------------- team chat (team-chat.html)
+   The channel list used to be a second dark sidebar next to the dark rail.
+   .ccs-tc restyles it as a light panel, so rail + channels read like rail + department panel. */
+.ccs-tc {
+  --tc-navy: #0B1B3A; --tc-mint: #12C99B; --tc-mint-ink: #087F62; --tc-mint-soft: #E7F9F3;
+  --tc-ink: #1f2a40; --tc-muted: #6b7a92; --tc-line: #E3E8EF; --tc-mist: #F5F8FB;
+  background: #fff !important; color: var(--tc-ink) !important;
+  border-inline-end: 1px solid var(--tc-line);
+}
+@media (min-width: 768px) { .ccs-tc { width: 280px !important; } }
+.ccs-tc > div { background: none !important; }
+.ccs-tc .border-white\/10 { border-color: var(--tc-line) !important; }
+.ccs-tc .text-white, .ccs-tc .text-white\/70 { color: var(--tc-ink) !important; }
+.ccs-tc .text-white\/50, .ccs-tc .text-white\/55, .ccs-tc .text-white\/60 { color: var(--tc-muted) !important; }
+.ccs-tc .hover\:bg-white\/10:hover { background: var(--tc-mist) !important; }
+.ccs-tc .hover\:text-white:hover { color: var(--tc-navy) !important; }
+.ccs-tc .bg-white\/10, .ccs-tc .bg-white\/15 { background: var(--tc-mist) !important; color: #46536b; }
+.ccs-tc .ring-sidebar { --tw-ring-color: #fff !important; }
+.ccs-tc li > button { position: relative; height: 38px; border-radius: 9px; font-size: 14.5px; }
+.ccs-tc li > button > svg { color: #5a6880; }
+.ccs-tc li > button:hover > svg { color: var(--tc-navy); }
+
+/* header: same rhythm as the panel's department heading */
+.ccs-tc h1 { color: var(--tc-navy); font-size: 17px; }
+.ccs-tc .bg-white.text-sidebar { background: var(--tc-mint) !important; color: var(--tc-navy) !important; box-shadow: none; }
+.ccs-tc .bg-white.text-sidebar:hover { background: #10b58b !important; }
+
+/* search: same field as the menu search */
+.ccs-tc input {
+  height: 40px; border-radius: 10px;
+  border-color: var(--tc-line) !important; background: var(--tc-mist) !important;
+  color: var(--tc-ink) !important;
+}
+.ccs-tc input::placeholder { color: #8093ad !important; }
+.ccs-tc input:focus { background: #fff !important; border-color: var(--tc-mint) !important; box-shadow: 0 0 0 3px rgba(18,201,155,.15) !important; }
+.ccs-tc label > svg { color: #8093ad !important; }
+
+/* section titles (القنوات / الرسائل المباشرة) */
+.ccs-tc .text-\[13px\] { font-size: 12px; font-weight: 700; color: #5b6880 !important; }
+
+/* current channel: mint like the current menu item */
+.ccs-tc .bg-gold-400 { background: var(--tc-mint-soft) !important; color: var(--tc-navy) !important; font-weight: 700; }
+.ccs-tc .bg-gold-400 > svg { color: var(--tc-mint-ink) !important; stroke-width: 2.2; }
+.ccs-tc .bg-gold-400::before {
+  content: ""; position: absolute; inset-inline-start: 0; top: 10px; bottom: 10px;
+  width: 3px; border-radius: 3px; background: var(--tc-mint);
+}
+/* unread counts: mint pill like the menu badges */
+.ccs-tc .bg-red-500 { background: var(--tc-mint) !important; color: var(--tc-navy) !important; border-radius: 6px; }
+
+/* footer: same card as the panel footer */
+.ccs-tc .border-t { margin: 8px 12px 12px; padding: 10px 12px; border: 1px solid var(--tc-line) !important; border-radius: 12px; background: var(--tc-mist); }
+.ccs-tc .border-t .ring-sidebar { --tw-ring-color: var(--tc-mist) !important; }

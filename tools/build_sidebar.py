@@ -137,6 +137,13 @@ NAV = [
 ]
 
 
+# Fixed on the rail right after «الرئيسية»: opens the page straight away (no panel).
+# Website visitors are watched all day, so they get their own rail button with a live count.
+RAIL_LINKS = [
+    {'label': 'زوار الموقع', 'short': 'الزوار', 'href': 'website-visitors.html', 'icon': 'globe',
+     'badge': '46', 'live': True},
+]
+
 # Pages that are not in the menu: which menu item they belong to.
 PARENT = {
     'billing.html': 'subscription.html',
@@ -195,6 +202,7 @@ def esc(s):
 def render(page, mode):
     target = PARENT.get(page, page)
     here = next((d['key'] for d in NAV for _, items in d['sections'] for it in items if it[1] == target), None)
+    link_here = next((l for l in RAIL_LINKS if l['href'] == target), None)
     open_dept = here or 'home'
 
     out = [f'<!--ccs:start--><div class="ccs" data-mode="{mode}">']
@@ -204,15 +212,25 @@ def render(page, mode):
     out.append(f'<a class="ccs-mark" href="dashboard.html" title="ClickChat"><img src="assets/39a3ac49d4.svg" alt="ClickChat"></a>')
     for i, d in enumerate(NAV):
         cls = ['ccs-rl']
-        if d['key'] == open_dept:
+        if d['key'] == open_dept and not link_here:
             cls.append('on')
-        if d['key'] == here:
+        if d['key'] == here and not link_here:
             cls.append('here')
         pressed = 'true' if 'on' in cls else 'false'
         out.append(f'<a class="{" ".join(cls)}" href="{first_href(d)}" data-dept="{d["key"]}" '
                    f'title="{esc(d["label"])}" aria-pressed="{pressed}">{icon(d["icon"])}<small>{esc(d["short"])}</small>'
                    + (f'<b class="ccs-rl-badge">{d["badge"]}</b>' if d.get('badge') else '') + '</a>')
         if i == 0:
+            for l in RAIL_LINKS:
+                cur = l is link_here
+                aria = ' aria-current="page"' if cur else ''
+                badge = ''
+                if l.get('badge'):
+                    badge = (f'<b class="ccs-rl-badge{" live" if l.get("live") else ""}" '
+                             f'title="{esc(l["badge"])} متصل الآن">{l["badge"]}</b>')
+                out.append(f'<a class="ccs-rl ccs-rl-link{" on here" if cur else ""}" href="{l["href"]}" '
+                           f'title="{esc(l["label"])}"{aria}>'
+                           f'{icon(l["icon"])}<small>{esc(l["short"])}</small>{badge}</a>')
             out.append('<span class="ccs-sep" aria-hidden="true"></span>')
     out.append('<div class="ccs-rail-foot">')
     if mode == 'full':
@@ -252,6 +270,12 @@ def render(page, mode):
                     f'<span class="ccs-pin" role="button" tabindex="0" data-pin="{href}" title="تثبيت في الرئيسية">{icon("pin")}</span>'
                 out.append(f'<a class="ccs-item{" on" if on else ""}" href="{href}"{attrs}>{icon(ic)}<span>{esc(label)}</span>{b}{pin}</a>')
         if d['key'] == 'home':
+            for l in RAIL_LINKS:
+                cur = l is link_here
+                b = f'<span class="ccs-badge hot">{l["badge"]}</span>' if l.get('badge') else ''
+                out.append(f'<a class="ccs-item{" on" if cur else ""}" href="{l["href"]}"'
+                           f'{" aria-current=" + chr(34) + "page" + chr(34) if cur else ""}>{icon(l["icon"])}'
+                           f'<span>{esc(l["label"])}</span>{b}</a>')
             out.append('<div class="ccs-sec">المثبّتة<small class="ccs-pins-count">0</small></div>')
             out.append('<div class="ccs-pins"></div>')
             out.append(f'<div class="ccs-pins-empty">{icon("pin")}<span>ثبّت الصفحات اللي بتستخدمها كتير بالضغط على الدبوس جنبها.</span></div>')
