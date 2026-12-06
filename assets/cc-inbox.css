@@ -770,3 +770,32 @@ a.cci-mf { text-decoration: none; color: inherit; }
 .cci-demo button { flex: none; white-space: nowrap; height: 26px; padding: 0 10px; border: 0; border-radius: 8px; background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .cci-demo button[aria-pressed="true"] { background: var(--c-mint); color: var(--c-navy); }
 @media (max-width: 640px) { .cci-mtools { display: none; } }
+
+/* ---------------------------------------------------------- list row actions */
+.cci-live.off { background: #EEF1F5; color: #64748B; }
+.cci-live.off::before { background: #94A3B8; animation: none; }
+.cci-row [aria-label="خيارات المحادثة"] { color: var(--c-muted); }
+.cci-row:hover [aria-label="خيارات المحادثة"], .cci-row:focus-within [aria-label="خيارات المحادثة"], .cci-row.menu-open [aria-label="خيارات المحادثة"] { width: 20px; }
+.cci-rq { flex: none; display: none; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; color: #475569; background: #fff; box-shadow: 0 0 0 1px var(--c-line); cursor: pointer; }
+.cci-rq svg { width: 15px; height: 15px; }
+.cci-rq:hover { color: var(--c-ink, #0B1B3A); background: #F1F4F8; }
+.cci-row:hover .cci-rq, .cci-row:focus-within .cci-rq { display: inline-flex; }
+@media (hover: none) { .cci-rq { display: inline-flex; } .cci-row [aria-label="خيارات المحادثة"] { width: 20px; } }
+.cci-row.is-gone { display: none; }
+.cci-rpin, .cci-rstar { flex: none; display: inline-flex; color: var(--c-muted); }
+.cci-rstar { color: #D99A0B; }
+.cci-rpin svg, .cci-rstar svg { width: 14px; height: 14px; }
+.cci-rmenu { position: fixed; z-index: 80; width: 256px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--c-line), 0 16px 40px rgba(11, 27, 58, .16); }
+.cci-rmenu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 9px; font-size: 13.5px; text-align: start; color: var(--c-ink, #0B1B3A); cursor: pointer; }
+.cci-rmenu button:hover, .cci-rmenu button:focus-visible { background: #F1F4F8; outline: none; }
+.cci-rmenu button svg { width: 17px; height: 17px; flex: none; color: #475569; }
+.cci-rmenu button span { display: flex; flex-direction: column; }
+.cci-rmenu button small { font-size: 11.5px; color: var(--c-muted); font-weight: 400; }
+.cci-rmenu button.danger, .cci-rmenu button.danger svg { color: #B42318; }
+.cci-rmenu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--c-line); }
+.cci-rmenu-vis { margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--c-line); }
+.cci-rmenu-vis .cci-pop-h { margin: 2px 10px 4px; font-size: 11.5px; color: var(--c-muted); }
+.cci-ltoast { position: fixed; z-index: 90; inset-inline-start: 50%; bottom: 24px; transform: translateX(50%); display: flex; align-items: center; gap: 14px; max-width: min(560px, calc(100vw - 32px)); padding: 10px 12px 10px 16px; border-radius: 12px; background: #0B1B3A; color: #fff; font-size: 13.5px; box-shadow: 0 12px 32px rgba(11, 27, 58, .3); }
+.cci-ltoast button { flex: none; padding: 4px 10px; border-radius: 8px; font-weight: 700; color: #9FD8C6; cursor: pointer; }
+.cci-ltoast button:hover { background: rgba(255, 255, 255, .1); }
+.cci-rmenu [hidden], .cci-ltoast[hidden], .cci-ltoast [hidden], .cci-live[hidden] { display: none; }
