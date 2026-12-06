@@ -963,7 +963,8 @@
     'online-nophone': { pres: 'متصل الآن · يتصفح «الأسعار»', kv: 'متصل · يتصفح «الأسعار»', on: true },
     'left-phone': { pres: 'غادر الموقع من 3 دقايق', kv: 'غادر · آخر صفحة «الأسعار» 10:52 ص', on: false },
     left: { pres: 'غادر الموقع من 3 دقايق', kv: 'غادر · آخر صفحة «الأسعار» 10:52 ص', on: false },
-    moved: { pres: 'اتنقلت لواتساب', kv: 'غادر · المحادثة مستمرة على واتساب', on: false }
+    moved: { pres: 'اتنقلت لواتساب', kv: 'غادر · المحادثة مستمرة على واتساب', on: false },
+    ignored: { pres: 'غادر الموقع · اتجاهلت', kv: 'غادر · المحادثة متجاهلة والسجل محفوظ', on: false }
   };
   function setState(st) {
     if (conv.getAttribute('data-kind') !== 'web') return;
@@ -975,8 +976,9 @@
     conv.querySelectorAll('.cci-pres').forEach(function (p) { p.classList.toggle('off', !s3.on); });
     conv.querySelectorAll('.cci-pres-t').forEach(function (p) { p.textContent = s3.pres; });
     var kv = conv.querySelector('.cci-pres-kv'); if (kv) kv.textContent = s3.kv;
+    document.querySelectorAll('.cci-row.is-active .cci-live').forEach(function (l) { l.hidden = !s3.on; });
     conv.querySelectorAll('.cci-demo [data-st]').forEach(function (b) {
-      var on = b.getAttribute('data-st') === st || (st === 'moved' && b.getAttribute('data-st') === 'left-phone');
+      var on = b.getAttribute('data-st') === st || (st === 'moved' && b.getAttribute('data-st') === 'left-phone') || (st === 'ignored' && b.getAttribute('data-st') === 'left');
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     scroll.querySelectorAll('.cci-msg[data-show]').forEach(function (m) { if (!m.hidden) addTools(m); });
@@ -991,6 +993,25 @@
       append('out', '<div class="cci-form ask"><header>📱 طلب رقم واتساب</header>اكتب رقم جوالك عشان نكمل معك على واتساب لو قفلت الصفحة.' +
         '<span class="cci-fake-in" dir="ltr">+966 5X XXX XXXX</span><span class="cci-fake-chk">☐ أوافق على التواصل عبر واتساب</span></div>', { media: true });
       toast('اتبعت للزائر نموذج يكتب فيه رقمه ويوافق على واتساب');
+    });
+  });
+  /* visitor left with no number: dismiss the chat from the inbox, keep the history */
+  function rowOf() { return document.querySelector('.cci-row.is-active'); }
+  conv.querySelectorAll('[data-act="ignore"]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      append('sys', 'اتجاهلت المحادثة · أنت · ' + now() + ' · السجل محفوظ');
+      var r = rowOf(); if (r) r.classList.add('is-ignored');
+      setState('ignored');
+      toast('اتشالت من الوارد. السجل محفوظ في ملف الزائر وفي «المغلقة»');
+    });
+  });
+  conv.querySelectorAll('[data-act="unignore"]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var sys = scroll.querySelectorAll('.cci-sys.event'), last = sys[sys.length - 1];
+      if (last && last.textContent.indexOf('اتجاهلت') === 0) last.remove();
+      var r = rowOf(); if (r) r.classList.remove('is-ignored');
+      setState('left');
+      toast('المحادثة رجعت للوارد');
     });
   });
   if (conv.getAttribute('data-kind') === 'web') setState('online');

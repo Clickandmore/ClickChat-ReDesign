@@ -748,6 +748,9 @@ a.cci-btn { text-decoration: none; }
 .cci-off { flex: none; display: flex; align-items: center; gap: 12px; margin: 8px 16px 16px; padding: 12px 14px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--c-line); }
 .cci-off > svg { width: 20px; height: 20px; color: var(--c-muted); }
 .cci-off.ok > svg { color: #16A34A; }
+.cci-off > .cci-btn { flex: none; }
+.cci-row.is-ignored { opacity: .5; }
+.cci-row.is-ignored .cci-live { display: none; }
 .cci-off p { flex: 1; min-width: 0; margin: 0; display: grid; font-size: 12.5px; line-height: 1.6; color: var(--c-muted); }
 .cci-off b { font-size: 13.5px; color: var(--c-navy); }
 .cci-web [data-show][hidden] { display: none !important; }

@@ -500,7 +500,10 @@ def composer(kind):
     if kind == 'web':
         off = ('<div class="cci-off" data-show="left-phone" hidden>' + icon('log-out') + '<p><b>الزائر غادر الموقع</b>رسائل دردشة الموقع مش هتوصله، لكنه ساب رقمه ووافق على واتساب.</p>'
                f'<button type="button" class="cci-btn wa" data-open="handoff">{icon("message-circle")}كمّل على واتساب</button></div>'
-               '<div class="cci-off" data-show="left" hidden>' + icon('log-out') + '<p><b>الزائر غادر الموقع ومسابش رقمه</b>مفيش طريقة توصله دلوقتي. المحادثة هتتقفل تلقائياً بعد 30 دقيقة، وهتتفتح تاني لو رجع للموقع من نفس الجهاز.</p></div>'
+               '<div class="cci-off" data-show="left" hidden>' + icon('log-out') + '<p><b>الزائر غادر الموقع ومسابش رقمه</b>مفيش طريقة توصله دلوقتي. تقدر تتجاهل المحادثة، والسجل بيفضل محفوظ. ولو سبتها هتتقفل تلقائياً بعد 30 دقيقة.</p>'
+               f'<button type="button" class="cci-btn ghost" data-act="ignore">{icon("archive")}تجاهل المحادثة</button></div>'
+               '<div class="cci-off" data-show="ignored" hidden>' + icon('archive') + '<p><b>اتجاهلت المحادثة</b>اتشالت من الوارد، والسجل كله محفوظ في ملف الزائر. لو رجع للموقع من نفس الجهاز بتتفتح تاني.</p>'
+               f'<button type="button" class="cci-btn ghost" data-act="unignore">{icon("history")}تراجع</button></div>'
                '<div class="cci-off ok" data-show="moved" hidden>' + icon('message-circle') + '<p><b>المحادثة اتنقلت لواتساب</b>كمّل الرد من محادثة واتساب. السجل والملاحظات اتنقلوا معاها.</p>'
                f'<a class="cci-btn wa" href="inbox__conversation.html">{icon("message-circle")}فتح محادثة واتساب</a></div>')
     hint = '<kbd>/</kbd> للردود الجاهزة · <kbd>Shift</kbd>+<kbd>Enter</kbd> سطر جديد'
@@ -767,7 +770,11 @@ def conversation(wa, kind='wa'):
             f'<p><b>الزائر غادر الموقع من 3 دقايق</b> · ساب رقمه <bdi dir="ltr">{WEB_PHONE}</bdi> ووافق على التواصل.</p>'
             f'<button type="button" class="cci-btn wa" data-open="handoff">{icon("message-circle")}كمّل على واتساب</button></div>'
             f'<div class="cci-banner web off" role="status" data-show="left" hidden>{icon("log-out")}'
-            '<p><b>الزائر غادر الموقع</b> · ومسابش رقم، فمفيش طريقة توصله دلوقتي.</p></div>'
+            '<p><b>الزائر غادر الموقع</b> · ومسابش رقم، فمفيش طريقة توصله دلوقتي.</p>'
+            f'<button type="button" class="cci-btn ghost" data-act="ignore">{icon("archive")}تجاهل</button></div>'
+            f'<div class="cci-banner web off" role="status" data-show="ignored" hidden>{icon("archive")}'
+            '<p><b>اتجاهلت المحادثة</b> · السجل محفوظ في ملف الزائر، ومش هتظهر في الوارد غير لو رجع للموقع.</p>'
+            f'<button type="button" class="cci-btn ghost" data-act="unignore">{icon("history")}تراجع</button></div>'
             f'<div class="cci-banner web moved" role="status" data-show="moved" hidden>{icon("message-circle")}'
             '<p><b>المحادثة اتنقلت لواتساب</b> · اتبعت القالب الساعة 10:55 ص، ولما يرد هتلاقيه في محادثة واتساب.</p>'
             f'<a class="cci-btn wa" href="inbox__conversation.html">{icon("message-circle")}فتح محادثة واتساب</a></div>')
