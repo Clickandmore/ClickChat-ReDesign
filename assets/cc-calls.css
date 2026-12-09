@@ -425,25 +425,91 @@ textarea.ccc-in { height: auto; padding: 9px 11px; line-height: 1.7; resize: ver
 .ccc-toast.out { opacity: 0; transform: translateY(8px); }
 @keyframes ccc-up { from { opacity: 0; transform: translateY(10px); } }
 
-/* dial pad */
-.ccc-dial { position: fixed; top: 112px; inset-inline-end: 24px; z-index: 61; width: 300px; padding: 14px; border-radius: 16px; border: 1px solid var(--c-line); background: #fff; box-shadow: 0 20px 50px rgba(11, 27, 58, .2); animation: ccc-fade .15s; }
-.ccc-dial-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.ccc-dial-h b { color: var(--c-navy); }
-.ccc-dial-in { width: 100%; height: 46px; border: 0; border-bottom: 2px solid var(--c-line); font: inherit; font-family: ui-monospace, Menlo, monospace; font-size: 22px; text-align: center; color: var(--c-navy); outline: 0; letter-spacing: 1px; }
-.ccc-dial-in:focus { border-color: var(--c-navy-2); }
-.ccc-dial-who { min-height: 22px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; color: var(--c-muted); padding: 4px 0; }
-.ccc-dial-who .ccc-i { width: 13px; height: 13px; }
-.ccc-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; direction: ltr; }
-.ccc-keys button { height: 44px; border-radius: 12px; border: 1px solid var(--c-line-2); background: var(--c-mist); font: inherit; font-size: 18px; font-weight: 600; color: var(--c-navy); cursor: pointer; }
+/* dialer */
+.ccc-dial { position: fixed; top: 112px; inset-inline-end: 24px; z-index: 61; display: flex; flex-direction: column; gap: 10px; width: 380px; max-width: calc(100vw - 24px); max-height: calc(100vh - 130px); padding: 14px; border-radius: 16px; border: 1px solid var(--c-line); background: #fff; box-shadow: 0 20px 50px rgba(11, 27, 58, .2); }
+.ccc-dial.anim { animation: ccc-fade .15s; }
+.ccc-dial-h { display: flex; align-items: center; gap: 8px; }
+.ccc-dial-h > b { display: inline-flex; align-items: center; gap: 7px; color: var(--c-navy); font-size: 15px; margin-inline-end: auto; }
+.ccc-dial-h > b .ccc-i { width: 16px; height: 16px; color: var(--c-mint-ink); }
+.ccc-dl-ext { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--c-mist); color: var(--c-muted); font-size: 11.5px; }
+.ccc-dl-ext .ccc-i { width: 13px; height: 13px; }
+.ccc-dl-line { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 10px; border: 1px solid var(--c-line); border-radius: 10px; font-size: 12.5px; color: var(--c-muted); }
+.ccc-dl-line .ccc-i { width: 14px; height: 14px; }
+.ccc-dl-line select { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--c-navy); cursor: pointer; outline: 0; }
+.ccc-dl-tabs { display: flex; }
+.ccc-dl-tabs > * { flex: 1; justify-content: center; }
+.ccc-dl-c { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--c-amber); color: #fff; font-style: normal; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.ccc-dl-note { display: flex; align-items: flex-start; gap: 7px; padding: 8px 10px; border-radius: 10px; background: var(--c-amber-soft); color: var(--c-amber-ink); font-size: 12px; line-height: 1.6; }
+.ccc-dl-note.err { background: var(--c-red-soft); color: var(--c-red-ink); }
+.ccc-dl-note .ccc-i { width: 14px; height: 14px; flex-shrink: 0; margin-top: 3px; }
+.ccc-dl-note a { color: inherit; font-weight: 700; }
+.ccc-dl-body { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+
+/* pad */
+.ccc-dl-field { position: relative; display: flex; align-items: center; border-bottom: 2px solid var(--c-line); }
+.ccc-dl-field:focus-within { border-color: var(--c-navy-2); }
+.ccc-dial-in { flex: 1; min-width: 0; height: 48px; border: 0; padding: 0 34px; font: inherit; font-size: 22px; font-weight: 600; text-align: center; color: var(--c-navy); outline: 0; letter-spacing: .5px; background: none; }
+.ccc-dial-in::placeholder { font-size: 15px; font-weight: 400; color: var(--c-faint); letter-spacing: 0; }
+.ccc-dl-field .ccc-ib { position: absolute; inset-inline-end: 0; border: 0; color: var(--c-faint); }
+.ccc-dl-field .ccc-ib[hidden] { display: none; }
+.ccc-dl-match { min-height: 64px; padding: 8px 0; display: flex; flex-direction: column; justify-content: center; }
+.ccc-dl-hint { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; font-size: 12.5px; color: var(--c-muted); text-align: center; }
+.ccc-dl-hint .ccc-i { width: 14px; height: 14px; flex-shrink: 0; }
+.ccc-dl-hint.new { color: var(--c-mint-ink); }
+.ccc-dl-card { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-radius: 12px; background: var(--c-mist); }
+.ccc-dl-card > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ccc-dl-card b { color: var(--c-navy); font-size: 14px; }
+.ccc-dl-card .ccc-num { font-size: 12.5px; color: var(--c-body); align-self: flex-start; }
+.ccc-dl-card small { font-size: 11.5px; color: var(--c-muted); }
+.ccc-dl-card em { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-style: normal; font-size: 11.5px; font-weight: 600; }
+.ccc-dl-card em.warn { color: var(--c-amber-ink); }
+.ccc-dl-card em .ccc-i { width: 13px; height: 13px; flex-shrink: 0; }
+.ccc-dl-sug { display: flex; flex-direction: column; gap: 1px; }
+.ccc-dl-sug > small { font-size: 11px; color: var(--c-faint); margin-bottom: 2px; }
+.ccc-dl-sug button { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 12.5px; text-align: start; cursor: pointer; }
+.ccc-dl-sug button:hover { background: var(--c-mist); }
+.ccc-dl-sug b { flex: 1; color: var(--c-ink); font-weight: 600; }
+.ccc-dl-sug .ccc-num { color: var(--c-muted); }
+.ccc-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; direction: ltr; }
+.ccc-keys button { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 52px; border-radius: 14px; border: 1px solid var(--c-line-2); background: var(--c-mist); font: inherit; color: var(--c-navy); cursor: pointer; transition: background .1s; }
 .ccc-keys button:hover { background: var(--c-line-2); }
+.ccc-keys button:active { background: var(--c-line); }
+.ccc-keys b { font-size: 20px; font-weight: 600; line-height: 1.1; }
+.ccc-keys small { font-size: 9.5px; letter-spacing: 1.5px; color: var(--c-faint); line-height: 1.2; }
 .ccc-dial-a { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-.ccc-callbtn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 42px; border-radius: 12px; border: 0; background: var(--c-mint-ink); color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.ccc-dial-a .ccc-ib { width: 46px; height: 46px; border-radius: 14px; }
+.ccc-callbtn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 46px; border-radius: 14px; border: 0; background: var(--c-mint-ink); color: #fff; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; white-space: nowrap; overflow: hidden; }
+.ccc-callbtn span { overflow: hidden; text-overflow: ellipsis; }
 .ccc-callbtn:hover { background: #066a52; }
-.ccc-dial-r { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-line-2); }
-.ccc-dial-r small { font-size: 11px; color: var(--c-faint); margin-bottom: 2px; }
-.ccc-dial-r button { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 12.5px; cursor: pointer; }
-.ccc-dial-r button:hover { background: var(--c-mist); }
-.ccc-dial-r b { color: var(--c-ink); }
+
+/* lists: call back, recent */
+.ccc-dl-sum { margin: 2px 0 6px; font-size: 12px; color: var(--c-muted); }
+.ccc-dl-sum b { color: var(--c-red-ink); }
+.ccc-dl-f { margin-bottom: 8px; }
+.ccc-dl-list { display: flex; flex-direction: column; gap: 2px; }
+.ccc-dl-row { position: relative; display: flex; align-items: center; gap: 6px; padding-inline-end: 4px; border-radius: 10px; }
+.ccc-dl-row:hover { background: var(--c-mist); }
+.ccc-dl-row.late::before { content: ''; position: absolute; inset-inline-start: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--c-red); }
+.ccc-dl-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; border-radius: 10px; }
+.ccc-dl-pick .ccc-dir { width: 30px; height: 30px; flex-shrink: 0; }
+.ccc-dl-w { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ccc-dl-w b { display: flex; align-items: center; gap: 6px; color: var(--c-ink); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ccc-dl-w small { font-size: 11.5px; color: var(--c-muted); line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ccc-dl-hi, .ccc-dl-n { font-style: normal; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 6px; }
+.ccc-dl-hi { background: var(--c-red-soft); color: var(--c-red-ink); }
+.ccc-dl-n { background: var(--c-line-2); color: var(--c-muted); }
+.ccc-dl-row > em { flex-shrink: 0; font-style: normal; font-size: 11px; color: var(--c-muted); white-space: nowrap; }
+.ccc-dl-row > em.late { color: var(--c-red-ink); font-weight: 700; }
+.ccc-dl-go { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--c-mint-soft); color: var(--c-mint-ink); cursor: pointer; }
+.ccc-dl-go:hover { background: var(--c-mint-ink); color: #fff; }
+.ccc-dl-go .ccc-i { width: 15px; height: 15px; }
+.ccc-dl-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 12px; text-align: center; color: var(--c-muted); }
+.ccc-dl-empty .ccc-i { width: 24px; height: 24px; color: var(--c-mint-ink); }
+.ccc-dl-empty b { color: var(--c-ink); font-size: 13.5px; }
+.ccc-dl-empty small { font-size: 12px; }
+.ccc-dial .ccc-fine { margin: 0; }
+.ccc-head .ccc-dial-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--c-amber); color: var(--c-navy); font-style: normal; font-size: 11px; font-weight: 700; line-height: 18px; }
+@media (max-width: 560px) { .ccc-dial { inset-inline: 12px; top: 72px; width: auto; } }
 
 /* in-call bar */
 .ccc-bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 65; display: flex; align-items: center; gap: 12px; width: min(1040px, calc(100vw - 32px)); padding: 10px 12px; border-radius: 16px; background: var(--c-navy); color: #fff; box-shadow: 0 16px 40px rgba(11, 27, 58, .35); }
