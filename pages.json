@@ -216,6 +216,10 @@
   "title": "المواقع وكود التضمين - ClickChat"
  },
  {
+  "r": "app/settings/website-chat/sites/{site}/widget",
+  "title": "إعدادات الدردشة ومظهرها - ClickChat"
+ },
+ {
   "r": "app/social/accounts",
   "title": "حسابات التواصل الاجتماعي - ClickChat"
  },
@@ -257,7 +261,7 @@
  },
  {
   "r": "app/telephony/center",
-  "title": "الربط والإعدادات · مركز الاتصال - ClickChat"
+  "title": "الإعداد والربط · مركز الاتصال - ClickChat"
  },
  {
   "r": "app/telephony/dev",
@@ -281,7 +285,7 @@
  },
  {
   "r": "app/telephony/tickets",
-  "title": "تذاكر المتابعة · مركز الاتصال - ClickChat"
+  "title": "المتابعة · مركز الاتصال - ClickChat"
  },
  {
   "r": "app/webhooks",
