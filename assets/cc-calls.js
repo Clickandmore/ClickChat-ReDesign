@@ -386,11 +386,39 @@
     const e = emp(c.ext);
     const q = queue(c.queue);
     const qChip = q ? '<em class="ccc-q" title="' + esc(q.name) + '">' + esc(q.name.replace('طابور ', '').replace('مجموعة ', '')) + '</em>' : '';
-    if (c.status === 'missed') return '<span class="ccc-emp"><b class="mut">لم يرد أحد</b>' + (qChip ? '<small>' + qChip + '</small>' : '') + '</span>';
+    if (c.status === 'missed') return '<span class="ccc-emp"><b class="mut">لم يرد أحد</b>' + (qChip ? '<small>' + qChip + '</small>' : '') + ivrSm(c) + '</span>';
     if (!e || !e.user) return '<span class="ccc-emp"><b class="mut">التحويلة ' + c.ext + '</b><small><a class="ccc-unl" href="telephony__extensions.html" title="هذه التحويلة غير مربوطة بموظف. اضغط لربطها.">' + I('link') + 'غير مربوطة</a>' + qChip + '</small></span>';
-    return '<span class="ccc-emp"><b>' + esc(e.name) + '</b><small><span dir="ltr">' + e.ext + '</span>' + qChip + '</small></span>';
+    return '<span class="ccc-emp"><b>' + esc(e.name) + '</b><small><span dir="ltr">' + e.ext + '</span>' + qChip + '</small>' + ivrSm(c) + '</span>';
+  }
+  function ivrSm(c) {
+    const ivr = (c.stages || []).find(x => x.k === 'ivr');
+    const t = c.transfer && emp(c.transfer);
+    if (!ivr && !t) return '';
+    return '<small class="ccc-via">' + (ivr ? '<i title="' + esc(ivr.t) + '">' + I('hash') + 'IVR ' + esc(ivr.key || '') + '</i>' : '') + (t ? '<i class="tr">' + I('phone-forwarded') + 'حُوّلت إلى ' + esc(t.name.split(' ')[0]) + '</i>' : '') + '</small>';
   }
   function nameOfExt(x) { const e = emp(x); return e && e.user ? e.name.split(' ')[0] : x; }
+
+  /* The number in the Saudi grouping (05X XXX XXXX); one click copies it. */
+  function phoneBtn(n, cls) {
+    if (!n) return '';
+    const parts = local(n).split(' ');
+    return '<button type="button" class="ccc-phone' + (cls ? ' ' + cls : '') + '" dir="ltr" data-act="copy-num" data-v="' + esc(local(n).replace(/\s/g, '')) + '" title="نسخ الرقم · +' + esc(n) + '">'
+      + parts.map(p => '<span>' + esc(p) + '</span>').join('') + I('copy') + '</button>';
+  }
+  /* The way the call went: IVR choice › queue › who answered › transfer. */
+  function pathOf(c) {
+    const out = [];
+    if (c.dir === 'internal') return out;
+    if (c.dir === 'out') { out.push(['phone-outgoing', 'من التحويلة ' + c.ext]); if (c.trunk) out.push(['hash', c.trunk === '920012346' ? 'خط المبيعات' : 'الخط الرئيسي']); return out; }
+    const ivr = (c.stages || []).find(x => x.k === 'ivr');
+    if (ivr) out.push(['hash', 'IVR ' + (ivr.key || '')]);
+    const q = queue(c.queue); if (q) out.push(['route', q.name.replace('طابور ', '').replace('مجموعة ', '')]);
+    if (c.status === 'answered') { const e = emp(c.ext); out.push(['headset', e && e.user ? e.name.split(' ')[0] : 'التحويلة ' + c.ext]); }
+    else out.push(['phone-missed', 'لم يرد أحد']);
+    if (c.transfer) { const t = emp(c.transfer); out.push(['phone-forwarded', 'حُوّلت إلى ' + (t ? t.name.split(' ')[0] : c.transfer), 'tr']); }
+    return out;
+  }
+  const pathLine = (c, cls) => { const p = pathOf(c); return p.length ? '<span class="ccc-path' + (cls ? ' ' + cls : '') + '">' + p.map(x => '<i' + (x[2] ? ' class="' + x[2] + '"' : '') + '>' + I(x[0]) + esc(x[1]) + '</i>').join('<b>' + I('chevron-left') + '</b>') + '</span>' : ''; };
 
   /* How often this customer called before this call: first call, or a repeat caller. */
   function callerBadge(c, cu) {
@@ -410,7 +438,7 @@
       + (tags.includes('vip') ? '<span class="ccc-dx-star" title="عميل مهم">' + I('star') + '</span>' : '')
       + (count > 1 ? '<em class="ccc-x" title="' + count + ' مكالمات متتالية">×' + count + '</em>' : '')
       + (cu && cu.fromCall && !nm ? '<button type="button" class="ccc-addname" data-act="add-name" data-cust="' + cu.id + '" title="إضافة اسم">' + I('user-plus') + '</button>' : '')
-      + (lt.length ? '' : addTag) + '</span><span class="ccc-cu-p">' + (cu ? '<span class="ccc-phone" dir="ltr" title="+' + esc(cu.phones[0]) + '">' + esc(local(cu.phones[0])) + '</span>' : '')
+      + (lt.length ? '' : addTag) + '</span><span class="ccc-cu-p">' + (cu ? phoneBtn(cu.phones[0]) : '')
       + (cu && cu.kind !== 'عميل' ? '<em class="ccc-kind">' + esc(cu.kind) + '</em>' : '') + callerBadge(c, cu) + '</span>'
       + (cu && lt.length ? '<span class="ccc-cu-t">' + lt.slice(0, 2).map(k => tagPill(k)).join('') + (lt.length > 2 ? '<i class="ccc-tag muted">+' + (lt.length - 2) + '</i>' : '') + addTag + '</span>' : '')
       + '</span>';
@@ -435,7 +463,8 @@
       + '<button type="button" class="ccc-ib sm" data-act="call" data-num="' + (cu ? cu.phones[0] : '') + '" data-cust="' + (cu ? cu.id : '') + '" title="اتصال">' + I('phone') + '</button>'
       + '<button type="button" class="ccc-ib sm" data-act="wa" data-cust="' + (cu ? cu.id : '') + '" title="واتساب">' + I('message-circle') + '</button>'
       + (c.rec === 'ready' ? '<button type="button" class="ccc-ib sm" data-act="open-call" data-id="' + c.id + '" data-focus="rec" title="تشغيل التسجيل">' + I('play') + '</button>' : '')
-      + '<button type="button" class="ccc-ib sm" data-act="open-call" data-id="' + c.id + '" data-focus="note" title="ملاحظة ونتيجة">' + I('square-pen') + '</button></span>';
+      + '<button type="button" class="ccc-ib sm" data-act="open-call" data-id="' + c.id + '" data-focus="note" title="ملاحظة ونتيجة">' + I('square-pen') + '</button>'
+      + '<button type="button" class="ccc-ib sm" data-act="share" data-id="' + c.id + '" title="مشاركة" aria-label="مشاركة">' + I('share-2') + '</button></span>';
   }
 
   function sortRows(list) {
@@ -477,11 +506,14 @@
     return '<div class="ccc-card' + (c.status === 'missed' && !handled(c) ? ' unr' : '') + '" tabindex="0" data-act="open-call" data-id="' + c.id + '">'
       + '<div class="ccc-card-h">' + dirIcon(c) + '<span class="ccc-card-n"><b>' + (c.dir === 'internal' ? 'مكالمة داخلية' : nm ? esc(nm) : '<span class="mut">بدون اسم</span>')
       + (cu && (cu.tags || []).includes('vip') ? '<span class="ccc-dx-star">' + I('star') + '</span>' : '') + (items.length > 1 ? '<em class="ccc-x">×' + items.length + '</em>' : '') + '</b>'
-      + (cu ? '<span class="ccc-phone" dir="ltr">' + esc(local(cu.phones[0])) + '</span>' : '') + '</span>'
+      + (cu ? phoneBtn(cu.phones[0], 'lg') : '') + '</span>'
       + '<span class="ccc-card-t" title="' + esc(fullFmt.format(c.at)) + '">' + rel(c.at) + '</span></div>'
       + (cu ? '<div class="ccc-card-l">' + callerBadge(c, cu) + lt.slice(0, 3).map(k => tagPill(k)).join('') + '<button type="button" class="ccc-addtag" data-act="tag-edit" data-cust="' + cu.id + '" title="إضافة تصنيف">' + I('tag') + (lt.length ? '' : 'تصنيف') + '</button></div>' : '')
-      + '<div class="ccc-card-m"><span>' + I('headset') + who + '</span><span>' + (c.status === 'answered' ? I('clock') + '<b dir="ltr">' + dur(c.talk) + '</b>' : I('bell') + 'رنّت ' + c.ring + ' ث') + '</span>'
-      + (queue(c.queue) ? '<span>' + I('route') + esc(queue(c.queue).name.replace('طابور ', '').replace('مجموعة ', '')) + '</span>' : '') + '</div>'
+      + '<div class="ccc-card-m"><div class="ccc-card-d">' + (c.status === 'answered'
+        ? '<span class="ok">' + I('clock') + '<b dir="ltr">' + dur(c.talk) + '</b><small>مدة المكالمة</small></span>' + (c.dir === 'in' ? '<span>' + I('hourglass') + '<b>' + c.wait + ' ث</b><small>انتظار</small></span>' : '')
+        : '<span class="bad">' + I('bell') + '<b>' + c.ring + ' ث</b><small>' + (c.dir === 'in' ? 'رنّت دون رد' : 'لم يرد العميل') + '</small></span>')
+        + (c.rec === 'ready' ? '<span>' + I('audio-lines') + '<small>مسجّلة</small></span>' : '') + '</div>'
+      + (c.dir === 'internal' ? '<span class="ccc-path"><i>' + I('headset') + who + '</i></span>' : pathLine(c)) + '</div>'
       + '<div class="ccc-card-f"><span class="ccc-bs">' + badges(c) + '</span>' + rowActions(c) + '</div></div>';
   }
 
@@ -540,7 +572,7 @@
       if (cards) { html += callCard(c, items); return; }
       html += '<div class="ccc-tr' + (c.status === 'missed' && !handled(c) ? ' unr' : '') + '" role="row" tabindex="0" data-act="open-call" data-id="' + c.id + '">'
         + '<span>' + dirIcon(c) + '</span>' + custCell(c, items.length) + empCell(c)
-        + '<span class="ccc-dur">' + (c.status === 'answered' ? dur(c.talk) : '<small title="مدة الرنين">' + I('bell') + c.ring + ' ث</small>') + '</span>'
+        + '<span class="ccc-dur">' + (c.status === 'answered' ? '<b dir="ltr">' + dur(c.talk) + '</b>' + (c.dir === 'in' ? '<small title="انتظار العميل قبل الرد">انتظر ' + c.wait + ' ث</small>' : '') : '<small title="مدة الرنين">' + I('bell') + c.ring + ' ث</small>') + '</span>'
         + '<span class="ccc-time" title="' + esc(fullFmt.format(c.at)) + '">' + rel(c.at) + '</span>'
         + '<span class="ccc-bs">' + badges(c) + '</span>' + rowActions(c) + '</div>';
     });
@@ -587,7 +619,7 @@
     return '<div class="ccc-caller"><span class="ccc-av lg">' + (nm ? esc(initials(nm)) : I('user')) + '</span>'
       + '<div class="ccc-caller-b"><div class="ccc-caller-n">' + (nm ? '<b>' + esc(nm) + '</b><button type="button" class="ccc-ib xs" data-act="edit-name" data-cust="' + cu.id + '" title="تعديل الاسم">' + I('pencil') + '</button>'
         : '<b class="mut">بدون اسم</b><button type="button" class="ccc-btn sm" data-act="add-name" data-cust="' + cu.id + '">' + I('user-plus') + 'إضافة اسم</button>')
-      + '</div><div class="ccc-caller-m">' + cu.phones.map(num).join('<i>·</i>') + '<em class="ccc-kind">' + esc(cu.kind) + '</em></div>'
+      + '</div><div class="ccc-caller-m">' + cu.phones.map(n => phoneBtn(n, 'lg')).join('<i>·</i>') + '<em class="ccc-kind">' + esc(cu.kind) + '</em></div>'
       + '<div class="ccc-caller-s"><span>' + cc.length + ' مكالمة</span><span>' + cc.filter(c => c.status === 'missed').length + ' فائتة</span>' + (last ? '<span>آخر نشاط ' + rel(last.at) + '</span>' : '') + '</div>'
       + '<div class="ccc-caller-t">' + tagLine(cu) + (campOf(cu) ? '<i class="ccc-tag camp">' + I('megaphone') + esc(campOf(cu).name) + '</i>' : '') + '<button type="button" class="ccc-ib xs" data-act="tag-edit" data-cust="' + cu.id + '" title="تعديل التصنيف" aria-label="تعديل التصنيف">' + I('tag') + '</button></div>'
       + (briefOf(cu) ? '<p class="ccc-caller-brief">' + esc(briefOf(cu)) + '</p>' : '') + '</div></div>'
@@ -649,7 +681,7 @@
       if (t.status === 'closed' && t.closedAt) ev.push({ at: t.closedAt, k: 'done', t: 'أُغلقت التذكرة #' + t.id + ': تم التواصل مع العميل' });
     }
     ev.sort((a, b) => a.at - b.at);
-    const icon = { in: 'phone-incoming', queue: 'route', ring: 'bell', answer: 'phone-call', transfer: 'phone-forwarded', end: 'phone-off', miss: 'phone-missed', dial: 'phone-outgoing', wa: 'message-circle', ticket: 'ticket', done: 'circle-check' };
+    const icon = { in: 'phone-incoming', ivr: 'hash', queue: 'route', ring: 'bell', answer: 'phone-call', transfer: 'phone-forwarded', end: 'phone-off', miss: 'phone-missed', dial: 'phone-outgoing', wa: 'message-circle', ticket: 'ticket', done: 'circle-check' };
     return '<section class="ccc-sec"><h4>' + I('list-checks') + 'ما حدث</h4><ol class="ccc-tl">' + ev.map(e => '<li class="' + e.k + '">' + I(icon[e.k] || 'clock') + '<span>' + esc(e.t) + '</span><time dir="ltr">' + new Intl.DateTimeFormat(LOC, { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(e.at) + '</time></li>').join('') + '</ol></section>';
   }
 
@@ -700,8 +732,9 @@
     ];
     slot('drawer').innerHTML = '<div class="ccc-scrim' + (prev ? '' : ' anim') + '" data-act="drawer-close"></div><aside class="ccc-drawer' + (prev ? '' : ' anim') + '" role="dialog" aria-label="تفاصيل المكالمة">'
       + '<div class="ccc-dr-h">' + dirIcon(c) + '<div><b>' + (c.dir === 'in' ? 'مكالمة واردة' : c.dir === 'out' ? 'مكالمة صادرة' : 'مكالمة داخلية') + ' · ' + STATUS[c.status] + '</b><small>' + esc(fullFmt.format(c.at)) + ' · #' + c.id + '</small></div>'
+      + '<button type="button" class="ccc-btn sm" data-act="share" data-id="' + c.id + '">' + I('share-2') + 'مشاركة</button>'
       + '<button type="button" class="ccc-ib" data-act="drawer-close" aria-label="إغلاق">' + I('x') + '</button></div>'
-      + '<div class="ccc-dr-b">' + callerCard(cu)
+      + '<div class="ccc-dr-b">' + callerCard(cu) + (c.dir !== 'internal' ? '<div class="ccc-dr-path">' + pathLine(c) + '</div>' : '')
       + '<dl class="ccc-facts">' + facts.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>').join('') + '</dl>'
       + outcomeBlock(c) + recBlock(c) + timeline(c) + ticketBlock(c) + recentBlock(c)
       + (c.dir !== 'internal' ? '<p class="ccc-fine">' + I('info') + 'أي تغيير في الربط أو الاسم يُسجَّل في سجل المراجعة.</p>' : '') + '</div></aside>';
@@ -1392,6 +1425,45 @@
   ACT['reset-demo'] = () => confirmBox('إعادة بيانات العرض', 'تُحذف الأسماء والنتائج والملاحظات والتذاكر والإعدادات التي غيّرتها في هذه الصفحات، وتعود كما كانت.', 'إعادة', C.resetAll, true);
   ACT['health-more'] = () => { healthOpen = !healthOpen; render(); };
   ACT['modal-close'] = closeModal;
+  const copyText = (t, msg) => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(msg), () => toast(msg));
+  ACT['copy-num'] = (el) => { copyText(el.dataset.v, 'نُسخ الرقم <span dir="ltr">' + esc(local(normalize(el.dataset.v))) + '</span>'); el.classList.add('done'); setTimeout(() => el.classList.remove('done'), 1200); };
+  const callLink = (c) => location.href.split('#')[0] + '#call=' + c.id;
+  function callSummary(c) {
+    const cu = cust(c.cust); const e = emp(c.ext);
+    return [(c.dir === 'in' ? 'مكالمة واردة' : c.dir === 'out' ? 'مكالمة صادرة' : 'مكالمة داخلية') + ' · ' + STATUS[c.status] + ' · #' + c.id,
+      cu ? 'العميل: ' + (cu.name || 'بدون اسم') + ' (' + local(cu.phones[0]) + ')' : '',
+      'الوقت: ' + fullFmt.format(c.at),
+      c.status === 'answered' ? 'المدة: ' + dur(c.talk) + (e && e.user ? ' · الموظف: ' + e.name : '') : 'رنّت مدة ' + c.ring + ' ث دون رد',
+      pathOf(c).length ? 'المسار: ' + pathOf(c).map(x => x[1]).join(' ← ') : '',
+      c.outcome ? 'النتيجة: ' + c.outcome : '', c.note ? 'ملاحظة: ' + c.note : '', 'الرابط: ' + callLink(c)].filter(Boolean).join('\n');
+  }
+  ACT.share = (el) => {
+    const c = calls.find(x => x.id === el.dataset.id); if (!c) return;
+    const cu = cust(c.cust);
+    const opt = (act, ic, t, sub) => '<button type="button" class="ccc-share-o" data-act="' + act + '" data-id="' + c.id + '">' + I(ic) + '<span><b>' + t + '</b><small>' + sub + '</small></span></button>';
+    const ltr = (x) => '<span dir="ltr">' + x + '</span>';
+    modal('مشاركة المكالمة', '<div class="ccc-share">'
+      + (cu ? '<div class="ccc-share-n">' + avatar(cu) + '<span><b>' + esc(cu.name || 'بدون اسم') + '</b>' + phoneBtn(cu.phones[0], 'lg') + '</span></div>' : '')
+      + (cu ? opt('share-num', 'copy', 'نسخ الرقم', ltr(local(cu.phones[0])) + ' · ' + ltr('+' + cu.phones[0])) : '')
+      + opt('share-link', 'link', 'نسخ رابط المكالمة', 'يفتح تفاصيل المكالمة والتسجيل لمن لديه صلاحية')
+      + opt('share-sum', 'file-text', 'نسخ ملخص المكالمة', 'العميل والوقت والمدة والمسار والنتيجة')
+      + opt('share-wa', 'message-circle', 'إرسال الملخص على واتساب', 'تختار المحادثة بعد ذلك')
+      + '<div class="ccc-share-t"><label>إرسال إلى زميل<select class="ccc-sel" data-f="share-to">' + EMPLOYEES.filter(e => e.user && e.ext !== meExt()).map(e => '<option value="' + e.ext + '">' + esc(e.name) + ' · ' + e.ext + '</option>').join('') + '</select></label>'
+      + '<input class="ccc-in" data-f="share-msg" placeholder="رسالة قصيرة (اختياري)، مثل: تابع معه العرض"><button type="button" class="ccc-btn pri" data-act="share-team" data-id="' + c.id + '">' + I('users') + 'إرسال</button></div></div>');
+  };
+  ACT['share-num'] = (el) => { const cu = cust(calls.find(x => x.id === el.dataset.id).cust); closeModal(); copyText(local(cu.phones[0]).replace(/\s/g, ''), 'نُسخ الرقم <span dir="ltr">' + local(cu.phones[0]) + '</span>'); };
+  ACT['share-link'] = (el) => { closeModal(); copyText(callLink(calls.find(x => x.id === el.dataset.id)), 'نُسخ رابط المكالمة.'); };
+  ACT['share-sum'] = (el) => { closeModal(); copyText(callSummary(calls.find(x => x.id === el.dataset.id)), 'نُسخ ملخص المكالمة.'); };
+  ACT['share-wa'] = (el) => {
+    const t = callSummary(calls.find(x => x.id === el.dataset.id)); closeModal();
+    if (navigator.share) navigator.share({ text: t }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+  };
+  ACT['share-team'] = (el) => {
+    const m = slot('modal'); const e = emp(m.querySelector('[data-f="share-to"]').value);
+    const msg = m.querySelector('[data-f="share-msg"]').value.trim();
+    closeModal(); audit('مشاركة المكالمة #' + el.dataset.id + ' مع ' + e.name);
+    toast('أُرسلت المكالمة إلى ' + esc(e.name) + ' في دردشة الفريق' + (msg ? ' مع رسالتك' : '') + '.');
+  };
   ACT.copy = (el) => { (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.v) : Promise.resolve()).then(() => toast('تم النسخ.')); };
   ACT.export = () => toast('جارٍ تجهيز ملف Excel بالمكالمات حسب التصفية الحالية (' + filtered().length + ' مكالمة)…');
   ACT.wa = (el) => { const cu = cust(el.dataset.cust); toast('تُفتح محادثة واتساب مع ' + esc((cu && cu.name) || local(cu.phones[0])) + ' في صندوق الوارد.'); };
@@ -1662,6 +1734,8 @@
   document.addEventListener('DOMContentLoaded', () => {
     render();
     LIVE.timer = setInterval(liveTick, 1000);
+    const m = /call=(\w+)/.exec(location.hash);
+    if (m && calls.some(c => c.id === m[1])) openCall(m[1]);
     // Screen pop once per session on the calls page: what the agent sees when the phone rings.
     if (VIEW === 'calls' && S.connected) {
       try {

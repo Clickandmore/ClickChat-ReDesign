@@ -37,7 +37,7 @@ workflow calendar arrow-up arrow-down arrow-left ellipsis grid-3x3 delete mic se
 building-2 hash bell mail printer circle-check circle-x hourglass zap bot repeat corner-down-left
 chart-column eye coffee log-out plus minus arrow-right-left route moon sun lock audio-lines git-merge
 volume-2 square-pen external-link funnel flag terminal undo-2 badge-check signal upload
-megaphone tag star mic-off skip-forward list layout-grid arrow-up-down trending-up trending-down'''.split()
+megaphone tag star mic-off skip-forward list layout-grid arrow-up-down trending-up trending-down share-2'''.split()
 
 HEAD = ('<!--ccc:head--><link rel="stylesheet" href="assets/cc-calls.css">'
         '<script src="assets/cc-calls-icons.js" defer></script>'

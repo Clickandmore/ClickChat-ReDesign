@@ -147,6 +147,7 @@
   const day0 = new Date(); day0.setHours(0, 0, 0, 0);
 
   const calls = [];
+  const IVR_KEYS = { 6400: '1', 6300: '2', 6500: '3' };
   let cid = 48210;
 
   function stagesFor(c) {
@@ -165,6 +166,8 @@
       return st;
     }
     st.push({ s: 0, k: 'in', t: 'وصلت على الخط الرئيسي ' + (c.trunk || '920012345') });
+    // Calls that reach a queue pass the IVR menu first: 1 customer service · 2 sales · 3 recruitment.
+    if (q) st.push({ s: 1, k: 'ivr', t: 'الرد الآلي (IVR): اختار المتصل ' + IVR_KEYS[q.num] + ' «' + q.name.replace('طابور ', '').replace('مجموعة ', '') + '»', key: IVR_KEYS[q.num] });
     if (q) st.push({ s: 2, k: 'queue', t: 'دخلت ' + q.name + ' (' + q.num + ')' });
     const rang = q ? q.members : [c.ext];
     st.push({ s: 3, k: 'ring', t: 'رنّت عند ' + rang.map(x => { const e = EMPLOYEES.find(y => y.ext === x); return (e ? e.name.split(' ')[0] : x) + ' (' + x + ')'; }).join('، ') });
