@@ -362,7 +362,8 @@
     };
     const tile = (act, label, value, sub, extra, cls) => '<button type="button" class="ccc-kpi ' + (cls || '') + '"' + (act ? ' data-act="kpi" data-chip="' + act + '"' : ' disabled') + '>'
       + '<span>' + label + '</span><b>' + value + '</b><small>' + sub + '</small>' + (extra || '') + '</button>';
-    return '<div class="ccc-kpih"><h2>' + I('chart-column') + 'إحصاءات ' + esc(periodName()) + '</h2><small>' + (F.emp || F.queue || F.tag || F.outcome || F.q || F.len || F.rec || F.tk ? 'حسب التصفية الحالية' : (isAdmin() ? 'كل الموظفين' : 'مكالماتي')) + (prev ? ' · مقارنة بالفترة السابقة' : '') + '</small></div>'
+    const quick = '<div class="ccc-kpiq" role="group" aria-label="فترة الإحصاءات">' + PERIODS.filter(p => p[0] !== 'custom' && p[0] !== 'yesterday').map(([k, l]) => '<button type="button" data-act="period" data-v="' + k + '"' + (F.period === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>';
+    return '<div class="ccc-kpih">' + quick + '<h2>' + I('chart-column') + 'إحصاءات ' + esc(periodName()) + '</h2><small>' + (F.emp || F.queue || F.tag || F.outcome || F.q || F.len || F.rec || F.tk ? 'حسب التصفية الحالية' : (isAdmin() ? 'كل الموظفين' : 'مكالماتي')) + (prev ? ' · مقارنة بالفترة السابقة' : '') + '</small></div>'
       + '<div class="ccc-kpis">'
       + tile('all', 'حجم المكالمات', cur.length + delta(cur.length, prev && prev.length, 'up'), inc(cur).length + ' واردة · ' + (cur.length - inc(cur).length) + ' صادرة' + (peakTxt ? ' · الذروة ' + peakTxt : ''), spark, 'wide')
       + tile('in', 'نسبة الرد', rate(cur) + '%' + delta(rate(cur), prev && rate(prev), 'up', 'pt'), inc(cur).filter(c => c.status === 'answered').length + ' من ' + inc(cur).length + ' مكالمة واردة', '<span class="ccc-kbar"><i style="width:' + rate(cur) + '%"></i></span>')
@@ -401,9 +402,12 @@
   /* The number in the Saudi grouping (05X XXX XXXX); one click copies it. */
   function phoneBtn(n, cls) {
     if (!n) return '';
-    const parts = local(n).split(' ');
-    return '<button type="button" class="ccc-phone' + (cls ? ' ' + cls : '') + '" dir="ltr" data-act="copy-num" data-v="' + esc(local(n).replace(/\s/g, '')) + '" title="نسخ الرقم · +' + esc(n) + '">'
-      + parts.map(p => '<span>' + esc(p) + '</span>').join('') + I('copy') + '</button>';
+    // +966 apart and muted, then 5X XXX XXXX: easy to read and to tell from other digits on the row.
+    const d = String(n).replace(/\D/g, '');
+    const sa = d.startsWith('9665') && d.length === 12;
+    const body = sa ? d.slice(3, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8) : local(n);
+    return '<button type="button" class="ccc-phone' + (cls ? ' ' + cls : '') + '" dir="ltr" data-act="copy-num" data-v="' + esc(local(n).replace(/\s/g, '')) + '" title="نسخ الرقم · ' + esc(local(n)) + '">'
+      + (sa ? '<em>+966</em>' : '') + '<span>' + esc(body) + '</span>' + I('copy') + '</button>';
   }
   /* The way the call went: IVR choice › queue › who answered › transfer. */
   function pathOf(c) {
@@ -525,7 +529,7 @@
     const sp = SPECIAL.find(x => x[0] === F.chip);
     const nF = ['emp', 'queue', 'outcome', 'tag', 'len', 'rec', 'tk'].filter(k => F[k]).length + (sp ? 1 : 0);
     const sel = (k, label, opts) => '<label>' + label + '<select class="ccc-sel" data-in="' + k + '">' + opts.map(o => '<option value="' + o[0] + '"' + (F[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
-    let html = kpis()
+    let html = '<section class="ccc-cover">' + kpis() + '</section><section class="ccc-logp">'
       + '<div class="ccc-filters ccc-lbar"><nav class="ccc-ltabs" role="tablist" aria-label="نوع المكالمات">' + CHIPS.map(([k, l, tone]) => {
         const n = filtered(k).length;
         return '<button type="button" role="tab" data-act="chip" data-v="' + k + '" aria-selected="' + (F.chip === k) + '"' + (F.chip === k ? ' class="on"' : '') + '>' + l + '<em class="' + (tone && n ? tone : '') + '">' + n + '</em></button>';
@@ -561,7 +565,7 @@
 
     if (!rows.length) {
       html += '<div class="ccc-empty">' + I('phone') + '<b>' + (calls.length ? 'لا توجد مكالمات بهذه التصفية.' : 'لا توجد مكالمات بعد.') + '</b><span>' + (calls.length ? 'جرّب فترة أطول أو امسح التصفية.' : 'تظهر هنا فور أن يرسلها السنترال.') + '</span></div>';
-      return html;
+      return html + '</section>';
     }
     const cards = F.view === 'cards';
     html += cards ? '<div class="ccc-cards">' : '<div class="ccc-table" role="table" aria-label="المكالمات"><div class="ccc-tr ccc-th" role="row"><span></span><span>العميل</span><span>الموظف</span><span>المدة</span><span>الوقت</span><span>الحالة</span></div>';
@@ -578,7 +582,7 @@
     });
     html += '</div>';
     if (rows.length > shown) html += '<div class="ccc-more"><button type="button" class="ccc-btn" data-act="more">عرض ' + Math.min(60, rows.length - shown) + ' مكالمة أخرى</button><small>' + shown + ' من ' + rows.length + '</small></div>';
-    return html;
+    return html + '</section>';
   }
 
   /* ------------------------------------------------------------------ call drawer */
@@ -1376,7 +1380,7 @@
     const views = Object.assign({ calls: viewCalls, live: viewLive, queues: viewQueues, team: viewTeam, tickets: viewTickets }, C.views);
     const body = views[VIEW] ? views[VIEW](SUB) : '';
     const scroll = (root.querySelector('.ccc-body') || {}).scrollTop || 0;
-    root.innerHTML = header() + healthBar() + '<div class="ccc-body' + (VIEW === 'setup' ? ' setup' : '') + '">' + body + '</div>';
+    root.innerHTML = header() + healthBar() + '<div class="ccc-body' + (VIEW === 'setup' ? ' setup' : VIEW === 'calls' ? ' calls' : '') + '">' + body + '</div>';
     root.querySelector('.ccc-body').scrollTop = scroll;
     root.dataset.role = S.role;
   }
