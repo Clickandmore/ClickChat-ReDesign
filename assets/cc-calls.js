@@ -10,7 +10,7 @@
   const root = document.querySelector('[data-ccc]');
   if (!root || !window.CCC) return;
   const C = window.CCC;
-  const { S, E, EMPLOYEES, QUEUES, MODELS, customers, calls, tickets, MIN, HOUR, DAY } = C;
+  const { S, E, EMPLOYEES, QUEUES, MODELS, customers, calls, tickets, TAGS, CAMPAIGNS, MIN, HOUR, DAY } = C;
   const [VIEW, SUB] = root.getAttribute('data-ccc').split(':');
 
   /* ------------------------------------------------------------------ helpers */
@@ -110,7 +110,7 @@
   layer.className = 'ccc-layer';
   document.body.appendChild(layer);
   layer.innerHTML = '<div class="ccc-toasts" aria-live="polite"></div><div data-slot="drawer"></div><div data-slot="modal"></div>'
-    + '<div data-slot="dial"></div><div data-slot="bar"></div><div data-slot="pop"></div>';
+    + '<div data-slot="dial"></div><div data-slot="bar"></div><div data-slot="next"></div><div data-slot="pop"></div>';
   const slot = (n) => layer.querySelector('[data-slot="' + n + '"]');
 
   function toast(text, kind, undo) {
@@ -417,6 +417,22 @@
     renderDrawer();
   }
 
+  /* Customer categories and summary: shown on the phone, the incoming-call card, the call bar and the drawer. */
+  const tagPill = (k, dark) => (TAGS[k] ? '<i class="ccc-tag ' + TAGS[k].tone + (dark ? ' dk' : '') + '">' + (k === 'vip' ? I('star') : '') + esc(TAGS[k].name) + '</i>' : '');
+  const tagLine = (cu, dark, max) => { const t = (cu && cu.tags) || []; return t.length ? '<span class="ccc-tags">' + t.slice(0, max || 4).map(k => tagPill(k, dark)).join('') + '</span>' : ''; };
+  const campOf = (cu) => cu && cu.campaign ? CAMPAIGNS.find(k => k.id === cu.campaign) : null;
+  function briefOf(cu) {
+    if (!cu) return '';
+    if (cu.brief) return cu.brief;
+    const n = customerCalls(cu.id).find(c => c.note);
+    return n ? n.note : '';
+  }
+  function tagForm(cu) {
+    modal('تصنيف ' + esc(cu.name || local(cu.phones[0])), '<p class="ccc-p">اختر التصنيفات التي تنطبق على العميل. تظهر للموظف عند الاتصال وفي قائمة العملاء.</p>'
+      + '<div class="ccc-tagpick" data-f="tags">' + Object.keys(TAGS).map(k => '<button type="button" data-act="tag-toggle" data-v="' + k + '"' + ((cu.tags || []).includes(k) ? ' class="on"' : '') + '>' + tagPill(k) + '</button>').join('') + '</div>',
+      '<button type="button" class="ccc-btn" data-act="modal-close">إلغاء</button><button type="button" class="ccc-btn pri" data-act="tag-save" data-cust="' + cu.id + '">حفظ</button>');
+  }
+
   function callerCard(cu) {
     if (!cu) return '';
     const cc = customerCalls(cu.id).filter(c => c.dir !== 'internal');
@@ -426,7 +442,9 @@
       + '<div class="ccc-caller-b"><div class="ccc-caller-n">' + (nm ? '<b>' + esc(nm) + '</b><button type="button" class="ccc-ib xs" data-act="edit-name" data-cust="' + cu.id + '" title="تعديل الاسم">' + I('pencil') + '</button>'
         : '<b class="mut">بدون اسم</b><button type="button" class="ccc-btn sm" data-act="add-name" data-cust="' + cu.id + '">' + I('user-plus') + 'إضافة اسم</button>')
       + '</div><div class="ccc-caller-m">' + cu.phones.map(num).join('<i>·</i>') + '<em class="ccc-kind">' + esc(cu.kind) + '</em></div>'
-      + '<div class="ccc-caller-s"><span>' + cc.length + ' مكالمة</span><span>' + cc.filter(c => c.status === 'missed').length + ' فائتة</span>' + (last ? '<span>آخر نشاط ' + rel(last.at) + '</span>' : '') + '</div></div></div>'
+      + '<div class="ccc-caller-s"><span>' + cc.length + ' مكالمة</span><span>' + cc.filter(c => c.status === 'missed').length + ' فائتة</span>' + (last ? '<span>آخر نشاط ' + rel(last.at) + '</span>' : '') + '</div>'
+      + '<div class="ccc-caller-t">' + tagLine(cu) + (campOf(cu) ? '<i class="ccc-tag camp">' + I('megaphone') + esc(campOf(cu).name) + '</i>' : '') + '<button type="button" class="ccc-ib xs" data-act="tag-edit" data-cust="' + cu.id + '" title="تعديل التصنيف" aria-label="تعديل التصنيف">' + I('tag') + '</button></div>'
+      + (briefOf(cu) ? '<p class="ccc-caller-brief">' + esc(briefOf(cu)) + '</p>' : '') + '</div></div>'
       + '<div class="ccc-caller-a"><button type="button" class="ccc-btn pri" data-act="call" data-num="' + cu.phones[0] + '" data-cust="' + cu.id + '">' + I('phone') + 'اتصال</button>'
       + '<button type="button" class="ccc-btn" data-act="wa" data-cust="' + cu.id + '">' + I('message-circle') + 'واتساب</button>'
       + '<a class="ccc-btn" href="contacts.html" title="ملف العميل: الرحلة والمحادثات والمكالمات والتذاكر">' + I('user') + 'ملف العميل</a>'
@@ -589,7 +607,7 @@
     { k: 'main', num: '920012345', name: 'الخط الرئيسي' },
     { k: 'sales', num: '920012346', name: 'خط المبيعات' },
   ];
-  const DP = { tab: 'cb', value: '', typed: false, sel: null, from: 'main', filter: 'all' };
+  const DP = { tab: 'cb', value: '', typed: false, sel: null, from: 'main', filter: 'all', tag: '', camp: null, campRun: null };
   const line = () => LINES.find(l => l.k === DP.from) || LINES[0];
   const KEYS = [['1', ''], ['2', 'ABC'], ['3', 'DEF'], ['4', 'GHI'], ['5', 'JKL'], ['6', 'MNO'], ['7', 'PQRS'], ['8', 'TUV'], ['9', 'WXYZ'], ['*', ''], ['0', '+'], ['#', '']];
   const nameOrNum = (cu, n) => (cu && cu.name ? esc(cu.name) : '<span dir="ltr">' + esc(local(n || (cu && cu.phones[0]))) + '</span>');
@@ -679,10 +697,12 @@
       const miss = cc.filter(c => c.dir === 'in' && c.status === 'missed' && !handled(c)).length;
       return '<div class="ccc-dx-who">' + avatar(cu) + '<div><b>' + (cu.name ? esc(cu.name) : 'رقم بلا اسم') + '</b>'
         + '<small>' + esc(cu.kind) + ' · ' + plural(cc.length, 'مكالمة واحدة', 'مكالمتان', 'مكالمات') + (cc[0] ? ' · آخرها ' + when(cc[0].at) : '') + '</small>'
-        + ((miss || t || (cc[0] && cc[0].outcome)) ? '<span class="ccc-dx-tags">'
+        + ((cu.tags || []).length || miss || t || (cc[0] && cc[0].outcome) ? '<span class="ccc-dx-tags">'
+          + (cu.tags || []).slice(0, 2).map(k => tagPill(k, true)).join('')
           + (miss ? '<i class="warn">' + I('phone-missed') + plural(miss, 'فائتة', 'فائتتان', 'فائتة') + ' دون معاودة</i>' : '')
           + (t ? '<i class="warn">' + I('ticket') + 'تذكرة #' + t.id + '</i>' : '')
           + (cc[0] && cc[0].outcome ? '<i>' + I('flag') + esc(cc[0].outcome) + '</i>' : '') + '</span>' : '')
+        + (briefOf(cu) ? '<p class="ccc-dx-brief" title="' + esc(briefOf(cu)) + '">' + esc(briefOf(cu)) + '</p>' : '')
         + '</div></div>';
     }
     if (f.kind === 'many') return '<p class="ccc-dx-hint">' + plural(f.list.length, 'نتيجة واحدة', 'نتيجتان', 'نتائج') + ' في القائمة؛ اختر منها.</p>';
@@ -720,10 +740,10 @@
     const ph = cu.phones[0];
     return '<div class="ccc-dx-row' + (o.late ? ' late' : '') + (DP.sel === cu.id ? ' sel' : '') + '">'
       + '<button type="button" class="ccc-dx-pick" data-act="dial-pick" data-v="' + ph + '" data-cust="' + cu.id + '">' + (o.lead || avatar(cu))
-      + '<span class="ccc-dx-w"><b>' + nameOrNum(cu) + (o.tag || '') + '</b><small>' + o.sub + '</small></span>'
+      + '<span class="ccc-dx-w"><b>' + nameOrNum(cu) + ((cu.tags || []).includes('vip') ? '<span class="ccc-dx-star" title="عميل مهم">' + I('star') + '</span>' : '') + (o.tag || '') + '</b><small>' + o.sub + '</small></span>'
       + (o.side ? '<span class="ccc-dx-when' + (o.late ? ' late' : '') + '">' + o.side + '</span>' : '') + '</button>'
       + '<span class="ccc-dx-ra"><button type="button" class="ccc-ib sm" data-act="wa" data-cust="' + cu.id + '" title="واتساب" aria-label="واتساب">' + I('message-circle') + '</button>'
-      + '<button type="button" class="ccc-dx-dial" data-act="call" data-num="' + ph + '" data-cust="' + cu.id + '" title="اتصال" aria-label="اتصال">' + I('phone') + '</button></span></div>';
+      + '<button type="button" class="ccc-dx-dial" data-act="call" data-num="' + ph + '" data-cust="' + cu.id + '"' + (o.camp ? ' data-camp="' + o.camp + '"' : '') + ' title="اتصال" aria-label="اتصال">' + I('phone') + '</button></span></div>';
   }
   const group = (title, n, body, cls) => '<div class="ccc-dx-g' + (cls ? ' ' + cls : '') + '"><h4>' + title + '<em>' + n + '</em></h4>' + body + '</div>';
   const empty = (ic, t, s) => '<div class="ccc-dx-empty"><span>' + I(ic) + '</span><b>' + t + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>';
@@ -749,22 +769,69 @@
       lead: dirIcon(c), sub: (c.dir === 'in' ? 'واردة' : 'صادرة') + ' · ' + STATUS[c.status] + (c.talk ? ' · <span dir="ltr">' + dur(c.talk) + '</span>' : ''),
       side: tFmt.format(c.at), tag: n > 1 ? '<i class="ccc-dx-n" dir="ltr">×' + n + '</i>' : '' })).join(''))).join('');
   }
-  function custBody(list) {
-    if (!list.length) return empty('search', 'لا توجد نتائج', isText(DP.value) ? 'جرّب جزءاً آخر من الاسم.' : 'يمكنك الاتصال بالرقم مباشرة من الهاتف.');
-    return '<div class="ccc-dx-g">' + list.map(cu => {
+  function custBody(list, chips) {
+    let head = '';
+    if (chips) {
+      const used = Object.keys(TAGS).filter(k => list.some(c => (c.tags || []).includes(k)));
+      head = '<div class="ccc-chips ccc-dx-f">' + [['', 'الكل', list.length]].concat(used.map(k => [k, TAGS[k].name, list.filter(c => c.tags.includes(k)).length]))
+        .map(t => '<button type="button" data-act="dial-tag" data-v="' + t[0] + '"' + (DP.tag === t[0] ? ' class="on"' : '') + '>' + t[1] + ' <em>' + t[2] + '</em></button>').join('') + '</div>';
+      if (DP.tag) list = list.filter(c => (c.tags || []).includes(DP.tag));
+    }
+    if (!list.length) return head + empty('search', 'لا توجد نتائج', isText(DP.value) ? 'جرّب جزءاً آخر من الاسم.' : 'يمكنك الاتصال بالرقم مباشرة من الهاتف.');
+    return head + '<div class="ccc-dx-g">' + list.map(cu => {
       const cc = customerCalls(cu.id).filter(c => c.dir !== 'internal');
-      return row(cu, { sub: (cu.name ? '<span dir="ltr">' + local(cu.phones[0]) + '</span> · ' : '') + esc(cu.kind), side: cc[0] ? when(cc[0].at) : '' });
+      const tg = (cu.tags || []).filter(k => k !== 'vip').map(k => TAGS[k].name);
+      return row(cu, { sub: (cu.name ? '<span dir="ltr">' + local(cu.phones[0]) + '</span> · ' : '') + esc(tg.length ? tg.join('، ') : cu.kind), side: cc[0] ? when(cc[0].at) : '' });
     }).join('') + '</div>';
+  }
+
+  /* ---- campaigns: a list of customers to call one after another */
+  const CAMP_R = { done: ['تم التواصل', 'ok'], noanswer: ['لم يرد', 'warn'], later: ['طلب الاتصال لاحقاً', 'mut'] };
+  const campDone = (k) => k.members.filter(id => k.res[id] && k.res[id].r === 'done').length;
+  function campQueue(k) {
+    const rank = (id) => (!k.res[id] ? 0 : k.res[id].r === 'noanswer' ? 1 : k.res[id].r === 'later' ? 2 : 9);
+    return k.members.filter(id => rank(id) < 9 && cust(id)).sort((a, b) => rank(a) - rank(b));
+  }
+  function campBar(k) {
+    const d = campDone(k); const p = pct(d, k.members.length);
+    return '<span class="ccc-dx-prog" title="' + d + ' من ' + k.members.length + '"><i style="width:' + p + '%"></i></span>';
+  }
+  function campBody() {
+    const k = CAMPAIGNS.find(x => x.id === DP.camp);
+    if (!k) {
+      return '<p class="ccc-dx-intro">قوائم اتصال لكل حملة تسويقية: تتصل بالعملاء واحداً بعد الآخر، وتُسجَّل نتيجة كل مكالمة.</p>'
+        + CAMPAIGNS.map(x => {
+          const left = campQueue(x).length; const d = campDone(x);
+          const soon = x.ends - now() < 2 * DAY;
+          return '<div class="ccc-dx-camp"><button type="button" class="ccc-dx-camp-b" data-act="camp-open" data-v="' + x.id + '"><span class="ccc-dx-camp-i">' + I('megaphone') + '</span>'
+            + '<span class="ccc-dx-w"><b>' + esc(x.name) + '</b><small>' + esc(x.src) + ' · <span' + (soon ? ' class="warn"' : '') + '>تنتهي ' + dayLabel(x.ends) + '</span></small>'
+            + '<span class="ccc-dx-camp-p">' + campBar(x) + '<em>' + d + ' / ' + x.members.length + '</em></span></span></button>'
+            + (left ? '<button type="button" class="ccc-btn sm pri" data-act="camp-run" data-v="' + x.id + '">' + I('phone') + 'ابدأ<em>' + left + '</em></button>' : '<span class="ccc-dx-camp-ok">' + I('circle-check') + 'اكتملت</span>') + '</div>';
+        }).join('');
+    }
+    const q = campQueue(k); const next = q[0] ? cust(q[0]) : null;
+    const head = '<div class="ccc-dx-camph"><button type="button" class="ccc-btn sm" data-act="camp-open" data-v="">' + I('chevron-right') + 'كل الحملات</button>'
+      + '<b>' + esc(k.name) + '</b><small>' + I('flag') + 'الهدف: ' + esc(k.goal) + ' · ' + esc(k.src) + '</small>'
+      + '<span class="ccc-dx-camp-p">' + campBar(k) + '<em>تم التواصل مع ' + campDone(k) + ' من ' + k.members.length + '</em></span>'
+      + (next ? '<button type="button" class="ccc-btn pri ccc-dx-next" data-act="camp-run" data-v="' + k.id + '">' + I('phone') + 'اتصال بالتالي: ' + esc(next.name || local(next.phones[0])) + '</button>' : '') + '</div>';
+    const groups = [['wait', 'لم يُتصل بهم', k.members.filter(id => !k.res[id])], ['noanswer', 'لم يردوا', k.members.filter(id => k.res[id] && k.res[id].r === 'noanswer')],
+      ['later', 'طلبوا الاتصال لاحقاً', k.members.filter(id => k.res[id] && k.res[id].r === 'later')], ['done', 'تم التواصل', k.members.filter(id => k.res[id] && k.res[id].r === 'done')]];
+    return head + groups.filter(g => g[2].length).map(g => group(g[1], g[2].length, g[2].map(id => {
+      const cu = cust(id); if (!cu) return '';
+      const r = k.res[id];
+      return row(cu, { camp: k.id, sub: (cu.tags || []).filter(t => t !== 'vip').map(t => TAGS[t].name).join('، ') || esc(cu.kind), side: r ? '<span class="ccc-dx-r ' + CAMP_R[r.r][1] + '">' + CAMP_R[r.r][0] + '</span>' : '' });
+    }).join(''), 'c-' + g[0])).join('');
   }
 
   function listPart() {
     const cbN = callbackList().length;
     const searching = DP.typed && DP.value.trim();
-    const tabs = [['cb', 'للمعاودة', cbN], ['recent', 'الأخيرة', 0], ['all', 'العملاء', 0]];
+    const tabs = [['cb', 'للمعاودة', cbN], ['camp', 'الحملات', 0], ['recent', 'الأخيرة', 0], ['all', 'العملاء', 0]];
     let body;
     if (searching) body = custBody(searchCustomers(DP.value).slice(0, 12));
     else if (DP.tab === 'recent') body = recentBody();
-    else if (DP.tab === 'all') body = custBody(customers.filter(c => c.name).sort((a, b) => a.name.localeCompare(b.name, 'ar')));
+    else if (DP.tab === 'all') body = custBody(customers.filter(c => c.name).sort((a, b) => a.name.localeCompare(b.name, 'ar')), true);
+    else if (DP.tab === 'camp') body = campBody();
     else body = cbBody();
     return '<header class="ccc-dx-lh">' + (searching
       ? '<h3>' + I('search') + 'نتائج «<span dir="auto">' + esc(DP.value.trim()) + '</span>»</h3><button type="button" class="ccc-btn sm" data-act="dial-clear">إلغاء البحث</button>'
@@ -782,7 +849,7 @@
   }
 
   let active = null; // the call placed from this screen
-  function startCall(number, custId) {
+  function startCall(number, custId, campId) {
     slot('dial').innerHTML = '';
     if (!S.connected) { toast('السنترال غير مربوط بعد.', 'err'); return; }
     if (!can('dial')) {
@@ -798,7 +865,8 @@
     }
     if (active) { toast('أنهِ المكالمة الحالية أولاً.', 'warn'); return; }
     const cu = custId ? cust(custId) : customers.find(c => c.phones.includes(normalize(number)));
-    active = { number: normalize(number), cust: cu ? cu.id : null, trunk: line().num, state: 'ringing-me', t0: now(), outcome: null, note: '' };
+    active = { dir: 'out', number: normalize(number), cust: cu ? cu.id : null, trunk: line().num, state: 'ringing-me', t0: now(), outcome: null, note: '', camp: campId || null };
+    slot('next').innerHTML = '';
     renderBar();
     setTimeout(() => { if (active && active.state === 'ringing-me') { active.state = 'dialing'; renderBar(); } }, 1800);
     setTimeout(() => { if (active && active.state === 'dialing') { active.state = 'talking'; active.t1 = now(); renderBar(); } }, 4200);
@@ -807,13 +875,38 @@
   function renderBar() {
     if (!active) { slot('bar').innerHTML = ''; return; }
     const cu = cust(active.cust);
-    const label = { 'ringing-me': 'تحويلتك ' + meExt() + ' ترن الآن… ارفع السماعة', dialing: 'جارٍ طلب العميل…', talking: 'في مكالمة' }[active.state];
+    const k = active.camp ? CAMPAIGNS.find(x => x.id === active.camp) : null;
+    const label = { 'ringing-me': 'تحويلتك ' + meExt() + ' ترن الآن… ارفع السماعة', dialing: 'جارٍ طلب العميل…', talking: active.hold ? 'المكالمة في الانتظار' : (active.dir === 'in' ? 'مكالمة واردة' : 'في مكالمة') }[active.state];
     const first = !slot('bar').querySelector('.ccc-bar');
-    slot('bar').innerHTML = '<div class="ccc-bar' + (first ? ' anim' : '') + '" role="status"><span class="ccc-bar-pulse ' + active.state + '">' + I('phone-call') + '</span>'
-      + '<div class="ccc-bar-w"><b>' + (cu && cu.name ? esc(cu.name) : '<span dir="ltr">' + local(active.number) + '</span>') + '</b><small>' + label + (active.state === 'talking' ? ' · <span data-bar-t dir="ltr">0:00</span>' : '') + '</small></div>'
+    const talking = active.state === 'talking';
+    const ctl = (act, ic, t, on) => '<button type="button" class="ccc-bar-c' + (on ? ' on' : '') + '" data-act="' + act + '"' + (talking ? '' : ' disabled') + ' title="' + t + '" aria-label="' + t + '" aria-pressed="' + !!on + '">' + I(ic) + '<small>' + t + '</small></button>';
+    slot('bar').innerHTML = '<div class="ccc-bar' + (first ? ' anim' : '') + '" role="status"><span class="ccc-bar-pulse ' + active.state + (active.hold ? ' hold' : '') + '">' + I(active.dir === 'in' ? 'phone-incoming' : 'phone-call') + '</span>'
+      + '<div class="ccc-bar-w"><b>' + (cu && cu.name ? esc(cu.name) : '<span dir="ltr">' + local(active.number) + '</span>') + (cu && (cu.tags || []).includes('vip') ? '<span class="ccc-dx-star">' + I('star') + '</span>' : '') + '</b><small>' + label + (talking ? ' · <span data-bar-t dir="ltr">0:00</span>' : '') + '</small>'
+      + (k ? '<small class="ccc-bar-k">' + I('megaphone') + esc(k.name) + '</small>' : (cu && briefOf(cu) ? '<small class="ccc-bar-k" title="' + esc(briefOf(cu)) + '">' + esc(briefOf(cu)) + '</small>' : '')) + '</div>'
+      + '<div class="ccc-bar-ctl">' + ctl('bar-mute', 'mic-off', 'كتم', active.mute) + ctl('bar-hold', 'pause', 'انتظار', active.hold) + ctl('bar-transfer', 'phone-forwarded', 'تحويل')
+      + (cu ? '<button type="button" class="ccc-bar-c" data-act="bar-file" title="ملف العميل" aria-label="ملف العميل">' + I('user') + '<small>الملف</small></button>' : '') + '</div>'
       + '<div class="ccc-bar-o">' + S.outcomes.map(o => '<button type="button" data-act="bar-out" data-v="' + esc(o) + '"' + (active.outcome === o ? ' class="on"' : '') + '>' + esc(o) + '</button>').join('') + '</div>'
       + '<input class="ccc-in sm" data-in="bar-note" value="' + esc(active.note) + '" placeholder="ملاحظة سريعة…">'
-      + '<button type="button" class="ccc-btn danger" data-act="hangup">' + I('phone-off') + 'إنهاء</button></div>';
+      + '<button type="button" class="ccc-bar-end" data-act="hangup" title="إنهاء المكالمة" aria-label="إنهاء المكالمة">' + I('phone-off') + '</button></div>';
+  }
+  setInterval(() => {
+    const t = slot('bar').querySelector('[data-bar-t]');
+    if (t && active && active.t1) t.textContent = dur(Math.max(0, Math.round((now() - active.t1) / 1000))) || '0:00';
+    const r = slot('pop').querySelector('[data-pop-t]');
+    if (r && ringing) r.textContent = dur(Math.round((now() - ringing.at) / 1000)) || '0:00';
+  }, 1000);
+
+  /* After a campaign call: who is next, with one click to call them. */
+  function campNext(kid) {
+    const k = CAMPAIGNS.find(x => x.id === kid);
+    const q = k ? campQueue(k) : [];
+    if (!k || !q.length) { slot('next').innerHTML = ''; if (k) toast('اكتملت قائمة حملة «' + esc(k.name) + '».'); return; }
+    const cu = cust(q[0]);
+    slot('next').innerHTML = '<div class="ccc-next" role="status"><span class="ccc-next-i">' + I('megaphone') + '</span><div class="ccc-next-w"><small>' + esc(k.name) + ' · بقي ' + plural(q.length, 'عميل واحد', 'عميلان', 'عملاء') + '</small>'
+      + '<b>التالي: ' + esc(cu.name || local(cu.phones[0])) + (cu.tags && cu.tags[0] ? tagPill(cu.tags[0]) : '') + '</b>' + (briefOf(cu) ? '<small>' + esc(briefOf(cu)) + '</small>' : '') + '</div>'
+      + '<button type="button" class="ccc-btn" data-act="camp-later" data-v="' + k.id + '" data-cust="' + cu.id + '" title="تأجيل هذا العميل">' + I('skip-forward') + 'تخطٍّ</button>'
+      + '<button type="button" class="ccc-next-go" data-act="call" data-num="' + cu.phones[0] + '" data-cust="' + cu.id + '" data-camp="' + k.id + '">' + I('phone') + 'اتصال</button>'
+      + '<button type="button" class="ccc-ib sm" data-act="camp-stop" title="إيقاف الحملة" aria-label="إيقاف الحملة">' + I('x') + '</button></div>';
   }
 
   function hangup() {
@@ -822,9 +915,11 @@
     active = null;
     renderBar();
     const talk = a.t1 ? Math.max(1, Math.round((now() - a.t1) / 1000)) : 0;
-    const c = { id: String(Number(calls[0].id) + 1 + Math.floor(Math.random() * 9)), dir: 'out', status: talk ? 'answered' : 'noanswer', at: a.t0, ext: meExt(), queue: null, talk, ring: 6, wait: 6,
+    const inc = a.dir === 'in';
+    const c = { id: String(Number(calls[0].id) + 1 + Math.floor(Math.random() * 9)), dir: inc ? 'in' : 'out', status: talk ? 'answered' : 'noanswer', at: a.t0, ext: meExt(), queue: a.queue || null, talk, ring: 6, wait: 6,
       cust: a.cust, trunk: a.trunk || '920012345', rec: talk ? 'ready' : null, outcome: a.outcome, note: a.note, wa: null, ticket: null, from: '', to: '', transfer: null,
-      stages: [{ s: 0, k: 'dial', t: 'طلب السنترال الرقم من تحويلة ' + emp(meExt()).name + ' (call/dial)' }].concat(talk ? [{ s: 6, k: 'answer', t: 'ردّ العميل' }, { s: 6 + talk, k: 'end', t: 'انتهت المكالمة' }] : [{ s: 6, k: 'miss', t: 'لم يرد العميل' }]) };
+      stages: (inc ? [{ s: 0, k: 'dial', t: 'اتصل العميل' + (a.queue && queue(a.queue) ? ' على ' + queue(a.queue).name : '') }, { s: 6, k: 'answer', t: 'ردّ ' + emp(meExt()).name }, { s: 6 + talk, k: 'end', t: 'انتهت المكالمة' }]
+        : [{ s: 0, k: 'dial', t: 'طلب السنترال الرقم من تحويلة ' + emp(meExt()).name + ' (call/dial)' }].concat(talk ? [{ s: 6, k: 'answer', t: 'ردّ العميل' }, { s: 6 + talk, k: 'end', t: 'انتهت المكالمة' }] : [{ s: 6, k: 'miss', t: 'لم يرد العميل' }])) };
     if (!a.cust) {
       const nc = { id: 'n' + Date.now(), name: '', kind: 'عميل', phones: [a.number], since: 0, fromCall: true };
       customers.push(nc); c.cust = nc.id; E.newCusts = (E.newCusts || []).concat([nc]);
@@ -835,25 +930,47 @@
       const t = openTicketFor(c.cust);
       if (t) { t.history.push({ at: now(), t: 'أُغلقت تلقائياً: تم التواصل مع العميل هاتفياً', by: 'النظام' }); saveTicket(t, { status: 'closed', closedAt: now(), closedBy: meExt() }); toast('أُغلقت تذكرة المتابعة #' + t.id + ' تلقائياً.'); }
     }
+    if (a.camp) {
+      const k = CAMPAIGNS.find(x => x.id === a.camp);
+      const r = { r: talk ? 'done' : 'noanswer', at: now(), by: meExt() };
+      k.res[c.cust] = r; E.camp[k.id] = Object.assign(E.camp[k.id] || {}, { [c.cust]: r }); C.saveEdits();
+    }
     toast(talk ? 'انتهت المكالمة (' + dur(talk) + ') وحُفظت في السجل.' : 'لم يرد العميل. حُفظت المكالمة في السجل.');
     render();
+    if (a.camp) campNext(a.camp);
   }
 
   /* ------------------------------------------------------------------ incoming-call card (screen pop) */
 
+  let ringing = null; // the incoming call on the card
   function screenPop(c) {
     const cu = cust(c.cust);
     const t = openTicketFor(cu.id);
-    const cc = customerCalls(cu.id);
+    const cc = customerCalls(cu.id).filter(x => x.dir !== 'internal');
     const q = queue(c.queue);
-    slot('pop').innerHTML = '<div class="ccc-pop" role="alertdialog" aria-label="مكالمة واردة"><div class="ccc-pop-h"><span class="ccc-bar-pulse ringing-me">' + I('phone-incoming') + '</span><div><b>مكالمة واردة</b><small>' + (q ? esc(q.name) + ' · ' : '') + 'تحويلتك ' + meExt() + ' ترن</small></div>'
-      + '<button type="button" class="ccc-ib sm" data-act="pop-close" aria-label="إغلاق">' + I('x') + '</button></div>'
-      + '<div class="ccc-pop-c"><span class="ccc-av lg">' + esc(initials(cu.name)) + '</span><div><b>' + esc(cu.name || 'رقم جديد') + '</b>' + num(cu.phones[0]) + '<small>' + esc(cu.kind) + ' · ' + cc.length + ' مكالمة سابقة</small></div></div>'
-      + '<ul class="ccc-pop-f">' + (cc[0] ? '<li>' + I('clock') + 'آخر مكالمة ' + rel(cc[0].at) + (cc[0].outcome ? ' · ' + esc(cc[0].outcome) : '') + '</li>' : '')
-      + (cc.find(x => x.note) ? '<li>' + I('sticky-note') + esc(cc.find(x => x.note).note) + '</li>' : '')
-      + (t ? '<li class="warn">' + I('ticket') + 'تذكرة مفتوحة #' + t.id + ': ' + esc(t.subject) + '</li>' : '')
-      + '<li>' + I('message-circle') + 'آخر رسالة واتساب: «تمام، أنتظر العرض.» قبل يومين</li></ul>'
-      + '<div class="ccc-pop-a"><button type="button" class="ccc-btn pri" data-act="pop-open" data-id="' + c.id + '">' + I('user') + 'فتح الملف</button><button type="button" class="ccc-btn" data-act="pop-close">تجاهل</button></div></div>';
+    const k = campOf(cu);
+    const miss = cc.filter(x => x.dir === 'in' && x.status === 'missed' && !handled(x)).length;
+    const note = briefOf(cu);
+    ringing = { call: c.id, cust: cu.id, queue: c.queue, at: now() };
+    clearTimeout(screenPop.timer);
+    screenPop.timer = setTimeout(() => { if (ringing && ringing.call === c.id) { ringing = null; slot('pop').innerHTML = ''; toast('لم تُجب المكالمة من ' + esc(cu.name || local(cu.phones[0])) + '، فتحولت إلى زميل في الطابور.', 'warn'); } }, 30000);
+    slot('pop').innerHTML = '<div class="ccc-pop" role="alertdialog" aria-label="مكالمة واردة من ' + esc(cu.name || local(cu.phones[0])) + '">'
+      + '<div class="ccc-pop-h"><span class="ccc-pop-src">' + I('phone-incoming') + 'مكالمة واردة' + (q ? ' · ' + esc(q.name) : '') + '</span><span class="ccc-pop-t" data-pop-t dir="ltr">0:00</span></div>'
+      + '<div class="ccc-pop-c"><span class="ccc-pop-av">' + (cu.name ? esc(initials(cu.name)) : I('user')) + '</span>'
+      + '<b>' + esc(cu.name || 'رقم جديد') + ((cu.tags || []).includes('vip') ? '<span class="ccc-dx-star">' + I('star') + '</span>' : '') + '</b>' + num(cu.phones[0])
+      + '<small>' + esc(cu.kind) + ' · ' + (cc.length ? plural(cc.length, 'مكالمة سابقة', 'مكالمتان سابقتان', 'مكالمات سابقة') : 'أول مكالمة') + '</small>'
+      + tagLine(cu, true, 3) + '</div>'
+      + '<ul class="ccc-pop-f">'
+      + (note ? '<li class="brief">' + I('sticky-note') + '<span>' + esc(note) + '</span></li>' : '')
+      + (k ? '<li>' + I('megaphone') + '<span>من حملة «' + esc(k.name) + '» · ' + esc(k.src) + '</span></li>' : '')
+      + (t ? '<li class="warn">' + I('ticket') + '<span>تذكرة مفتوحة #' + t.id + ': ' + esc(t.subject) + '</span></li>' : '')
+      + (miss ? '<li class="warn">' + I('phone-missed') + '<span>' + plural(miss, 'مكالمة فائتة', 'مكالمتان فائتتان', 'مكالمات فائتة') + ' دون معاودة</span></li>' : '')
+      + (cc[0] ? '<li>' + I('clock') + '<span>آخر مكالمة ' + rel(cc[0].at) + (cc[0].outcome ? ' · ' + esc(cc[0].outcome) : '') + '</span></li>' : '')
+      + '</ul>'
+      + '<div class="ccc-pop-a"><button type="button" class="ccc-pop-btn no" data-act="pop-decline"><span>' + I('phone-off') + '</span>رفض</button>'
+      + '<button type="button" class="ccc-pop-btn yes" data-act="pop-answer"><span>' + I('phone') + '</span>رد</button></div>'
+      + '<div class="ccc-pop-s"><button type="button" data-act="pop-wa">' + I('message-circle') + 'رفض برسالة واتساب</button><button type="button" data-act="pop-open" data-id="' + c.id + '">' + I('user') + 'ملف العميل</button></div></div>';
+    setTimeout(() => { const b = slot('pop').querySelector('[data-act="pop-answer"]'); if (b) b.focus(); }, 40);
   }
 
   /* ------------------------------------------------------------------ live (supervisor) */
@@ -1100,6 +1217,12 @@
   document.addEventListener('click', (ev) => { if (!ev.target.closest('.ccc-menu-w')) closeMenus(); });
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') { if (slot('modal').innerHTML) closeModal(); else if (slot('dial').innerHTML) slot('dial').innerHTML = ''; else ACT['drawer-close'](); }
+    // Typing a digit anywhere on the page opens the phone with it: the quickest way to a call.
+    const tg = ev.target;
+    if (/^[0-9+]$/.test(ev.key) && !ev.metaKey && !ev.ctrlKey && !ev.altKey && !(tg.closest && tg.closest('input, textarea, select, [contenteditable]'))
+      && !slot('dial').innerHTML && !slot('modal').innerHTML && !ringing) {
+      ev.preventDefault(); DP.value = ev.key; DP.typed = true; DP.sel = null; dialPad();
+    }
     if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('.ccc-tr[data-act]')) ev.target.click();
     if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('[data-in="dial"]')) { ev.preventDefault(); ACT['dial-go'](); }
   });
@@ -1129,8 +1252,30 @@
     const c = calls.find(x => x.cust === 'c1' && x.status === 'answered') || calls.find(x => x.cust);
     screenPop(c);
   };
-  ACT['pop-close'] = () => { slot('pop').innerHTML = ''; };
-  ACT['pop-open'] = (el) => { slot('pop').innerHTML = ''; openCall(el.dataset.id); };
+  const popEnd = () => { clearTimeout(screenPop.timer); slot('pop').innerHTML = ''; const r = ringing; ringing = null; return r; };
+  ACT['pop-close'] = () => { popEnd(); };
+  ACT['pop-open'] = (el) => { openCall(el.dataset.id); };
+  ACT['pop-answer'] = () => {
+    if (active) { toast('أنهِ المكالمة الحالية أولاً.', 'warn'); return; }
+    const r = popEnd(); if (!r) return;
+    const cu = cust(r.cust);
+    slot('dial').innerHTML = ''; slot('next').innerHTML = '';
+    active = { dir: 'in', number: cu.phones[0], cust: cu.id, queue: r.queue, trunk: LINES[0].num, state: 'talking', t0: r.at, t1: now(), outcome: null, note: '' };
+    renderBar();
+  };
+  ACT['pop-decline'] = () => { const r = popEnd(); if (r) toast('رُفضت المكالمة، وتتحول إلى زميل متاح في الطابور.'); };
+  ACT['pop-wa'] = () => {
+    const r = popEnd(); if (!r) return;
+    toast('رُفضت المكالمة، وأُرسلت إلى ' + esc(cust(r.cust).name || 'العميل') + ' رسالة واتساب: «نعتذر عن عدم الرد، وسنعاود الاتصال بك قريباً.»');
+  };
+  ACT['tag-edit'] = (el) => tagForm(cust(el.dataset.cust));
+  ACT['tag-toggle'] = (el) => el.classList.toggle('on');
+  ACT['tag-save'] = (el) => {
+    const cu = cust(el.dataset.cust);
+    cu.tags = [...slot('modal').querySelectorAll('[data-f="tags"] .on')].map(b => b.dataset.v);
+    E.tags[cu.id] = cu.tags; C.saveEdits(); audit('تعديل تصنيف ' + (cu.name || local(cu.phones[0])));
+    closeModal(); toast('حُفظ التصنيف.'); render(); if (drawerCall) renderDrawer();
+  };
 
   /* -- calls view */
   ACT.chip = (el) => { F.chip = el.dataset.v; shown = 60; saveF(); render(); };
@@ -1234,7 +1379,35 @@
   };
 
   /* -- calling */
-  ACT.call = (el) => startCall(el.dataset.num, el.dataset.cust);
+  ACT.call = (el) => startCall(el.dataset.num, el.dataset.cust, el.dataset.camp);
+  ACT['dial-tag'] = (el) => { DP.tag = el.dataset.v; dialList(); };
+  ACT['camp-open'] = (el) => { DP.camp = el.dataset.v || null; dialList(); };
+  ACT['camp-run'] = (el) => {
+    const k = CAMPAIGNS.find(x => x.id === el.dataset.v); const q = campQueue(k);
+    if (!q.length) return;
+    const cu = cust(q[0]); startCall(cu.phones[0], cu.id, k.id);
+  };
+  ACT['camp-later'] = (el) => {
+    const k = CAMPAIGNS.find(x => x.id === el.dataset.v);
+    const r = { r: 'later', at: now(), by: meExt() };
+    k.res[el.dataset.cust] = r; E.camp[k.id] = Object.assign(E.camp[k.id] || {}, { [el.dataset.cust]: r }); C.saveEdits();
+    campNext(k.id);
+  };
+  ACT['camp-stop'] = () => { slot('next').innerHTML = ''; toast('أُوقفت الحملة. تكملها من «اتصال» ← «الحملات».'); };
+  ACT['bar-mute'] = () => { active.mute = !active.mute; renderBar(); };
+  ACT['bar-hold'] = () => { active.hold = !active.hold; renderBar(); toast(active.hold ? 'المكالمة في الانتظار، ويسمع العميل موسيقى الانتظار.' : 'عادت المكالمة.'); };
+  ACT['bar-file'] = () => { const last = customerCalls(active.cust)[0]; if (last) openCall(last.id); };
+  ACT['bar-transfer'] = () => {
+    modal('تحويل المكالمة', '<p class="ccc-p">اختر الزميل أو الطابور. يرن هاتفه، وتنتقل المكالمة إليه عندما يرد.</p><div class="ccc-pick">'
+      + EMPLOYEES.filter(e => e.ext !== meExt()).map(e => '<button type="button" data-act="transfer-to" data-v="' + e.ext + '">' + I('user') + '<span><b>' + esc(e.name) + '</b><small>' + e.ext + '</small></span></button>').join('')
+      + QUEUES.map(q => '<button type="button" data-act="transfer-to" data-v="' + q.num + '">' + I('route') + '<span><b>' + esc(q.name) + '</b><small>' + q.num + '</small></span></button>').join('') + '</div>');
+  };
+  ACT['transfer-to'] = (el) => {
+    const v = el.dataset.v; const who = emp(v) ? emp(v).name : queue(v).name;
+    closeModal(); if (!active) return;
+    active.note = (active.note ? active.note + ' · ' : '') + 'حُوّلت إلى ' + who;
+    toast('حُوّلت المكالمة إلى ' + esc(who) + '.'); hangup();
+  };
   ACT['dial-open'] = () => dialPad();
   ACT['dial-close'] = () => { slot('dial').innerHTML = ''; };
   ACT['dial-tab'] = (el) => { DP.tab = el.dataset.v; dialList(); };

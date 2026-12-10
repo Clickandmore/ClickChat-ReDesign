@@ -98,6 +98,43 @@
   /* Unknown numbers: created by the first call, named by the number until someone adds a name. */
   for (let i = 0; i < 9; i++) customers.push({ id: 'u' + (i + 1), name: '', kind: 'عميل', phones: [phone()], since: between(0, 12), fromCall: true });
 
+  /* Customer categories, a one-line summary, and the campaign that brought them (no rnd(): the seeded
+     calls below must stay the same). */
+  const TAGS = {
+    vip: { name: 'عميل مهم', tone: 'gold' }, hot: { name: 'مهتم', tone: 'mint' }, new: { name: 'عميل جديد', tone: 'blue' },
+    contract: { name: 'عقد جارٍ', tone: 'slate' }, late: { name: 'متأخر في السداد', tone: 'amber' }, complaint: { name: 'لديه شكوى', tone: 'red' },
+    lost: { name: 'غير مهتم', tone: 'muted' }
+  };
+  const CUST_TAGS = {
+    c1: ['vip', 'contract'], c2: ['contract'], c3: ['hot'], c4: ['new', 'hot'], c5: ['vip'], c6: ['late', 'contract'], c7: ['hot'],
+    c8: ['complaint', 'contract'], c9: ['new'], c10: ['vip', 'contract'], c11: ['lost'], c12: ['hot'], c13: ['late'], c14: ['new'],
+    c15: ['contract'], c16: ['hot', 'new'], c17: ['contract'], c18: ['vip', 'hot'], c19: ['new'], c20: ['contract'], c25: ['hot'],
+    c26: ['new'], c27: ['late'], c28: ['vip']
+  };
+  const BRIEFS = {
+    c1: 'يريد عاملة من الفلبين بخبرة في رعاية كبار السن، وأُرسل له عرض السعر.',
+    c2: 'عقدها في مرحلة التفييز، وتسأل عن موعد الوصول.', c3: 'طلب عرض سعر لعقد تأجير شهري.',
+    c4: 'جاءت من إعلان سناب شات، وتقارن بين الفلبين وكينيا.', c5: 'عميل منذ ثلاث سنوات، وله عقدان سابقان.',
+    c6: 'متأخر في القسط الثاني، ووعد بالتحويل يوم الأحد.', c7: 'يسأل عن رسوم نقل الكفالة.',
+    c8: 'شكوى من تأخر التذكرة، والتذكرة #1213 مفتوحة.', c10: 'عقد تأجير ينتهي خلال أسبوعين.',
+    c11: 'وجد سعراً أقل لدى مكتب آخر.', c12: 'يريد عاملة تجيد الطبخ، وطلب مكالمة مساء.',
+    c13: 'عليه مبلغ متبقٍ من عقد سابق.', c16: 'سجلت في نموذج الموقع وتنتظر الاتصال.',
+    c18: 'تريد عاملتين لعقد طويل، وهي مهتمة جداً.', c28: 'من كبار العملاء، ويفضل التواصل عبر واتساب.'
+  };
+  const CAMPAIGNS = [
+    { id: 'k1', name: 'عروض الشتاء: استقدام من الفلبين', src: 'إعلان سناب شات', goal: 'إرسال عرض السعر وحجز عاملة', ends: 5, members: ['c4', 'c3', 'c7', 'c12', 'c16', 'c18', 'c25', 'c19', 'c14', 'c26'] },
+    { id: 'k2', name: 'تجديد عقود التأجير الشهري', src: 'العملاء الحاليون', goal: 'تجديد العقد قبل انتهائه', ends: 12, members: ['c10', 'c1', 'c2', 'c15', 'c17', 'c20', 'c6'] },
+    { id: 'k3', name: 'طلبات نموذج الموقع', src: 'الموقع الإلكتروني', goal: 'التواصل خلال 24 ساعة من التسجيل', ends: 1, members: ['c16', 'c9', 'c14', 'c19', 'c26'] }
+  ];
+  /* Seeded results so the campaigns show progress: r = done (تم التواصل) · noanswer (لم يرد) · later (طلب الاتصال لاحقاً). */
+  const CAMP_SEED = { k1: { c4: 'done', c3: 'noanswer', c7: 'done', c12: 'later' }, k2: { c10: 'done', c1: 'done', c2: 'noanswer' }, k3: { c16: 'done' } };
+  customers.forEach(c => {
+    c.tags = CUST_TAGS[c.id] || (c.fromCall ? ['new'] : []);
+    c.brief = BRIEFS[c.id] || '';
+    const k = CAMPAIGNS.find(x => x.members.includes(c.id));
+    c.campaign = k ? k.id : null;
+  });
+
   const OUTCOMES = ['استفسار', 'طلب عرض سعر', 'شكوى', 'متابعة عقد', 'غير مهتم'];
   const NOTES = [
     'يسأل عن مدة وصول العاملة بعد التفييز.', 'طلب عرض سعر لعقد استقدام من الفلبين، أُرسل له على واتساب.',
@@ -289,11 +326,18 @@
   function read(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
 
   const S = merge(DEFAULTS, read(SKEY));
-  const E = merge({ names: {}, kinds: {}, phones: {}, calls: {}, tickets: {}, newTickets: [], log: [] }, read(EKEY));
+  const E = merge({ names: {}, kinds: {}, phones: {}, calls: {}, tickets: {}, newTickets: [], log: [], tags: {}, camp: {} }, read(EKEY));
 
   // Apply saved edits on top of the generated data.
   (E.newCusts || []).forEach(c => { if (!customers.some(x => x.id === c.id)) customers.push(c); });
-  customers.forEach(c => { if (E.names[c.id] != null) c.name = E.names[c.id]; if (E.kinds[c.id]) c.kind = E.kinds[c.id]; if (E.phones[c.id]) c.phones = E.phones[c.id]; });
+  customers.forEach(c => { if (E.names[c.id] != null) c.name = E.names[c.id]; if (E.kinds[c.id]) c.kind = E.kinds[c.id]; if (E.phones[c.id]) c.phones = E.phones[c.id]; if (E.tags[c.id]) c.tags = E.tags[c.id]; });
+  CAMPAIGNS.forEach(k => {
+    const t0 = now - 2 * DAY;
+    k.ends = day0.getTime() + k.ends * DAY;
+    k.res = {};
+    Object.keys(CAMP_SEED[k.id] || {}).forEach((id, i) => { k.res[id] = { r: CAMP_SEED[k.id][id], at: t0 + i * 3 * HOUR, by: '1003' }; });
+    Object.assign(k.res, (E.camp || {})[k.id] || {});
+  });
   calls.forEach(c => { const e = E.calls[c.id]; if (e) Object.assign(c, e); });
   E.newTickets.forEach(t => tickets.unshift(t));
   tickets.forEach(t => { const e = E.tickets[t.id]; if (e) Object.assign(t, e); });
@@ -304,7 +348,7 @@
   });
 
   window.CCC = {
-    S, E, DEFAULTS, EMPLOYEES, USERS, QUEUES, MODELS, FEATURES, ERRCODES, customers, calls, tickets,
+    S, E, DEFAULTS, EMPLOYEES, USERS, QUEUES, MODELS, FEATURES, ERRCODES, customers, calls, tickets, TAGS, CAMPAIGNS,
     MIN, HOUR, DAY, now, day0: day0.getTime(),
     saveSettings() { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) { /* private mode */ } },
     saveEdits() { try { localStorage.setItem(EKEY, JSON.stringify(E)); } catch (e) { /* private mode */ } },

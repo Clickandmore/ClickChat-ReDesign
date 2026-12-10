@@ -36,7 +36,8 @@ triangle-alert circle-alert info settings sliders-horizontal refresh-cw trash-2 
 workflow calendar arrow-up arrow-down arrow-left ellipsis grid-3x3 delete mic server shield-check wifi wifi-off
 building-2 hash bell mail printer circle-check circle-x hourglass zap bot repeat corner-down-left
 chart-column eye coffee log-out plus minus arrow-right-left route moon sun lock audio-lines git-merge
-volume-2 square-pen external-link funnel flag terminal undo-2 badge-check signal upload'''.split()
+volume-2 square-pen external-link funnel flag terminal undo-2 badge-check signal upload
+megaphone tag star mic-off skip-forward'''.split()
 
 HEAD = ('<!--ccc:head--><link rel="stylesheet" href="assets/cc-calls.css">'
         '<script src="assets/cc-calls-icons.js" defer></script>'
