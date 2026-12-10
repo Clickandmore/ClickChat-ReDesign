@@ -230,7 +230,7 @@
   /* ------------------------------------------------------------------ calls view */
 
   const FKEY = 'cccFilter.v1';
-  const F = Object.assign({ chip: 'all', q: '', emp: '', queue: '', outcome: '', tag: '', period: 'week' }, (() => { try { return JSON.parse(localStorage.getItem(FKEY) || '{}'); } catch (e) { return {}; } })());
+  const F = Object.assign({ chip: 'all', q: '', emp: '', queue: '', outcome: '', tag: '', period: 'week', from: '', to: '', sort: 'new', view: 'list', len: '', rec: '', tk: '' }, (() => { try { return JSON.parse(localStorage.getItem(FKEY) || '{}'); } catch (e) { return {}; } })());
   let shown = 60;
   if (location.hash.length > 1) {
     const h = new URLSearchParams(location.hash.slice(1));
@@ -241,18 +241,31 @@
   /* Tabs over the log; the two admin-only views (no employee, internal) live in the filter menu. */
   const CHIPS = [['all', 'الكل'], ['in', 'واردة'], ['out', 'صادرة'], ['missed', 'فائتة'], ['unreached', 'لم يُتواصل معها', 'warn'], ['new', 'أرقام جديدة']];
   const SPECIAL = [['noemp', 'بدون موظف'], ['internal', 'المكالمات الداخلية']];
-  const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['week', 'آخر 7 أيام'], ['month', 'آخر 14 يوماً']];
+  const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['week', 'آخر 7 أيام'], ['month', 'آخر 14 يوماً'], ['custom', 'فترة محددة']];
+  const SORTS = [['new', 'الأحدث أولاً'], ['old', 'الأقدم أولاً'], ['long', 'الأطول مدة'], ['ring', 'الأطول انتظاراً'], ['many', 'الأكثر اتصالاً'], ['name', 'اسم العميل']];
+  const LENS = [['', 'أي مدة'], ['short', 'أقل من دقيقة'], ['mid', 'من 1 إلى 5 دقائق'], ['long', 'أكثر من 5 دقائق']];
+  const ymd = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const parseYmd = (v) => { const [y, m, d] = String(v).split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
 
   function periodRange(p) {
     const sod = startOfDay(now());
     if (p === 'today') return [sod, Infinity];
     if (p === 'yesterday') return [sod - DAY, sod];
     if (p === 'week') return [sod - 6 * DAY, Infinity];
+    if (p === 'custom' && F.from) { const a = parseYmd(F.from); const b = F.to ? parseYmd(F.to) + DAY : Infinity; return [Math.min(a, b), Math.max(a, b)]; }
+    if (p === 'month') return [sod - 13 * DAY, Infinity];
     return [0, Infinity];
   }
 
-  function filtered(chip) {
-    const [a, b] = periodRange(F.period);
+  /* The range of the same length just before, for the «compared with» figures in the stats. */
+  function prevRange() {
+    const [a, b0] = periodRange(F.period);
+    // Today compares with all of yesterday, the last 7 days with the 7 days before.
+    const span = b0 === Infinity ? Math.round((startOfDay(now()) + DAY - a) / DAY) * DAY : b0 - a;
+    return [a - span, a];
+  }
+  function filtered(chip, range) {
+    const [a, b] = range || periodRange(F.period);
     const q = F.q.trim();
     const nq = normalize(q);
     return calls.filter(c => {
@@ -272,6 +285,13 @@
       if (F.outcome === '_none' && (c.outcome || c.status !== 'answered')) return false;
       if (F.outcome && F.outcome !== '_none' && c.outcome !== F.outcome) return false;
       if (F.tag) { const cu = cust(c.cust); if (!cu || !(cu.tags || []).includes(F.tag)) return false; }
+      if (F.len === 'short' && !(c.status === 'answered' && c.talk < 60)) return false;
+      if (F.len === 'mid' && !(c.talk >= 60 && c.talk <= 300)) return false;
+      if (F.len === 'long' && !(c.talk > 300)) return false;
+      if (F.rec === 'yes' && c.rec !== 'ready') return false;
+      if (F.rec === 'note' && !c.note) return false;
+      if (F.rec === 'none' && (c.outcome || c.status !== 'answered')) return false;
+      if (F.tk === 'open') { const t = c.ticket && tickets.find(x => x.id === c.ticket); if (!t || t.status !== 'open') return false; }
       if (q) {
         const cu = cust(c.cust);
         const hay = (custName(cu) + ' ' + c.id).toLowerCase();
@@ -294,23 +314,62 @@
     return out;
   }
 
+  /* Stats for what is on screen: they follow the period and every filter (not the tab), and compare
+     with the period of the same length just before. */
+  function periodName() {
+    if (F.period === 'custom' && F.from) return F.to && F.to !== F.from ? dFmt.format(parseYmd(F.from)) + ' – ' + dFmt.format(parseYmd(F.to)) : dFmt.format(parseYmd(F.from));
+    return (PERIODS.find(p => p[0] === F.period) || PERIODS[2])[1];
+  }
+  function median(a) { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; }
+  function callbackDelay(c) {
+    const x = calls.filter(y => y.cust === c.cust && y.at > c.at && y.status === 'answered' && y.dir !== 'internal').pop();
+    return x ? x.at - c.at : null;
+  }
   function kpis() {
-    const sod = startOfDay(now());
-    const mine = (c) => isAdmin() || c.ext === meExt();
-    const today = calls.filter(c => c.at >= sod && c.dir !== 'internal' && mine(c));
-    const inc = today.filter(c => c.dir === 'in');
-    const missed = inc.filter(c => c.status === 'missed');
-    const unreached = calls.filter(c => c.dir === 'in' && c.status === 'missed' && !handled(c) && mine(c) && c.at >= sod - 6 * DAY);
-    const answered = today.filter(c => c.status === 'answered');
-    const avg = answered.length ? Math.round(answered.reduce((s, c) => s + c.talk, 0) / answered.length) : 0;
-    const tile = (chip, period, label, value, sub, cls) => '<button type="button" class="ccc-kpi ' + (cls || '') + (F.chip === chip && F.period === period ? ' on' : '') + '" data-act="kpi" data-chip="' + chip + '" data-period="' + period + '">'
-      + '<span>' + label + '</span><b>' + value + '</b><small>' + sub + '</small></button>';
-    return '<div class="ccc-kpis">'
-      + tile('all', 'today', isAdmin() ? 'مكالمات اليوم' : 'مكالماتي اليوم', today.length, inc.length + ' واردة · ' + (today.length - inc.length) + ' صادرة')
-      + tile('in', 'today', 'نسبة الرد', pct(inc.length - missed.length, inc.length) + '%', 'من الواردة، دون الداخلية')
-      + tile('missed', 'today', 'فائتة اليوم', missed.length, missed.filter(handled).length + ' تم التواصل معها')
-      + tile('unreached', 'week', 'فائتة لم يُتواصل معها', unreached.length, 'خلال 7 أيام', unreached.length ? 'warn' : '')
-      + tile('all', 'today', 'متوسط المكالمة', dur(avg) || '0:00', 'دقيقة:ثانية', 'plain')
+    const cur = filtered('all');
+    const prev = F.period === 'month' ? null : filtered('all', prevRange());
+    const inc = (l) => l.filter(c => c.dir === 'in');
+    const rate = (l) => pct(inc(l).filter(c => c.status === 'answered').length, inc(l).length);
+    const unr = cur.filter(c => c.dir === 'in' && c.status === 'missed' && !handled(c));
+    const delays = cur.filter(c => c.dir === 'in' && c.status === 'missed').map(callbackDelay).filter(x => x != null);
+    const med = median(delays);
+    const inHour = pct(delays.filter(d => d <= HOUR).length, delays.length);
+    const people = [...new Set(cur.filter(c => c.cust).map(c => c.cust))];
+    const [a] = periodRange(F.period);
+    const firsts = people.filter(id => !calls.some(c => c.cust === id && c.at < a)).length;
+    const answered = cur.filter(c => c.status === 'answered');
+    const avg = answered.length ? Math.round(answered.reduce((t, c) => t + c.talk, 0) / answered.length) : 0;
+    // Spark: per hour for one day, per day otherwise.
+    const [ra, rb0] = periodRange(F.period); const rb = Math.min(rb0, now());
+    const oneDay = rb - ra <= DAY + 1;
+    const buckets = oneDay ? Array.from({ length: 24 }, (_, i) => [i, 0]) : [];
+    if (!oneDay) for (let t = startOfDay(Math.max(ra, now() - 13 * DAY)); t < rb; t += DAY) buckets.push([t, 0]);
+    cur.forEach(c => {
+      if (oneDay) { const h = new Date(c.at).getHours(); const b = buckets.find(x => x[0] === h); if (b) b[1]++; }
+      else { const b = buckets.find(x => x[0] === startOfDay(c.at)); if (b) b[1]++; }
+    });
+    const hours = {}; cur.forEach(c => { const h = new Date(c.at).getHours(); hours[h] = (hours[h] || 0) + 1; });
+    const peak = Object.keys(hours).sort((x, y) => hours[y] - hours[x])[0];
+    const peakTxt = peak != null ? tFmt.format(new Date(2026, 0, 1, Number(peak))) : '';
+    const mx = Math.max(1, ...buckets.map(b => b[1]));
+    const spark = '<span class="ccc-spark" aria-hidden="true">' + buckets.map(b => '<i style="height:' + Math.max(6, Math.round(b[1] / mx * 100)) + '%" title="' + b[1] + '"></i>').join('') + '</span>';
+    const delta = (now_, was, good, unit) => {
+      if (!prev || was == null) return '';
+      const d = unit === 'pt' ? now_ - was : (was ? Math.round((now_ - was) / was * 100) : (now_ ? 100 : 0));
+      if (!d) return '<i class="ccc-kd same">كما كان</i>';
+      const up = d > 0; const ok = good === 'up' ? up : !up;
+      return '<i class="ccc-kd ' + (ok ? 'ok' : 'bad') + '" title="مقارنة بالفترة السابقة">' + I(up ? 'trending-up' : 'trending-down') + Math.abs(d) + (unit === 'pt' ? ' نقطة' : '%') + '</i>';
+    };
+    const tile = (act, label, value, sub, extra, cls) => '<button type="button" class="ccc-kpi ' + (cls || '') + '"' + (act ? ' data-act="kpi" data-chip="' + act + '"' : ' disabled') + '>'
+      + '<span>' + label + '</span><b>' + value + '</b><small>' + sub + '</small>' + (extra || '') + '</button>';
+    return '<div class="ccc-kpih"><h2>' + I('chart-column') + 'إحصاءات ' + esc(periodName()) + '</h2><small>' + (F.emp || F.queue || F.tag || F.outcome || F.q || F.len || F.rec || F.tk ? 'حسب التصفية الحالية' : (isAdmin() ? 'كل الموظفين' : 'مكالماتي')) + (prev ? ' · مقارنة بالفترة السابقة' : '') + '</small></div>'
+      + '<div class="ccc-kpis">'
+      + tile('all', 'حجم المكالمات', cur.length + delta(cur.length, prev && prev.length, 'up'), inc(cur).length + ' واردة · ' + (cur.length - inc(cur).length) + ' صادرة' + (peakTxt ? ' · الذروة ' + peakTxt : ''), spark, 'wide')
+      + tile('in', 'نسبة الرد', rate(cur) + '%' + delta(rate(cur), prev && rate(prev), 'up', 'pt'), inc(cur).filter(c => c.status === 'answered').length + ' من ' + inc(cur).length + ' مكالمة واردة', '<span class="ccc-kbar"><i style="width:' + rate(cur) + '%"></i></span>')
+      + tile('unreached', 'بانتظار المعاودة', unr.length, unr.length ? 'أقدمها ' + rel(Math.min(...unr.map(c => c.at))) : 'لا أحد ينتظر', unr.length ? '<span class="ccc-kgo">' + I('phone') + 'عرضهم</span>' : '', unr.length ? 'warn' : 'good')
+      + tile('', 'سرعة المعاودة', delays.length ? durWords(Math.round(med / 1000)) : '—', delays.length ? inHour + '% خلال ساعة من الفائتة' : 'لا توجد فائتة في الفترة', '', delays.length && med > 2 * HOUR ? 'warn' : '')
+      + tile('', 'المتصلون', people.length, firsts + ' لأول مرة · ' + (people.length - firsts) + ' متكررون', '')
+      + tile('', 'متوسط المحادثة', dur(avg) || '0:00', answered.length + ' مكالمة مُجابة', '')
       + '</div>';
   }
 
@@ -379,28 +438,91 @@
       + '<button type="button" class="ccc-ib sm" data-act="open-call" data-id="' + c.id + '" data-focus="note" title="ملاحظة ونتيجة">' + I('square-pen') + '</button></span>';
   }
 
+  function sortRows(list) {
+    if (F.sort === 'new' || F.sort === 'old') {
+      const rows = grouped(list);
+      return F.sort === 'old' ? rows.reverse().map(r => ({ c: r.items[r.items.length - 1], items: r.items })) : rows;
+    }
+    const cnt = {}; list.forEach(c => { if (c.cust) cnt[c.cust] = (cnt[c.cust] || 0) + 1; });
+    const by = {
+      long: (a, b) => b.talk - a.talk, ring: (a, b) => b.wait - a.wait,
+      many: (a, b) => (cnt[b.cust] || 0) - (cnt[a.cust] || 0) || b.at - a.at,
+      name: (a, b) => (custName(cust(a.cust)) || 'ي').localeCompare(custName(cust(b.cust)) || 'ي', 'ar') || b.at - a.at
+    }[F.sort];
+    return list.slice().sort(by).map(c => ({ c, items: [c] }));
+  }
+
+  /* Active filters as chips you can remove one by one. */
+  function activeChips() {
+    const out = [];
+    const add = (k, label) => out.push('<button type="button" data-act="unfilter" data-k="' + k + '">' + label + I('x') + '</button>');
+    if (F.q) add('q', 'بحث: «' + esc(F.q) + '»');
+    if (F.emp) add('emp', 'الموظف: ' + esc(emp(F.emp) ? emp(F.emp).name : F.emp));
+    if (F.queue) add('queue', esc(queue(F.queue) ? queue(F.queue).name : F.queue));
+    if (F.outcome) add('outcome', 'النتيجة: ' + (F.outcome === '_none' ? 'بدون نتيجة' : esc(F.outcome)));
+    if (F.tag && TAGS[F.tag]) add('tag', 'التصنيف: ' + esc(TAGS[F.tag].name));
+    if (F.len) add('len', 'المدة: ' + LENS.find(x => x[0] === F.len)[1]);
+    if (F.rec) add('rec', { yes: 'لها تسجيل', note: 'لها ملاحظة', none: 'بدون نتيجة' }[F.rec]);
+    if (F.tk) add('tk', 'لها تذكرة مفتوحة');
+    const sp = SPECIAL.find(x => x[0] === F.chip); if (sp) add('chip', sp[1]);
+    return out.length ? '<div class="ccc-active">' + out.join('') + (out.length > 1 ? '<button type="button" class="clr" data-act="clear-filters">مسح الكل</button>' : '') + '</div>' : '';
+  }
+
+  function callCard(c, items) {
+    const cu = cust(c.cust);
+    const nm = custName(cu);
+    const lt = cu ? (cu.tags || []).filter(k => k !== 'vip') : [];
+    const e = emp(c.ext);
+    const who = c.dir === 'internal' ? esc(nameOfExt(c.from)) + ' ← ' + esc(nameOfExt(c.to)) : c.status === 'missed' ? '<span class="mut">لم يرد أحد</span>' : esc(e && e.user ? e.name : 'التحويلة ' + c.ext);
+    return '<div class="ccc-card' + (c.status === 'missed' && !handled(c) ? ' unr' : '') + '" tabindex="0" data-act="open-call" data-id="' + c.id + '">'
+      + '<div class="ccc-card-h">' + dirIcon(c) + '<span class="ccc-card-n"><b>' + (c.dir === 'internal' ? 'مكالمة داخلية' : nm ? esc(nm) : '<span class="mut">بدون اسم</span>')
+      + (cu && (cu.tags || []).includes('vip') ? '<span class="ccc-dx-star">' + I('star') + '</span>' : '') + (items.length > 1 ? '<em class="ccc-x">×' + items.length + '</em>' : '') + '</b>'
+      + (cu ? '<span class="ccc-phone" dir="ltr">' + esc(local(cu.phones[0])) + '</span>' : '') + '</span>'
+      + '<span class="ccc-card-t" title="' + esc(fullFmt.format(c.at)) + '">' + rel(c.at) + '</span></div>'
+      + (cu ? '<div class="ccc-card-l">' + callerBadge(c, cu) + lt.slice(0, 3).map(k => tagPill(k)).join('') + '<button type="button" class="ccc-addtag" data-act="tag-edit" data-cust="' + cu.id + '" title="إضافة تصنيف">' + I('tag') + (lt.length ? '' : 'تصنيف') + '</button></div>' : '')
+      + '<div class="ccc-card-m"><span>' + I('headset') + who + '</span><span>' + (c.status === 'answered' ? I('clock') + '<b dir="ltr">' + dur(c.talk) + '</b>' : I('bell') + 'رنّت ' + c.ring + ' ث') + '</span>'
+      + (queue(c.queue) ? '<span>' + I('route') + esc(queue(c.queue).name.replace('طابور ', '').replace('مجموعة ', '')) + '</span>' : '') + '</div>'
+      + '<div class="ccc-card-f"><span class="ccc-bs">' + badges(c) + '</span>' + rowActions(c) + '</div></div>';
+  }
+
   function viewCalls() {
     const list = filtered();
-    const rows = grouped(list);
+    const rows = sortRows(list);
+    const byDate = F.sort === 'new' || F.sort === 'old';
     const empOpts = EMPLOYEES.map(e => '<option value="' + e.ext + '"' + (F.emp === e.ext ? ' selected' : '') + '>' + esc(e.user ? e.name : 'التحويلة ' + e.ext) + ' · ' + e.ext + '</option>').join('');
     const sp = SPECIAL.find(x => x[0] === F.chip);
-    const nF = (F.emp ? 1 : 0) + (F.queue ? 1 : 0) + (F.outcome ? 1 : 0) + (F.tag ? 1 : 0) + (sp ? 1 : 0);
+    const nF = ['emp', 'queue', 'outcome', 'tag', 'len', 'rec', 'tk'].filter(k => F[k]).length + (sp ? 1 : 0);
+    const sel = (k, label, opts) => '<label>' + label + '<select class="ccc-sel" data-in="' + k + '">' + opts.map(o => '<option value="' + o[0] + '"' + (F[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
     let html = kpis()
       + '<div class="ccc-filters ccc-lbar"><nav class="ccc-ltabs" role="tablist" aria-label="نوع المكالمات">' + CHIPS.map(([k, l, tone]) => {
         const n = filtered(k).length;
         return '<button type="button" role="tab" data-act="chip" data-v="' + k + '" aria-selected="' + (F.chip === k) + '"' + (F.chip === k ? ' class="on"' : '') + '>' + l + '<em class="' + (tone && n ? tone : '') + '">' + n + '</em></button>';
-      }).join('')
-      + (sp ? '<button type="button" role="tab" class="on sp" data-act="chip" data-v="all" title="إلغاء">' + sp[1] + I('x') + '</button>' : '') + '</nav>'
-      + '<div class="ccc-fl-e"><label class="ccc-search">' + I('search') + '<input type="search" data-in="q" value="' + esc(F.q) + '" placeholder="الاسم أو الرقم (05… أو 966… أو ‎+966…)"></label>'
-      + '<select class="ccc-sel" data-in="period" aria-label="الفترة">' + PERIODS.map(([k, l]) => '<option value="' + k + '"' + (F.period === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
+      }).join('') + '</nav>'
+      + '<div class="ccc-fl-e"><label class="ccc-search">' + I('search') + '<input type="search" data-in="q" value="' + esc(F.q) + '" placeholder="الاسم أو الرقم (05… أو 966…)"></label>'
+      // date
+      + '<div class="ccc-menu-w"><button type="button" class="ccc-btn' + (F.period === 'custom' ? ' act' : '') + '" data-act="menu" title="الفترة">' + I('calendar') + esc(periodName()) + I('chevron-down') + '</button>'
+      + '<div class="ccc-menu end form ccc-datem" hidden><div class="ccc-menu-t">الفترة</div><div class="ccc-presets">' + PERIODS.filter(p => p[0] !== 'custom').map(([k, l]) => '<button type="button" data-act="period" data-v="' + k + '"' + (F.period === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>'
+      + '<div class="ccc-menu-t">فترة محددة</div><div class="ccc-range"><label>من<input type="date" class="ccc-in sm" data-f="from" value="' + esc(F.from || ymd(now() - 6 * DAY)) + '" min="' + ymd(now() - 13 * DAY) + '" max="' + ymd(now()) + '"></label>'
+      + '<label>إلى<input type="date" class="ccc-in sm" data-f="to" value="' + esc(F.to || ymd(now())) + '" min="' + ymd(now() - 13 * DAY) + '" max="' + ymd(now()) + '"></label></div>'
+      + '<button type="button" class="ccc-btn sm pri" data-act="period-apply">تطبيق</button></div></div>'
+      // sort
+      + '<label class="ccc-sortw" title="الترتيب">' + I('arrow-up-down') + '<select class="ccc-sel" data-in="sort" aria-label="الترتيب">' + SORTS.map(([k, l]) => '<option value="' + k + '"' + (F.sort === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
+      // filters
       + '<div class="ccc-menu-w"><button type="button" class="ccc-btn' + (nF ? ' act' : '') + '" data-act="menu">' + I('funnel') + 'تصفية' + (nF ? '<b class="ccc-cnt">' + nF + '</b>' : '') + '</button>'
-      + '<div class="ccc-menu end form" hidden>'
-      + '<label>التصنيف<select class="ccc-sel" data-in="tag"><option value="">كل التصنيفات</option>' + Object.keys(TAGS).map(k => '<option value="' + k + '"' + (F.tag === k ? ' selected' : '') + '>' + esc(TAGS[k].name) + '</option>').join('') + '</select></label>'
-      + (isAdmin() ? '<label>عرض خاص<select class="ccc-sel" data-in="special"><option value="">—</option>' + SPECIAL.map(x => '<option value="' + x[0] + '"' + (F.chip === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label>' : '')
+      + '<div class="ccc-menu end form wide" hidden><div class="ccc-fgrid">'
       + (isAdmin() ? '<label>الموظف<select class="ccc-sel" data-in="emp"><option value="">كل الموظفين</option>' + empOpts + '</select></label>' : '')
       + '<label>الطابور أو المجموعة<select class="ccc-sel" data-in="queue"><option value="">كل الطوابير</option>' + QUEUES.map(q => '<option value="' + q.num + '"' + (F.queue === q.num ? ' selected' : '') + '>' + esc(q.name) + ' · ' + q.num + '</option>').join('') + '</select></label>'
-      + '<label>النتيجة<select class="ccc-sel" data-in="outcome"><option value="">كل النتائج</option><option value="_none"' + (F.outcome === '_none' ? ' selected' : '') + '>بدون نتيجة بعد</option>' + S.outcomes.map(o => '<option' + (F.outcome === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></label>'
-      + '<button type="button" class="ccc-btn sm" data-act="clear-filters">مسح التصفية</button></div></div></div></div>';
+      + '<label>نتيجة المكالمة<select class="ccc-sel" data-in="outcome"><option value="">كل النتائج</option><option value="_none"' + (F.outcome === '_none' ? ' selected' : '') + '>بدون نتيجة بعد</option>' + S.outcomes.map(o => '<option' + (F.outcome === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></label>'
+      + sel('tag', 'تصنيف العميل', [['', 'كل التصنيفات']].concat(Object.keys(TAGS).map(k => [k, TAGS[k].name])))
+      + sel('len', 'مدة المحادثة', LENS)
+      + sel('rec', 'التسجيل والملاحظات', [['', 'الكل'], ['yes', 'لها تسجيل'], ['note', 'لها ملاحظة']])
+      + sel('tk', 'التذاكر', [['', 'الكل'], ['open', 'لها تذكرة مفتوحة']])
+      + (isAdmin() ? '<label>عرض خاص<select class="ccc-sel" data-in="special"><option value="">—</option>' + SPECIAL.map(x => '<option value="' + x[0] + '"' + (F.chip === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label>' : '')
+      + '</div><button type="button" class="ccc-btn sm" data-act="clear-filters">مسح التصفية</button></div></div>'
+      // view
+      + '<div class="ccc-seg sm ccc-viewt" role="group" aria-label="شكل العرض"><button type="button" data-act="view" data-v="list" title="جدول" aria-label="جدول"' + (F.view !== 'cards' ? ' class="on"' : '') + '>' + I('list') + '</button>'
+      + '<button type="button" data-act="view" data-v="cards" title="بطاقات" aria-label="بطاقات"' + (F.view === 'cards' ? ' class="on"' : '') + '>' + I('layout-grid') + '</button></div>'
+      + '</div></div>' + activeChips();
 
     if (F.chip === 'internal') html += '<p class="ccc-hint">' + I('info') + 'مكالمات بين التحويلات. لا تُحسب أبداً في مؤشرات العملاء.</p>';
     if (F.chip === 'unreached') html += '<p class="ccc-hint">' + I('info') + 'مكالمات فائتة من عملاء لم يتحدث معهم أحد منذ ذلك الوقت، لا هاتفياً ولا على واتساب.</p>';
@@ -409,11 +531,13 @@
       html += '<div class="ccc-empty">' + I('phone') + '<b>' + (calls.length ? 'لا توجد مكالمات بهذه التصفية.' : 'لا توجد مكالمات بعد.') + '</b><span>' + (calls.length ? 'جرّب فترة أطول أو امسح التصفية.' : 'تظهر هنا فور أن يرسلها السنترال.') + '</span></div>';
       return html;
     }
-    html += '<div class="ccc-table" role="table" aria-label="المكالمات"><div class="ccc-tr ccc-th" role="row"><span></span><span>العميل</span><span>الموظف</span><span>المدة</span><span>الوقت</span><span>الحالة</span></div>';
+    const cards = F.view === 'cards';
+    html += cards ? '<div class="ccc-cards">' : '<div class="ccc-table" role="table" aria-label="المكالمات"><div class="ccc-tr ccc-th" role="row"><span></span><span>العميل</span><span>الموظف</span><span>المدة</span><span>الوقت</span><span>الحالة</span></div>';
     let lastDay = '';
     rows.slice(0, shown).forEach(({ c, items }) => {
       const dl = dayLabel(c.at);
-      if (dl !== lastDay) { lastDay = dl; html += '<div class="ccc-day">' + dl + '<small>' + list.filter(x => dayLabel(x.at) === dl).length + ' مكالمة</small></div>'; }
+      if (byDate && dl !== lastDay) { lastDay = dl; html += '<div class="ccc-day">' + dl + '<small>' + list.filter(x => dayLabel(x.at) === dl).length + ' مكالمة</small></div>'; }
+      if (cards) { html += callCard(c, items); return; }
       html += '<div class="ccc-tr' + (c.status === 'missed' && !handled(c) ? ' unr' : '') + '" role="row" tabindex="0" data-act="open-call" data-id="' + c.id + '">'
         + '<span>' + dirIcon(c) + '</span>' + custCell(c, items.length) + empCell(c)
         + '<span class="ccc-dur">' + (c.status === 'answered' ? dur(c.talk) : '<small title="مدة الرنين">' + I('bell') + c.ring + ' ث</small>') + '</span>'
@@ -1312,13 +1436,21 @@
 
   /* -- calls view */
   ACT.chip = (el) => { F.chip = el.dataset.v; shown = 60; saveF(); render(); };
-  ACT.kpi = (el) => { F.chip = el.dataset.chip; F.period = el.dataset.period; shown = 60; saveF(); render(); };
+  ACT.kpi = (el) => { F.chip = el.dataset.chip; shown = 60; saveF(); render(); };
+  ACT.period = (el) => { F.period = el.dataset.v; shown = 60; saveF(); render(); };
+  ACT['period-apply'] = (el) => {
+    const m = el.closest('.ccc-menu'); const a = m.querySelector('[data-f="from"]').value; const b = m.querySelector('[data-f="to"]').value;
+    if (!a) return;
+    F.period = 'custom'; F.from = a; F.to = b || a; shown = 60; saveF(); render();
+  };
+  ACT.view = (el) => { F.view = el.dataset.v; saveF(); render(); };
+  ACT.unfilter = (el) => { const k = el.dataset.k; F[k] = k === 'chip' ? 'all' : ''; shown = 60; saveF(); render(); };
   ACT.more = () => { shown += 60; render(); };
-  ACT['clear-filters'] = () => { F.emp = ''; F.queue = ''; F.outcome = ''; F.tag = ''; F.q = ''; F.chip = 'all'; saveF(); render(); };
+  ACT['clear-filters'] = () => { F.emp = ''; F.queue = ''; F.outcome = ''; F.tag = ''; F.len = ''; F.rec = ''; F.tk = ''; F.q = ''; if (SPECIAL.some(x => x[0] === F.chip)) F.chip = 'all'; saveF(); render(); };
   IN.special = (el, ev) => { if (ev.type !== 'change') return; F.chip = el.value || 'all'; shown = 60; saveF(); render(); };
   let qTimer;
   IN.q = (el) => { F.q = el.value; clearTimeout(qTimer); qTimer = setTimeout(() => { saveF(); render(); const i = root.querySelector('[data-in="q"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 220); };
-  ['period', 'emp', 'queue', 'outcome', 'tag'].forEach(k => { IN[k] = (el, ev) => { if (ev.type !== 'change') return; F[k] = el.value; shown = 60; saveF(); render(); }; });
+  ['period', 'emp', 'queue', 'outcome', 'tag', 'sort', 'len', 'rec', 'tk'].forEach(k => { IN[k] = (el, ev) => { if (ev.type !== 'change') return; F[k] = el.value; shown = 60; saveF(); render(); }; });
 
   /* -- call drawer */
   ACT['open-call'] = (el, ev) => { if (ev && ev.target.closest('.ccc-acts, .ccc-addname, .ccc-unl') && el.classList.contains('ccc-tr')) return; drawerTicket = null; openCall(el.dataset.id, el.dataset.focus); };
