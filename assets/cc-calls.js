@@ -360,18 +360,18 @@
       const up = d > 0; const ok = good === 'up' ? up : !up;
       return '<i class="ccc-kd ' + (ok ? 'ok' : 'bad') + '" title="مقارنة بالفترة السابقة">' + I(up ? 'trending-up' : 'trending-down') + Math.abs(d) + (unit === 'pt' ? ' نقطة' : '%') + '</i>';
     };
-    const tile = (act, label, value, sub, extra, cls) => '<button type="button" class="ccc-kpi ' + (cls || '') + '"' + (act ? ' data-act="kpi" data-chip="' + act + '"' : ' disabled') + '>'
-      + '<span>' + label + '</span><b>' + value + '</b><small>' + sub + '</small>' + (extra || '') + '</button>';
+    const tile = (act, label, value, sub, extra, cls) => '<button type="button" class="ccc-m ' + (cls || '') + '"' + (act ? ' data-act="kpi" data-chip="' + act + '"' : ' disabled') + '>'
+      + '<span class="ccc-m-l">' + label + '</span><span class="ccc-m-v">' + value + '</span><small>' + sub + '</small>' + (extra || '') + '</button>';
     const quick = '<div class="ccc-kpiq" role="group" aria-label="فترة الإحصاءات">' + PERIODS.filter(p => p[0] !== 'custom' && p[0] !== 'yesterday').map(([k, l]) => '<button type="button" data-act="period" data-v="' + k + '"' + (F.period === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>';
-    return '<div class="ccc-kpih">' + quick + '<h2>' + I('chart-column') + 'إحصاءات ' + esc(periodName()) + '</h2><small>' + (F.emp || F.queue || F.tag || F.outcome || F.q || F.len || F.rec || F.tk ? 'حسب التصفية الحالية' : (isAdmin() ? 'كل الموظفين' : 'مكالماتي')) + (prev ? ' · مقارنة بالفترة السابقة' : '') + '</small></div>'
-      + '<div class="ccc-kpis">'
-      + tile('all', 'حجم المكالمات', cur.length + delta(cur.length, prev && prev.length, 'up'), inc(cur).length + ' واردة · ' + (cur.length - inc(cur).length) + ' صادرة' + (peakTxt ? ' · الذروة ' + peakTxt : ''), spark, 'wide')
-      + tile('in', 'نسبة الرد', rate(cur) + '%' + delta(rate(cur), prev && rate(prev), 'up', 'pt'), inc(cur).filter(c => c.status === 'answered').length + ' من ' + inc(cur).length + ' مكالمة واردة', '<span class="ccc-kbar"><i style="width:' + rate(cur) + '%"></i></span>')
-      + tile('unreached', 'بانتظار المعاودة', unr.length, unr.length ? 'أقدمها ' + rel(Math.min(...unr.map(c => c.at))) : 'لا أحد ينتظر', unr.length ? '<span class="ccc-kgo">' + I('phone') + 'عرضهم</span>' : '', unr.length ? 'warn' : 'good')
-      + tile('', 'سرعة المعاودة', delays.length ? durWords(Math.round(med / 1000)) : '—', delays.length ? inHour + '% خلال ساعة من الفائتة' : 'لا توجد فائتة في الفترة', '', delays.length && med > 2 * HOUR ? 'warn' : '')
-      + tile('', 'المتصلون', people.length, firsts + ' لأول مرة · ' + (people.length - firsts) + ' متكررون', '')
-      + tile('', 'متوسط المحادثة', dur(avg) || '0:00', answered.length + ' مكالمة مُجابة', '')
-      + '</div>';
+    return '<section class="ccc-sum"><header class="ccc-sum-h"><div><h2>ملخص ' + esc(periodName()) + '</h2><small>' + (F.emp || F.queue || F.tag || F.outcome || F.q || F.len || F.rec || F.tk ? 'حسب التصفية الحالية' : (isAdmin() ? 'كل الموظفين' : 'مكالماتي')) + (prev ? ' · مقارنة بالفترة السابقة' : '') + '</small></div>' + quick + '</header>'
+      + '<div class="ccc-sum-g">'
+      + tile('all', 'حجم المكالمات', '<b>' + cur.length + '</b>' + delta(cur.length, prev && prev.length, 'up'), inc(cur).length + ' واردة · ' + (cur.length - inc(cur).length) + ' صادرة' + (peakTxt ? ' · الذروة ' + peakTxt : ''), spark, 'wide')
+      + tile('in', 'نسبة الرد', '<b>' + rate(cur) + '%</b>' + delta(rate(cur), prev && rate(prev), 'up', 'pt'), inc(cur).filter(c => c.status === 'answered').length + ' من ' + inc(cur).length + ' مكالمة واردة', '<span class="ccc-kbar"><i style="width:' + rate(cur) + '%"></i></span>')
+      + tile('unreached', 'بانتظار المعاودة', '<b>' + unr.length + '</b>', unr.length ? 'أقدمها ' + rel(Math.min(...unr.map(c => c.at))) : 'لا أحد ينتظر', unr.length ? '<span class="ccc-kgo">عرضهم' + I('chevron-left') + '</span>' : '', unr.length ? 'warn' : 'good')
+      + tile('', 'سرعة المعاودة', '<b>' + (delays.length ? durWords(Math.round(med / 1000)) : '—') + '</b>', delays.length ? inHour + '% خلال ساعة من الفائتة' : 'لا توجد فائتة في الفترة', '', delays.length && med > 2 * HOUR ? 'warn' : '')
+      + tile('', 'المتصلون', '<b>' + people.length + '</b>', firsts + ' لأول مرة · ' + (people.length - firsts) + ' متكررون', '')
+      + tile('', 'متوسط المحادثة', '<b dir="ltr">' + (dur(avg) || '0:00') + '</b>', answered.length + ' مكالمة مُجابة', '')
+      + '</div></section>';
   }
 
   function dirIcon(c) {
@@ -402,12 +402,9 @@
   /* The number in the Saudi grouping (05X XXX XXXX); one click copies it. */
   function phoneBtn(n, cls) {
     if (!n) return '';
-    // +966 apart and muted, then 5X XXX XXXX: easy to read and to tell from other digits on the row.
-    const d = String(n).replace(/\D/g, '');
-    const sa = d.startsWith('9665') && d.length === 12;
-    const body = sa ? d.slice(3, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8) : local(n);
-    return '<button type="button" class="ccc-phone' + (cls ? ' ' + cls : '') + '" dir="ltr" data-act="copy-num" data-v="' + esc(local(n).replace(/\s/g, '')) + '" title="نسخ الرقم · ' + esc(local(n)) + '">'
-      + (sa ? '<em>+966</em>' : '') + '<span>' + esc(body) + '</span>' + I('copy') + '</button>';
+    const parts = local(n).split(' ');
+    return '<button type="button" class="ccc-phone' + (cls ? ' ' + cls : '') + '" dir="ltr" data-act="copy-num" data-v="' + esc(parts.join('')) + '" title="نسخ الرقم · +' + esc(n) + '">'
+      + '<span>' + parts.map(esc).join('<i></i>') + '</span>' + I('copy') + '</button>';
   }
   /* The way the call went: IVR choice › queue › who answered › transfer. */
   function pathOf(c) {
@@ -471,6 +468,9 @@
       + '<button type="button" class="ccc-ib sm" data-act="share" data-id="' + c.id + '" title="مشاركة" aria-label="مشاركة">' + I('share-2') + '</button></span>';
   }
 
+  const narrow = () => window.matchMedia('(max-width: 760px)').matches;
+  let wasNarrow = narrow();
+  window.addEventListener('resize', () => { if (narrow() !== wasNarrow) { wasNarrow = narrow(); if (VIEW === 'calls') render(); } });
   function sortRows(list) {
     if (F.sort === 'new' || F.sort === 'old') {
       const rows = grouped(list);
@@ -510,8 +510,8 @@
     return '<div class="ccc-card' + (c.status === 'missed' && !handled(c) ? ' unr' : '') + '" tabindex="0" data-act="open-call" data-id="' + c.id + '">'
       + '<div class="ccc-card-h">' + dirIcon(c) + '<span class="ccc-card-n"><b>' + (c.dir === 'internal' ? 'مكالمة داخلية' : nm ? esc(nm) : '<span class="mut">بدون اسم</span>')
       + (cu && (cu.tags || []).includes('vip') ? '<span class="ccc-dx-star">' + I('star') + '</span>' : '') + (items.length > 1 ? '<em class="ccc-x">×' + items.length + '</em>' : '') + '</b>'
-      + (cu ? phoneBtn(cu.phones[0], 'lg') : '') + '</span>'
-      + '<span class="ccc-card-t" title="' + esc(fullFmt.format(c.at)) + '">' + rel(c.at) + '</span></div>'
+      + (cu ? phoneBtn(cu.phones[0]) : '') + '</span>'
+      + '<span class="ccc-card-t" title="' + esc(fullFmt.format(c.at)) + '"><b>' + tFmt.format(c.at) + '</b><small>' + (now() - c.at < HOUR ? rel(c.at) : c.dir === 'in' ? 'واردة' : c.dir === 'out' ? 'صادرة' : 'داخلية') + '</small></span></div>'
       + (cu ? '<div class="ccc-card-l">' + callerBadge(c, cu) + lt.slice(0, 3).map(k => tagPill(k)).join('') + '<button type="button" class="ccc-addtag" data-act="tag-edit" data-cust="' + cu.id + '" title="إضافة تصنيف">' + I('tag') + (lt.length ? '' : 'تصنيف') + '</button></div>' : '')
       + '<div class="ccc-card-m"><div class="ccc-card-d">' + (c.status === 'answered'
         ? '<span class="ok">' + I('clock') + '<b dir="ltr">' + dur(c.talk) + '</b><small>مدة المكالمة</small></span>' + (c.dir === 'in' ? '<span>' + I('hourglass') + '<b>' + c.wait + ' ث</b><small>انتظار</small></span>' : '')
@@ -529,7 +529,7 @@
     const sp = SPECIAL.find(x => x[0] === F.chip);
     const nF = ['emp', 'queue', 'outcome', 'tag', 'len', 'rec', 'tk'].filter(k => F[k]).length + (sp ? 1 : 0);
     const sel = (k, label, opts) => '<label>' + label + '<select class="ccc-sel" data-in="' + k + '">' + opts.map(o => '<option value="' + o[0] + '"' + (F[k] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
-    let html = '<section class="ccc-cover">' + kpis() + '</section><section class="ccc-logp">'
+    let html = kpis() + '<section class="ccc-logp">'
       + '<div class="ccc-filters ccc-lbar"><nav class="ccc-ltabs" role="tablist" aria-label="نوع المكالمات">' + CHIPS.map(([k, l, tone]) => {
         const n = filtered(k).length;
         return '<button type="button" role="tab" data-act="chip" data-v="' + k + '" aria-selected="' + (F.chip === k) + '"' + (F.chip === k ? ' class="on"' : '') + '>' + l + '<em class="' + (tone && n ? tone : '') + '">' + n + '</em></button>';
@@ -567,7 +567,7 @@
       html += '<div class="ccc-empty">' + I('phone') + '<b>' + (calls.length ? 'لا توجد مكالمات بهذه التصفية.' : 'لا توجد مكالمات بعد.') + '</b><span>' + (calls.length ? 'جرّب فترة أطول أو امسح التصفية.' : 'تظهر هنا فور أن يرسلها السنترال.') + '</span></div>';
       return html + '</section>';
     }
-    const cards = F.view === 'cards';
+    const cards = F.view === 'cards' || narrow();
     html += cards ? '<div class="ccc-cards">' : '<div class="ccc-table" role="table" aria-label="المكالمات"><div class="ccc-tr ccc-th" role="row"><span></span><span>العميل</span><span>الموظف</span><span>المدة</span><span>الوقت</span><span>الحالة</span></div>';
     let lastDay = '';
     rows.slice(0, shown).forEach(({ c, items }) => {
@@ -1142,7 +1142,7 @@
       + '<div class="ccc-pop-c"><span class="ccc-pop-av">' + (cu.name ? esc(initials(cu.name)) : I('user')) + '</span>'
       + '<b>' + esc(cu.name || 'رقم جديد') + ((cu.tags || []).includes('vip') ? '<span class="ccc-dx-star">' + I('star') + '</span>' : '') + '</b>' + num(cu.phones[0])
       + '<small>' + esc(cu.kind) + ' · ' + (cc.length ? plural(cc.length, 'مكالمة سابقة', 'مكالمتان سابقتان', 'مكالمات سابقة') : 'أول مكالمة') + '</small>'
-      + tagLine(cu, true, 3) + '</div>'
+      + tagLine(cu, false, 3) + '</div>'
       + '<ul class="ccc-pop-f">'
       + (note ? '<li class="brief">' + I('sticky-note') + '<span>' + esc(note) + '</span></li>' : '')
       + (k ? '<li>' + I('megaphone') + '<span>من حملة «' + esc(k.name) + '» · ' + esc(k.src) + '</span></li>' : '')
