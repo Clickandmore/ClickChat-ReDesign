@@ -162,6 +162,36 @@ textarea.ccc-in { height: auto; padding: 9px 11px; line-height: 1.7; resize: ver
 
 /* ---- filters ---- */
 .ccc-filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+/* call-log tabs: one clear row with counts */
+.ccc-ltabs { display: flex; align-items: stretch; gap: 26px; margin: 4px 0 14px; padding: 0 4px; border-bottom: 1px solid var(--c-line); overflow-x: auto; scrollbar-width: none; }
+.ccc-ltabs button { position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 10px 0 12px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--c-muted); white-space: nowrap; cursor: pointer; }
+.ccc-ltabs button:hover { color: var(--c-navy); }
+.ccc-ltabs button.on { color: var(--c-navy); }
+.ccc-ltabs button.on::after { content: ''; position: absolute; inset-inline: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--c-navy); }
+.ccc-ltabs em { min-width: 22px; height: 20px; padding: 0 7px; border-radius: 10px; background: var(--c-line-2); color: var(--c-muted); font-style: normal; font-size: 11.5px; font-weight: 700; line-height: 20px; text-align: center; }
+.ccc-ltabs button.on em { background: var(--c-navy); color: #fff; }
+.ccc-ltabs em.warn, .ccc-ltabs button.on em.warn { background: var(--c-amber-soft); color: var(--c-amber-ink); }
+.ccc-ltabs button.sp { margin-inline-start: auto; gap: 5px; padding-inline: 10px; color: var(--c-navy); }
+.ccc-ltabs button.sp .ccc-i { width: 13px; height: 13px; }
+.ccc-lbar { align-items: flex-end; gap: 16px; margin: 4px 0 14px; border-bottom: 1px solid var(--c-line); flex-wrap: nowrap; }
+.ccc-lbar .ccc-ltabs { margin: 0; border-bottom: 0; min-width: 0; }
+.ccc-lbar .ccc-fl-e { flex-shrink: 0; padding-bottom: 8px; }
+.ccc-lbar .ccc-search { min-width: 220px; }
+@media (max-width: 1180px) { .ccc-lbar { flex-wrap: wrap; } .ccc-lbar .ccc-ltabs { flex-basis: 100%; order: 2; } .ccc-lbar .ccc-fl-e { order: 1; width: 100%; } .ccc-lbar .ccc-search { flex: 1; min-width: 0; } }
+/* customer cell: name · number · labels */
+.ccc-cu-p { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.ccc-phone { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 600; letter-spacing: .3px; color: var(--c-body); unicode-bidi: isolate; white-space: nowrap; }
+.ccc-cb { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px; white-space: nowrap; }
+.ccc-cb .ccc-i { width: 11px; height: 11px; }
+.ccc-cb.first { background: #E8F0FA; color: var(--c-blue); }
+.ccc-cb.rep { background: var(--c-line-2); color: var(--c-body); }
+.ccc-cu-t { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 3px; min-height: 20px; }
+.ccc-addtag { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border: 1px dashed #c9d3e0; border-radius: 6px; background: #fff; color: var(--c-muted); font: inherit; font-size: 11px; cursor: pointer; opacity: 0; transition: opacity .12s; }
+.ccc-addtag .ccc-i { width: 11px; height: 11px; }
+.ccc-tr:hover .ccc-addtag, .ccc-addtag:focus-visible { opacity: 1; }
+.ccc-addtag:hover { border-style: solid; color: var(--c-navy); }
+.ccc-tagnew { display: flex; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--c-line-2); }
+.ccc-tagnew .ccc-in { flex: 1; }
 .ccc-fl-e { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 .ccc-chips { overflow-x: auto; max-width: 100%; }
 .ccc-chips .ccc-cnt { height: 16px; min-width: 16px; font-size: 10.5px; }
@@ -619,6 +649,7 @@ textarea.ccc-in { height: auto; padding: 9px 11px; line-height: 1.7; resize: ver
 .ccc-tag.amber { background: var(--c-amber-soft); color: var(--c-amber-ink); }
 .ccc-tag.red { background: var(--c-red-soft); color: var(--c-red-ink); }
 .ccc-tag.muted { background: var(--c-line-2); color: var(--c-muted); }
+.ccc-tag.slate { background: #EEF2F6; color: var(--c-navy-2); }
 .ccc-tag.camp { background: #EEF2FA; color: var(--c-navy-2); }
 .ccc-tag.dk { background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .85); }
 .ccc-tag.dk.gold { background: rgba(245, 165, 36, .22); color: #FFD58A; }

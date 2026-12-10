@@ -328,6 +328,7 @@
   const S = merge(DEFAULTS, read(SKEY));
   const E = merge({ names: {}, kinds: {}, phones: {}, calls: {}, tickets: {}, newTickets: [], log: [], tags: {}, camp: {} }, read(EKEY));
 
+  Object.assign(TAGS, E.customTags || {});
   // Apply saved edits on top of the generated data.
   (E.newCusts || []).forEach(c => { if (!customers.some(x => x.id === c.id)) customers.push(c); });
   customers.forEach(c => { if (E.names[c.id] != null) c.name = E.names[c.id]; if (E.kinds[c.id]) c.kind = E.kinds[c.id]; if (E.phones[c.id]) c.phones = E.phones[c.id]; if (E.tags[c.id]) c.tags = E.tags[c.id]; });

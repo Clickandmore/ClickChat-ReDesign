@@ -230,7 +230,7 @@
   /* ------------------------------------------------------------------ calls view */
 
   const FKEY = 'cccFilter.v1';
-  const F = Object.assign({ chip: 'all', q: '', emp: '', queue: '', outcome: '', period: 'week' }, (() => { try { return JSON.parse(localStorage.getItem(FKEY) || '{}'); } catch (e) { return {}; } })());
+  const F = Object.assign({ chip: 'all', q: '', emp: '', queue: '', outcome: '', tag: '', period: 'week' }, (() => { try { return JSON.parse(localStorage.getItem(FKEY) || '{}'); } catch (e) { return {}; } })());
   let shown = 60;
   if (location.hash.length > 1) {
     const h = new URLSearchParams(location.hash.slice(1));
@@ -238,10 +238,9 @@
   }
   const saveF = () => { try { localStorage.setItem(FKEY, JSON.stringify(F)); } catch (e) { /* ignore */ } };
 
-  const CHIPS = [
-    ['all', 'الكل'], ['unreached', 'فائتة لم يُتواصل معها'], ['in', 'واردة'], ['out', 'صادرة'], ['missed', 'فائتة'],
-    ['new', 'أرقام جديدة'], ['noemp', 'بدون موظف'], ['internal', 'داخلية']
-  ];
+  /* Tabs over the log; the two admin-only views (no employee, internal) live in the filter menu. */
+  const CHIPS = [['all', 'الكل'], ['in', 'واردة'], ['out', 'صادرة'], ['missed', 'فائتة'], ['unreached', 'لم يُتواصل معها', 'warn'], ['new', 'أرقام جديدة']];
+  const SPECIAL = [['noemp', 'بدون موظف'], ['internal', 'المكالمات الداخلية']];
   const PERIODS = [['today', 'اليوم'], ['yesterday', 'أمس'], ['week', 'آخر 7 أيام'], ['month', 'آخر 14 يوماً']];
 
   function periodRange(p) {
@@ -252,14 +251,14 @@
     return [0, Infinity];
   }
 
-  function filtered() {
+  function filtered(chip) {
     const [a, b] = periodRange(F.period);
     const q = F.q.trim();
     const nq = normalize(q);
     return calls.filter(c => {
       if (c.at < a || c.at >= b) return false;
       if (!isAdmin() && c.ext !== meExt()) return false;
-      const k = F.chip;
+      const k = chip || F.chip;
       if (k === 'internal') { if (c.dir !== 'internal') return false; }
       else if (c.dir === 'internal') return false;
       if (k === 'in' && c.dir !== 'in') return false;
@@ -272,6 +271,7 @@
       if (F.queue && c.queue !== F.queue) return false;
       if (F.outcome === '_none' && (c.outcome || c.status !== 'answered')) return false;
       if (F.outcome && F.outcome !== '_none' && c.outcome !== F.outcome) return false;
+      if (F.tag) { const cu = cust(c.cust); if (!cu || !(cu.tags || []).includes(F.tag)) return false; }
       if (q) {
         const cu = cust(c.cust);
         const hay = (custName(cu) + ' ' + c.id).toLowerCase();
@@ -333,14 +333,28 @@
   }
   function nameOfExt(x) { const e = emp(x); return e && e.user ? e.name.split(' ')[0] : x; }
 
+  /* How often this customer called before this call: first call, or a repeat caller. */
+  function callerBadge(c, cu) {
+    if (c.dir !== 'in' || !cu) return '';
+    const prior = calls.filter(x => x.cust === cu.id && x.dir === 'in' && x.at < c.at).length;
+    if (!prior) return '<em class="ccc-cb first" title="أول مرة يتصل فيها هذا الرقم">' + I('sparkles') + 'أول اتصال</em>';
+    return '<em class="ccc-cb rep" title="عدد مكالماته الواردة قبل هذه المكالمة">' + I('repeat') + (prior === 1 ? 'اتصل مرة سابقة' : prior === 2 ? 'اتصل مرتين سابقاً' : 'اتصل ' + prior + ' مرات سابقاً') + '</em>';
+  }
   function custCell(c, count) {
     if (c.dir === 'internal') return '<span class="ccc-cu"><b>مكالمة داخلية</b><small>بين تحويلتين</small></span>';
     const cu = cust(c.cust);
     const nm = custName(cu);
+    const tags = (cu && cu.tags) || [];
+    const lt = tags.filter(k => k !== 'vip');
+    const addTag = cu ? '<button type="button" class="ccc-addtag" data-act="tag-edit" data-cust="' + cu.id + '" title="إضافة تصنيف" aria-label="إضافة تصنيف">' + I('tag') + (lt.length ? '' : 'تصنيف') + '</button>' : '';
     return '<span class="ccc-cu"><span class="ccc-cu-n">' + (nm ? '<b>' + esc(nm) + '</b>' : '<b class="mut">بدون اسم</b>')
+      + (tags.includes('vip') ? '<span class="ccc-dx-star" title="عميل مهم">' + I('star') + '</span>' : '')
       + (count > 1 ? '<em class="ccc-x" title="' + count + ' مكالمات متتالية">×' + count + '</em>' : '')
       + (cu && cu.fromCall && !nm ? '<button type="button" class="ccc-addname" data-act="add-name" data-cust="' + cu.id + '" title="إضافة اسم">' + I('user-plus') + '</button>' : '')
-      + '</span><small>' + num(cu ? cu.phones[0] : '') + (cu && cu.kind !== 'عميل' ? '<em class="ccc-kind">' + esc(cu.kind) + '</em>' : '') + (cu && cu.fromCall && cu.since < 2 ? '<em class="ccc-new">جديد</em>' : '') + '</small></span>';
+      + (lt.length ? '' : addTag) + '</span><span class="ccc-cu-p">' + (cu ? '<span class="ccc-phone" dir="ltr" title="+' + esc(cu.phones[0]) + '">' + esc(local(cu.phones[0])) + '</span>' : '')
+      + (cu && cu.kind !== 'عميل' ? '<em class="ccc-kind">' + esc(cu.kind) + '</em>' : '') + callerBadge(c, cu) + '</span>'
+      + (cu && lt.length ? '<span class="ccc-cu-t">' + lt.slice(0, 2).map(k => tagPill(k)).join('') + (lt.length > 2 ? '<i class="ccc-tag muted">+' + (lt.length - 2) + '</i>' : '') + addTag + '</span>' : '')
+      + '</span>';
   }
 
   function badges(c) {
@@ -369,13 +383,20 @@
     const list = filtered();
     const rows = grouped(list);
     const empOpts = EMPLOYEES.map(e => '<option value="' + e.ext + '"' + (F.emp === e.ext ? ' selected' : '') + '>' + esc(e.user ? e.name : 'التحويلة ' + e.ext) + ' · ' + e.ext + '</option>').join('');
-    const chips = (isAdmin() ? CHIPS : CHIPS.filter(c => c[0] !== 'noemp' && c[0] !== 'internal'));
+    const sp = SPECIAL.find(x => x[0] === F.chip);
+    const nF = (F.emp ? 1 : 0) + (F.queue ? 1 : 0) + (F.outcome ? 1 : 0) + (F.tag ? 1 : 0) + (sp ? 1 : 0);
     let html = kpis()
-      + '<div class="ccc-filters"><div class="ccc-chips" role="tablist">' + chips.map(([k, l]) => '<button type="button" role="tab" data-act="chip" data-v="' + k + '" aria-selected="' + (F.chip === k) + '"' + (F.chip === k ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div>'
+      + '<div class="ccc-filters ccc-lbar"><nav class="ccc-ltabs" role="tablist" aria-label="نوع المكالمات">' + CHIPS.map(([k, l, tone]) => {
+        const n = filtered(k).length;
+        return '<button type="button" role="tab" data-act="chip" data-v="' + k + '" aria-selected="' + (F.chip === k) + '"' + (F.chip === k ? ' class="on"' : '') + '>' + l + '<em class="' + (tone && n ? tone : '') + '">' + n + '</em></button>';
+      }).join('')
+      + (sp ? '<button type="button" role="tab" class="on sp" data-act="chip" data-v="all" title="إلغاء">' + sp[1] + I('x') + '</button>' : '') + '</nav>'
       + '<div class="ccc-fl-e"><label class="ccc-search">' + I('search') + '<input type="search" data-in="q" value="' + esc(F.q) + '" placeholder="الاسم أو الرقم (05… أو 966… أو ‎+966…)"></label>'
       + '<select class="ccc-sel" data-in="period" aria-label="الفترة">' + PERIODS.map(([k, l]) => '<option value="' + k + '"' + (F.period === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
-      + '<div class="ccc-menu-w"><button type="button" class="ccc-btn' + (F.emp || F.queue || F.outcome ? ' act' : '') + '" data-act="menu">' + I('funnel') + 'تصفية' + ((F.emp ? 1 : 0) + (F.queue ? 1 : 0) + (F.outcome ? 1 : 0) ? '<b class="ccc-cnt">' + ((F.emp ? 1 : 0) + (F.queue ? 1 : 0) + (F.outcome ? 1 : 0)) + '</b>' : '') + '</button>'
+      + '<div class="ccc-menu-w"><button type="button" class="ccc-btn' + (nF ? ' act' : '') + '" data-act="menu">' + I('funnel') + 'تصفية' + (nF ? '<b class="ccc-cnt">' + nF + '</b>' : '') + '</button>'
       + '<div class="ccc-menu end form" hidden>'
+      + '<label>التصنيف<select class="ccc-sel" data-in="tag"><option value="">كل التصنيفات</option>' + Object.keys(TAGS).map(k => '<option value="' + k + '"' + (F.tag === k ? ' selected' : '') + '>' + esc(TAGS[k].name) + '</option>').join('') + '</select></label>'
+      + (isAdmin() ? '<label>عرض خاص<select class="ccc-sel" data-in="special"><option value="">—</option>' + SPECIAL.map(x => '<option value="' + x[0] + '"' + (F.chip === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label>' : '')
       + (isAdmin() ? '<label>الموظف<select class="ccc-sel" data-in="emp"><option value="">كل الموظفين</option>' + empOpts + '</select></label>' : '')
       + '<label>الطابور أو المجموعة<select class="ccc-sel" data-in="queue"><option value="">كل الطوابير</option>' + QUEUES.map(q => '<option value="' + q.num + '"' + (F.queue === q.num ? ' selected' : '') + '>' + esc(q.name) + ' · ' + q.num + '</option>').join('') + '</select></label>'
       + '<label>النتيجة<select class="ccc-sel" data-in="outcome"><option value="">كل النتائج</option><option value="_none"' + (F.outcome === '_none' ? ' selected' : '') + '>بدون نتيجة بعد</option>' + S.outcomes.map(o => '<option' + (F.outcome === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></label>'
@@ -429,7 +450,8 @@
   }
   function tagForm(cu) {
     modal('تصنيف ' + esc(cu.name || local(cu.phones[0])), '<p class="ccc-p">اختر التصنيفات التي تنطبق على العميل. تظهر للموظف عند الاتصال وفي قائمة العملاء.</p>'
-      + '<div class="ccc-tagpick" data-f="tags">' + Object.keys(TAGS).map(k => '<button type="button" data-act="tag-toggle" data-v="' + k + '"' + ((cu.tags || []).includes(k) ? ' class="on"' : '') + '>' + tagPill(k) + '</button>').join('') + '</div>',
+      + '<div class="ccc-tagpick" data-f="tags">' + Object.keys(TAGS).map(k => '<button type="button" data-act="tag-toggle" data-v="' + k + '"' + ((cu.tags || []).includes(k) ? ' class="on"' : '') + '>' + tagPill(k) + '</button>').join('') + '</div>'
+      + '<div class="ccc-tagnew"><input class="ccc-in" data-f="tag-new" maxlength="24" placeholder="تصنيف جديد، مثل: عميل شركات"><button type="button" class="ccc-btn" data-act="tag-new">' + I('plus') + 'إضافة</button></div>',
       '<button type="button" class="ccc-btn" data-act="modal-close">إلغاء</button><button type="button" class="ccc-btn pri" data-act="tag-save" data-cust="' + cu.id + '">حفظ</button>');
   }
 
@@ -1225,6 +1247,7 @@
     }
     if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('.ccc-tr[data-act]')) ev.target.click();
     if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('[data-in="dial"]')) { ev.preventDefault(); ACT['dial-go'](); }
+    if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('[data-f="tag-new"]')) { ev.preventDefault(); ACT['tag-new'](); }
   });
 
   const onInput = (ev) => {
@@ -1270,6 +1293,16 @@
   };
   ACT['tag-edit'] = (el) => tagForm(cust(el.dataset.cust));
   ACT['tag-toggle'] = (el) => el.classList.toggle('on');
+  ACT['tag-new'] = () => {
+    const m = slot('modal'); const inp = m.querySelector('[data-f="tag-new"]'); const name = inp.value.trim();
+    if (!name) { inp.focus(); return; }
+    let k = Object.keys(TAGS).find(x => TAGS[x].name === name);
+    if (!k) { k = 'u' + Date.now().toString(36); TAGS[k] = { name, tone: 'slate' }; E.customTags = Object.assign(E.customTags || {}, { [k]: TAGS[k] }); C.saveEdits(); }
+    const box = m.querySelector('[data-f="tags"]');
+    let b = box.querySelector('[data-v="' + k + '"]');
+    if (!b) { box.insertAdjacentHTML('beforeend', '<button type="button" data-act="tag-toggle" data-v="' + k + '">' + tagPill(k) + '</button>'); b = box.lastElementChild; }
+    b.classList.add('on'); inp.value = ''; inp.focus();
+  };
   ACT['tag-save'] = (el) => {
     const cu = cust(el.dataset.cust);
     cu.tags = [...slot('modal').querySelectorAll('[data-f="tags"] .on')].map(b => b.dataset.v);
@@ -1281,10 +1314,11 @@
   ACT.chip = (el) => { F.chip = el.dataset.v; shown = 60; saveF(); render(); };
   ACT.kpi = (el) => { F.chip = el.dataset.chip; F.period = el.dataset.period; shown = 60; saveF(); render(); };
   ACT.more = () => { shown += 60; render(); };
-  ACT['clear-filters'] = () => { F.emp = ''; F.queue = ''; F.outcome = ''; F.q = ''; F.chip = 'all'; saveF(); render(); };
+  ACT['clear-filters'] = () => { F.emp = ''; F.queue = ''; F.outcome = ''; F.tag = ''; F.q = ''; F.chip = 'all'; saveF(); render(); };
+  IN.special = (el, ev) => { if (ev.type !== 'change') return; F.chip = el.value || 'all'; shown = 60; saveF(); render(); };
   let qTimer;
   IN.q = (el) => { F.q = el.value; clearTimeout(qTimer); qTimer = setTimeout(() => { saveF(); render(); const i = root.querySelector('[data-in="q"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 220); };
-  ['period', 'emp', 'queue', 'outcome'].forEach(k => { IN[k] = (el, ev) => { if (ev.type !== 'change') return; F[k] = el.value; shown = 60; saveF(); render(); }; });
+  ['period', 'emp', 'queue', 'outcome', 'tag'].forEach(k => { IN[k] = (el, ev) => { if (ev.type !== 'change') return; F[k] = el.value; shown = 60; saveF(); render(); }; });
 
   /* -- call drawer */
   ACT['open-call'] = (el, ev) => { if (ev && ev.target.closest('.ccc-acts, .ccc-addname, .ccc-unl') && el.classList.contains('ccc-tr')) return; drawerTicket = null; openCall(el.dataset.id, el.dataset.focus); };
