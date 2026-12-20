@@ -40,8 +40,12 @@
 
   var D = {
     install: { platform: 'website', domains: ['clickandmore.sa', 'www.clickandmore.sa'], restrict: true, hideMobile: false, track: true },
-    launcher: { style: 'coin', color: { mode: 'solid', solid: '#0B1B3A', from: '#0B1B3A', to: '#1E3A5F' }, message: 'تحدّث معنا، نحن متصلون', hideMessage: false,
+    launcher: { visibility: 'visible', rules: { mode: 'show', paths: ['/pricing', '/services/*', '/contact'] }, delay: 0,
+      hidden: { invite: true, link: true, api: false },
+      style: 'coin', shape: 'circle', size: 'md', presence: true, badge: true, motion: 'fade',
+      color: { mode: 'solid', solid: '#0B1B3A', from: '#0B1B3A', to: '#1E3A5F' }, message: 'مرحباً، هل تحتاج إلى مساعدة؟ نحن متصلون الآن.', hideMessage: false, msgDelay: 5, msgOnce: true,
       hideOffline: false, side: 'right', x: 20, y: 20, mside: 'right', mx: 12, my: 12, seasonal: 'none', icon: 'chat' },
+    track: { pages: true, source: true, device: true, scroll: true, clicks: true, notify: true },
     window: { size: 'medium', theme: 'light', showLogo: true, title: 'مرحباً بك 👋', desc: 'فريق كليك آند مور هنا لمساعدتك. اسألنا عن خدماتنا وأسعارنا.',
       header: 'brand', home: { chat: true, faqs: true, articles: false, conversations: true, whatsapp: true } },
     forms: { style: 'conversational', when: 'assistant',
@@ -138,6 +142,15 @@
     monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h16"/><path d="M12 17v4"/>',
     phone: '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
     refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+    eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/>',
+    pages: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/>',
+    activity: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+    pointer: '<path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+    scroll: '<path d="M12 2v20"/><path d="m8 18 4 4 4-4"/><path d="m8 6 4-4 4 4"/>',
+    play: '<path d="M6 3l14 9-14 9z"/>',
     spark: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>'
   };
   function I(name, cls) {
@@ -147,7 +160,7 @@
   /* ------------------------------------------------------------------ sections */
 
   var GROUPS = [
-    { label: 'التثبيت', items: [['install', 'كود التثبيت والنطاقات', 'code']] },
+    { label: 'التثبيت والظهور', items: [['install', 'كود التثبيت والنطاقات', 'code'], ['visibility', 'الظهور وقياس الزوار', 'eye']] },
     { label: 'المظهر', items: [['launcher', 'زر الدردشة', 'chat'], ['window', 'نافذة الدردشة', 'window']] },
     { label: 'المحادثة', items: [['forms', 'بيانات الزائر', 'form'], ['responses', 'الرسائل التلقائية', 'reply'], ['ratings', 'التقييم', 'star']] },
     { label: 'المساعد الذكي', items: [['bot', 'المساعد وإكمال بيانات العميل', 'bot'], ['knowledge', 'قاعدة المعرفة', 'book'], ['faqs', 'الأسئلة المتكررة', 'help']] },
@@ -157,7 +170,8 @@
   GROUPS.forEach(function (g) { g.items.forEach(function (it) { TITLES[it[0]] = it[1]; ICONS[it[0]] = it[2]; }); });
   var DESC = {
     install: 'أضف الكود إلى موقعك مرة واحدة، وحدد النطاقات المسموح لها بعرض الدردشة.',
-    launcher: 'الزر الذي يظهر في زاوية موقعك ويفتح الدردشة: شكله ولونه ومكانه.',
+    visibility: 'هل يرى الزائر زر الدردشة، وفي أي صفحات، وما الذي يُسجَّل عن زيارته. يمكن إخفاء الزر تماماً مع استمرار قياس الزوار.',
+    launcher: 'الزر الثابت في زاوية موقعك الذي يفتح الدردشة: الأيقونة والشكل واللون والمكان.',
     window: 'ما يراه الزائر عند فتح الدردشة: الحجم والألوان والصفحة الرئيسية.',
     forms: 'البيانات التي تُطلب من الزائر، وطريقة طلبها.',
     responses: 'رسائل تُرسل تلقائياً في مراحل المحادثة. اكتب % لإدراج متغير.',
@@ -168,7 +182,7 @@
     privacy: 'طريقة طلب موافقة الزائر، وما يُحفظ من بياناته، ومدة الاحتفاظ بها.',
     config: 'أوقات العمل، ومدة الانتظار، والإغلاق التلقائي، وتخصيصات متقدمة.'
   };
-  var VIEW_OF = { install: 'launcher', launcher: 'launcher', window: 'home', forms: 'form', responses: 'chat', ratings: 'rating', bot: 'chat', knowledge: 'chat', faqs: 'help', privacy: 'consent', config: 'chat' };
+  var VIEW_OF = { install: 'launcher', visibility: 'launcher', launcher: 'launcher', window: 'home', forms: 'form', responses: 'chat', ratings: 'rating', bot: 'chat', knowledge: 'chat', faqs: 'help', privacy: 'consent', config: 'chat' };
 
   var page = (location.hash || '').slice(1);
   if (!TITLES[page]) page = 'launcher';
@@ -230,8 +244,102 @@
         (S.install.restrict ? '<div class="ccw-chips">' + S.install.domains.map(function (d, i) {
           return '<span class="ccw-chip" dir="ltr">' + esc(d) + '<button type="button" data-act="dom-del" data-i="' + i + '" aria-label="حذف">' + I('x') + '</button></span>';
         }).join('') + '<span class="ccw-add"><input class="ccw-in" dir="ltr" placeholder="example.com" data-dom-new><button type="button" class="ccw-btn sm" data-act="dom-add">' + I('plus') + 'إضافة</button></span></div>' : '') +
-        row('إخفاء الدردشة على الجوال', toggle('install.hideMobile')) +
-        row('تتبع الزوار', toggle('install.track'), 'يظهر زوار موقعك في صفحة «زوار الموقع». عند إيقافه تعمل الدردشة فقط.'));
+        '') +
+      note('إظهار الزر أو إخفاؤه، وقياس الزوار، في قسم <a href="#visibility" data-go="visibility">الظهور وقياس الزوار</a>.');
+  };
+
+  /* ---- the launcher button: one renderer for the section's samples and for the preview ---- */
+
+  function glyph(icon) {
+    if (icon === 'logo') return '<b class="pv-lb">C</b>';
+    if (icon === 'agent') return '<span class="pv-lagent">ن</span>';
+    if (icon === 'headset') return I('headset', 'pv-g st');
+    if (icon === 'square') return '<svg viewBox="0 0 24 24" class="pv-g" aria-hidden="true"><path fill="currentColor" d="M6 3.5h12A3.5 3.5 0 0 1 21.5 7v7.5A3.5 3.5 0 0 1 18 18h-5.2l-4.6 3.3c-.5.4-1.2 0-1.2-.6V18H6a3.5 3.5 0 0 1-3.5-3.5V7A3.5 3.5 0 0 1 6 3.5z"/>' +
+      '<rect x="7" y="8" width="10" height="1.8" rx=".9" fill="var(--lc)"/><rect x="7" y="11.6" width="6.5" height="1.8" rx=".9" fill="var(--lc)"/></svg>';
+    return '<svg viewBox="0 0 24 24" class="pv-g" aria-hidden="true"><path fill="currentColor" d="M12 2.8c-5.3 0-9.6 3.8-9.6 8.6 0 2.6 1.3 5 3.4 6.5l-.7 3.4c-.1.5.4.8.8.6l3.9-2.1c.7.1 1.4.2 2.2.2 5.3 0 9.6-3.8 9.6-8.6S17.3 2.8 12 2.8z"/>' +
+      '<circle cx="8" cy="11.4" r="1.3" fill="var(--lc)"/><circle cx="12" cy="11.4" r="1.3" fill="var(--lc)"/><circle cx="16" cy="11.4" r="1.3" fill="var(--lc)"/></svg>';
+  }
+  /* state: closed · unread · open · offline. demo = a static sample in the settings column. */
+  function lbtn(state, demo) {
+    var L = S.launcher, open = state === 'open', slider = L.style === 'slider' && !open;
+    var cls = 'pv-launch sz-' + L.size + ' sh-' + (slider ? 'pill' : L.shape) + (slider ? ' slider' : '') + (state === 'offline' ? ' is-off' : '');
+    var dot = L.presence && !open ? '<i class="pv-ldot' + (state === 'offline' ? ' off' : '') + '"></i>' : '';
+    var badge = L.badge && state === 'unread' ? '<em class="pv-lbadge">1</em>' : '';
+    var season = !open && SEASON[L.seasonal] ? '<span class="pv-season">' + SEASON[L.seasonal] + '</span>' : '';
+    var inner = open ? I('x', 'pv-g st') : glyph(L.icon) + (slider ? '<span>' + esc(L.message) + '</span>' : '');
+    var style = ' style="background:' + paint(L.color) + ';--lc:' + base(L.color) + '"';
+    if (demo) return '<span class="' + cls + '"' + style + '>' + inner + dot + badge + season + '</span>';
+    return '<button type="button" class="' + cls + '"' + style + ' data-pv="' + (open ? 'launcher' : 'home') + '" aria-label="' + (open ? 'إغلاق الدردشة' : 'فتح الدردشة') + '">' + inner + dot + badge + season + '</button>';
+  }
+  var LSTATES = [['closed', 'الحالة العادية'], ['unread', 'عند وصول رسالة'], ['open', 'أثناء فتح النافذة'], ['offline', 'خارج أوقات العمل']];
+  function showcase() {
+    return LSTATES.map(function (s) {
+      return '<div class="ccw-ls"><div class="ccw-ls-st">' + lbtn(s[0], true) + '</div><span>' + s[1] + '</span></div>';
+    }).join('');
+  }
+  var LICONS = [['chat', 'فقاعة محادثة'], ['square', 'رسالة'], ['headset', 'سماعة دعم'], ['logo', 'شعار الموقع'], ['agent', 'صورة موظف']];
+  function corner(k) {
+    var v = get(k);
+    return '<div class="ccw-corners" role="radiogroup">' + [['right', 'أسفل اليمين'], ['left', 'أسفل اليسار']].map(function (o) {
+      return '<button type="button" role="radio" class="ccw-corner" data-k="' + k + '" data-v="' + o[0] + '" aria-checked="' + (v === o[0]) + '"><span class="ccw-corner-s ' + o[0] + '"><i></i></span><small>' + o[1] + '</small></button>';
+    }).join('') + '</div>';
+  }
+
+  B.visibility = function () {
+    var L = S.launcher, T = S.track, mode = L.visibility, tracking = S.install.track;
+    var modes = [
+      ['visible', 'eye', 'ظاهر لكل الزوار', 'يظهر زر الدردشة في كل صفحات موقعك.'],
+      ['pages', 'pages', 'ظاهر في صفحات محددة', 'تحدد الصفحات التي يظهر فيها الزر أو يختفي.'],
+      ['hidden', 'eyeOff', 'مخفي، مع قياس الزوار', 'لا يرى الزائر أي زر، وتُسجَّل زيارته وتفاصيلها في «زوار الموقع».']
+    ];
+    var out = card('طريقة ظهور الدردشة', 'يعمل قياس الزوار في الحالات الثلاث ما دام مفعّلاً.',
+      '<div class="ccw-opts" role="radiogroup">' + modes.map(function (m) {
+        return '<button type="button" role="radio" class="ccw-opt" data-k="launcher.visibility" data-v="' + m[0] + '" aria-checked="' + (mode === m[0]) + '">' +
+          '<span class="ccw-opt-ic">' + I(m[1]) + '</span><span class="ccw-opt-t"><b>' + m[2] + '</b><small>' + m[3] + '</small></span><i class="ccw-opt-r"></i></button>';
+      }).join('') + '</div>' +
+      (mode === 'pages' ?
+        row('القاعدة', seg('launcher.rules.mode', [['show', 'يظهر في هذه الصفحات فقط'], ['hide', 'يختفي في هذه الصفحات']])) +
+        row('الصفحات', '<div class="ccw-chips">' + L.rules.paths.map(function (pth, i) {
+          return '<span class="ccw-chip" dir="ltr">' + esc(pth) + '<button type="button" data-act="path-del" data-i="' + i + '" aria-label="حذف">' + I('x') + '</button></span>';
+        }).join('') + '<span class="ccw-add"><input class="ccw-in" dir="ltr" placeholder="/pricing" data-path-new><button type="button" class="ccw-btn sm" data-act="path-add">' + I('plus') + 'إضافة</button></span></div>',
+          'اكتب مسار الصفحة، مثل ‎/pricing‎. استخدم * لكل الصفحات تحت مسار، مثل ‎/blog/*‎.') : '') +
+      (mode !== 'hidden' ?
+        row('إظهار الزر بعد', '<div class="ccw-xy"><label><input class="ccw-in" type="number" min="0" max="120" data-k="launcher.delay" value="' + L.delay + '"> ثانية من فتح الصفحة</label></div>', '0 يعني أن الزر يظهر فوراً.') +
+        row('إخفاء الزر خارج أوقات العمل', toggle('launcher.hideOffline'), 'عند تفعيل المساعد الذكي ليرد دائماً يُفضّل إبقاء الزر ظاهراً.') +
+        row('إخفاء الزر على الجوال', toggle('install.hideMobile'), 'يستمر قياس زوار الجوال.') : ''));
+
+    if (mode === 'hidden') {
+      var linkCode = '<a href="#clickchat">تحدث معنا</a>', apiCode = 'ClickChat.open();';
+      out += card('فتح الدردشة والزر مخفي', 'يبقى الزر مخفياً، ويمكن أن تُفتح نافذة الدردشة للزائر بإحدى الطرق التالية فقط.',
+        '<div class="ccw-list">' +
+        '<div class="ccw-mi"><span class="ccw-mi-ic">' + I('reply') + '</span><div><b>عند دعوة موظف للزائر</b><small>يختار الموظف الزائر من صفحة «زوار الموقع» ويرسل له رسالة، فتظهر نافذة الدردشة عنده.</small></div>' + toggle('launcher.hidden.invite') + '</div>' +
+        '<div class="ccw-mi"><span class="ccw-mi-ic">' + I('link') + '</span><div><b>من رابط أو زر في موقعك</b><small>أي رابط يشير إلى ‎#clickchat‎ يفتح الدردشة، مثل زر «تواصل معنا».</small>' +
+          (L.hidden.link ? '<div class="ccw-code sm"><code dir="ltr">' + esc(linkCode) + '</code><button type="button" class="ccw-btn sm" data-copy="' + esc(linkCode) + '">' + I('copy') + 'نسخ</button></div>' : '') + '</div>' + toggle('launcher.hidden.link', true) + '</div>' +
+        '<div class="ccw-mi"><span class="ccw-mi-ic">' + I('code') + '</span><div><b>من كود JavaScript</b><small>للمطوّر: يفتح الدردشة عند حدث يحدده، مثل إتمام الطلب.</small>' +
+          (L.hidden.api ? '<div class="ccw-code sm"><code dir="ltr">' + esc(apiCode) + '</code><button type="button" class="ccw-btn sm" data-copy="' + esc(apiCode) + '">' + I('copy') + 'نسخ</button></div>' : '') + '</div>' + toggle('launcher.hidden.api', true) + '</div>' +
+        '</div>');
+    }
+
+    var items = [
+      ['track.pages', 'pages', 'الصفحات ومدة البقاء', 'كل صفحة يفتحها الزائر، والمدة التي قضاها فيها، وترتيب تنقله.'],
+      ['track.source', 'globe', 'مصدر الزيارة', 'Google أو إعلان ممول أو سناب شات أو رابط مباشر، مع معاملات UTM.'],
+      ['track.device', 'monitor', 'الجهاز والمدينة', 'نوع الجهاز والمتصفح، والمدينة التي يتصفح منها.'],
+      ['track.scroll', 'scroll', 'القراءة والتفاعل', 'نسبة ما قرأه من كل صفحة، ووقت التفاعل الفعلي.'],
+      ['track.clicks', 'pointer', 'النقر على أزرار التواصل', 'زر الاتصال وزر واتساب وروابط البريد في موقعك.'],
+      ['privacy.captureForms', 'form', 'نماذج الموقع', 'يحفظ الاسم ورقم الجوال من نماذج موقعك ويربطهما بالزائر.'],
+      ['track.notify', 'bell', 'تنبيه عند عودة زائر مهتم', 'يُنبَّه الفريق عندما يعود زائر سبق أن فتح صفحة الأسعار أو بدأ محادثة.']
+    ];
+    out += card('قياس الزوار', mode === 'hidden' ? 'في الوضع المخفي يعمل الكود في الخلفية فقط، ولا يغيّر شكل موقعك ولا يؤثر في سرعته.' : 'ما يُسجَّل عن كل زائر ويظهر في صفحة «زوار الموقع».',
+      row('تتبع الزوار', toggle('install.track', true), tracking ? '' : 'متوقف: تعمل الدردشة فقط، ولا يظهر الزوار في «زوار الموقع».') +
+      (tracking ?
+        '<div class="ccw-stats"><div><b>1,284</b><span>زائراً خلال 7 أيام</span></div><div><b>3.1</b><span>صفحات في الزيارة</span></div><div><b>27%</b><span>زوار عائدون</span></div><div><b>2:48</b><span>متوسط مدة الزيارة</span></div>' +
+          '<a class="ccw-lnk" href="website-visitors.html">' + I('ext') + 'عرض زوار الموقع</a></div>' +
+        '<div class="ccw-list">' + items.map(function (it) {
+          return '<div class="ccw-mi"><span class="ccw-mi-ic">' + I(it[1]) + '</span><div><b>' + it[2] + '</b><small>' + it[3] + '</small></div>' + toggle(it[0]) + '</div>';
+        }).join('') + '</div>' +
+        note('يُطلب من الزائر الموافقة قبل القياس حسب إعداد <a href="#privacy" data-go="privacy">الخصوصية والموافقة</a>، ولا تُحفظ كلمات المرور ولا بيانات الدفع.') :
+        (mode === 'hidden' ? note('الزر مخفي والقياس متوقف، فلن يظهر أي أثر للكود في موقعك. فعّل تتبع الزوار ليعمل الوضع المخفي.', 'warn') : '')));
+    return out;
   };
 
   var SWATCHES = ['#0B1B3A', '#1E3A5F', '#334155', '#0F4C5C', '#14532D', '#7C2D12'];
@@ -240,22 +348,38 @@
     var sw = '<div class="ccw-sws">' + SWATCHES.map(function (c) {
       return '<button type="button" class="ccw-swatch" style="background:' + c + '" data-act="color" data-c="' + c + '" aria-label="' + c + '" aria-pressed="' + (L.color.mode === 'solid' && L.color.solid.toLowerCase() === c.toLowerCase()) + '"></button>';
     }).join('') + '<label class="ccw-swatch custom" title="لون مخصص"><input type="color" data-k="launcher.color.solid" value="' + esc(L.color.solid) + '"></label></div>';
-    return card('الشكل', '',
-        row('نوع الزر', seg('launcher.style', [['coin', 'دائري'], ['slider', 'شريط بنص']], true)) +
-        row('الأيقونة', seg('launcher.icon', [['chat', 'فقاعة محادثة'], ['headset', 'سماعة'], ['logo', 'شعار الموقع']])) +
+    var tiles = '<div class="ccw-itiles">' + LICONS.map(function (ic) {
+      return '<button type="button" class="ccw-itile" data-k="launcher.icon" data-v="' + ic[0] + '" aria-pressed="' + (L.icon === ic[0]) + '"><span class="ccw-itile-b" style="background:' + paint(L.color) + ';--lc:' + base(L.color) + '">' + glyph(ic[0]) + '</span><small>' + ic[1] + '</small></button>';
+    }).join('') + '</div>';
+    return (L.visibility === 'hidden' ? note('الزر مخفي حالياً من قسم <a href="#visibility" data-go="visibility">الظهور وقياس الزوار</a>. تُحفظ هذه الإعدادات وتُطبَّق عند إظهاره.', 'warn') : '') +
+      card('الزر كما يظهر في موقعك', 'حالات الزر الأربع. تتغير مع كل تعديل أدناه.',
+        '<div class="ccw-lshow' + (L.style === 'slider' ? ' wide' : '') + '" data-lshow>' + showcase() + '</div>' +
+        '<div class="ccw-inline"><button type="button" class="ccw-btn sm" data-act="replay">' + I('play') + 'تشغيل حركة الظهور</button><span class="ccw-hint">الزر ثابت في زاوية الشاشة، ولا يتحرك مع تمرير الصفحة.</span></div>') +
+      card('الشكل', '',
+        row('الأيقونة', tiles) +
+        row('نوع الزر', seg('launcher.style', [['coin', 'زر فقط'], ['slider', 'زر مع نص']], true), L.style === 'slider' ? 'يظهر نص «الرسالة بجانب الزر» داخل الزر.' : '') +
+        (L.style === 'coin' ? row('الإطار', seg('launcher.shape', [['circle', 'دائري'], ['rounded', 'مربع بحواف منحنية']], true)) : '') +
+        row('الحجم', seg('launcher.size', [['sm', 'صغير'], ['md', 'متوسط'], ['lg', 'كبير']], true), 'المتوسط هو الأنسب لأغلب المواقع.') +
         row('اللون', seg('launcher.color.mode', [['solid', 'لون واحد'], ['gradient', 'متدرج']], true) + (L.color.mode === 'solid' ? sw :
           '<div class="ccw-grad"><label>من <input type="color" data-k="launcher.color.from" value="' + esc(L.color.from) + '"></label><label>إلى <input type="color" data-k="launcher.color.to" value="' + esc(L.color.to) + '"></label></div>'),
-          'يُستخدم اللون نفسه في رأس نافذة الدردشة وفي أزرارها.') +
-        row('مظهر المناسبات', select('launcher.seasonal', [['none', 'بدون'], ['ramadan', 'رمضان 🌙'], ['eid', 'العيد 🎉'], ['national_day', 'اليوم الوطني 🇸🇦'], ['founding_day', 'يوم التأسيس'], ['new_year', 'العام الجديد']]), 'إضافة صغيرة على الزر خلال المناسبة.')) +
-      card('الرسالة بجانب الزر', '',
-        row('النص', input('launcher.message', ' maxlength="60"')) +
-        row('إخفاء الرسالة', toggle('launcher.hideMessage')) +
-        row('إخفاء الزر خارج أوقات العمل', toggle('launcher.hideOffline'), 'عند تفعيل المساعد الذكي ليرد دائماً يُفضّل إبقاء الزر ظاهراً.')) +
-      card('المكان', 'يمكن تحديد مكان مختلف على الجوال.',
-        row('على الكمبيوتر', seg('launcher.side', [['right', 'يمين'], ['left', 'يسار']]) +
+          'يُستخدم اللون نفسه في رأس نافذة الدردشة وفي أزرارها.')) +
+      card('ما يظهر على الزر', '',
+        row('مؤشر الاتصال', toggle('launcher.presence', true), 'نقطة خضراء عند توفر الموظفين، ورمادية خارج أوقات العمل.') +
+        row('عدد الرسائل الجديدة', toggle('launcher.badge', true), 'رقم صغير على الزر عند وصول رد لم يقرأه الزائر.') +
+        row('حركة الظهور', seg('launcher.motion', [['none', 'بدون حركة'], ['fade', 'ظهور هادئ']], true), 'يظهر الزر مرة واحدة عند فتح الصفحة، دون اهتزاز أو نبض يشتت الزائر.') +
+        row('مظهر المناسبات', select('launcher.seasonal', [['none', 'بدون'], ['ramadan', 'رمضان 🌙'], ['eid', 'العيد 🎉'], ['national_day', 'اليوم الوطني 🇸🇦'], ['founding_day', 'يوم التأسيس'], ['new_year', 'العام الجديد']], true), 'علامة صغيرة على الزر خلال المناسبة.')) +
+      card('الرسالة بجانب الزر', 'رسالة ترحيب قصيرة تظهر فوق الزر لتشجيع الزائر على بدء المحادثة.',
+        row('إظهار الرسالة', '<label class="ccw-sw"><input type="checkbox" data-act-inv="launcher.hideMessage"' + (L.hideMessage ? '' : ' checked') + '><i></i></label>') +
+        (L.hideMessage ? '' :
+          row('النص', input('launcher.message', ' maxlength="70"')) +
+          row('تظهر بعد', '<div class="ccw-xy"><label><input class="ccw-in" type="number" min="0" max="120" data-k="launcher.msgDelay" value="' + L.msgDelay + '"> ثانية</label></div>') +
+          row('مرة واحدة لكل زائر', toggle('launcher.msgOnce'), 'لا تتكرر بعد أن يغلقها الزائر أو يفتح الدردشة.'))) +
+      card('المكان', 'الزر ثابت في الزاوية التي تختارها، ويبقى في مكانه أثناء تمرير الصفحة.',
+        row('على الكمبيوتر', corner('launcher.side') +
           '<div class="ccw-xy"><label>من الجانب <input class="ccw-in" type="number" min="0" max="200" data-k="launcher.x" value="' + L.x + '"> بكسل</label><label>من الأسفل <input class="ccw-in" type="number" min="0" max="200" data-k="launcher.y" value="' + L.y + '"> بكسل</label></div>') +
-        row('على الجوال', seg('launcher.mside', [['right', 'يمين'], ['left', 'يسار']]) +
-          '<div class="ccw-xy"><label>من الجانب <input class="ccw-in" type="number" min="0" max="100" data-k="launcher.mx" value="' + L.mx + '"> بكسل</label><label>من الأسفل <input class="ccw-in" type="number" min="0" max="100" data-k="launcher.my" value="' + L.my + '"> بكسل</label></div>'));
+        row('على الجوال', corner('launcher.mside') +
+          '<div class="ccw-xy"><label>من الجانب <input class="ccw-in" type="number" min="0" max="100" data-k="launcher.mx" value="' + L.mx + '"> بكسل</label><label>من الأسفل <input class="ccw-in" type="number" min="0" max="100" data-k="launcher.my" value="' + L.my + '"> بكسل</label></div>',
+          'ارفع الزر إن كان في موقعك زر واتساب عائم أو شريط سفلي.'));
   };
 
   B.window = function () {
@@ -678,14 +802,29 @@
       '<div class="pv-cbtns"><button type="button" class="pv-btn" style="background:' + paint(S.launcher.color) + '">موافق</button><button type="button" class="pv-btn ghost">لا، شكراً</button></div></div></div></div>';
   }
 
-  function launcher(mobile) {
+  function launcher() {
     var L = S.launcher;
+    if (L.visibility === 'hidden') return '';
     if (L.hideOffline && !online) return '';
-    var ic = L.icon === 'logo' ? '<b class="pv-lb">C</b>' : I(L.icon === 'headset' ? 'headset' : 'chat');
-    var season = SEASON[L.seasonal] ? '<span class="pv-season">' + SEASON[L.seasonal] + '</span>' : '';
-    var msg = !L.hideMessage && view === 'launcher' && L.style === 'coin' ? '<span class="pv-bubble">' + esc(L.message) + '</span>' : '';
-    if (L.style === 'slider') return '<button type="button" class="pv-launch slider" data-pv="home" style="background:' + paint(L.color) + '">' + ic + '<span>' + esc(L.message) + '</span>' + season + '</button>';
-    return msg + '<button type="button" class="pv-launch" data-pv="' + (view === 'launcher' ? 'home' : 'launcher') + '" style="background:' + paint(L.color) + '" aria-label="فتح الدردشة">' + (view === 'launcher' ? ic : I('x')) + season + '</button>';
+    var open = view !== 'launcher';
+    var msg = !L.hideMessage && !open && L.style === 'coin' ?
+      '<div class="pv-bubble"><span class="pv-bav" style="background:' + paint(L.color) + '">ن</span><div><b>نورة · كليك آند مور</b><span>' + esc(L.message) + '</span></div><button type="button" class="pv-bx" aria-label="إغلاق الرسالة" data-pv="launcher">' + I('x') + '</button></div>' : '';
+    return msg + lbtn(open ? 'open' : !online ? 'offline' : msg ? 'unread' : 'closed');
+  }
+
+  /* what the hidden mode records, shown only in the preview */
+  function trackPanel() {
+    if (!S.install.track) return '<div class="pv-track off"><header><i></i><b>الزر مخفي والقياس متوقف</b></header><p>لا يُسجَّل شيء عن هذا الزائر.</p></div>';
+    var T = S.track, ev = [];
+    if (T.pages) ev.push(['pages', 'فتح الصفحة الرئيسية', 'الآن']);
+    if (T.source) ev.push(['globe', 'المصدر: إعلان Google · حملة «متاجر سلة»', 'الآن']);
+    if (T.device) ev.push(['monitor', 'آيفون · Safari · الرياض', 'الآن']);
+    if (T.scroll) ev.push(['scroll', 'قرأ 65% من الصفحة', '0:42']);
+    if (T.pages) ev.push(['pages', 'انتقل إلى ‎/pricing‎ · بقي 1:20', '1:05']);
+    if (T.clicks) ev.push(['pointer', 'نقر زر واتساب', '2:26']);
+    if (S.privacy.captureForms) ev.push(['form', 'أرسل نموذج «اطلب عرض سعر»', '2:58']);
+    return '<div class="pv-track"><header><i></i><b>وضع القياس</b><small>معاينة فقط، لا يراها الزائر</small></header>' +
+      (ev.length ? '<ul>' + ev.map(function (e) { return '<li>' + I(e[0]) + '<span>' + e[1] + '</span><time>' + e[2] + '</time></li>'; }).join('') + '</ul>' : '<p>اختر ما يُقاس من قسم «قياس الزوار».</p>') + '</div>';
   }
 
   function renderPreview() {
@@ -694,15 +833,19 @@
     var mobile = device === 'mobile';
     var L = S.launcher;
     var side = mobile ? L.mside : L.side, x = mobile ? L.mx : L.x, y = mobile ? L.my : L.y;
+    var path = L.visibility === 'pages' && L.rules.mode === 'show' && L.rules.paths[0] ? L.rules.paths[0].replace(/\*$/, '') : '';
+    var hiddenMode = L.visibility === 'hidden';
     var panel = { launcher: '', home: pvHome(), chat: pvChat(), form: pvForm(), help: pvHelp(), rating: pvRating(), consent: pvConsent() }[view];
     if (S.install.hideMobile && mobile) panel = '';
     var dock = 'style="' + (side === 'right' ? 'right' : 'left') + ':' + Math.round(x * 0.7) + 'px;bottom:' + Math.round(y * 0.7) + 'px"';
     var size = mobile ? 'full' : S.window.size;
     box.className = 'pv-site ' + device + (S.window.theme === 'dark' ? ' pv-dark' : '');
-    box.innerHTML = '<div class="pv-bar"><i></i><i></i><i></i><span dir="ltr">' + (S.install.domains[0] || 'example.com') + '</span></div>' +
-      '<div class="pv-page"><div class="pv-nav"><b>كليك آند مور</b><span></span><span></span><span></span></div><div class="pv-hero-s"><span></span><span></span><span class="s"></span></div><div class="pv-grid"><span></span><span></span><span></span></div></div>' +
-      (S.install.hideMobile && mobile ? '<p class="pv-hidden">الدردشة مخفية على الجوال</p>' :
-        '<div class="pv-dock ' + side + '" ' + dock + '>' + (panel ? '<div class="pv-panel ' + size + '">' + panel + '</div>' : '') + (panel && size === 'full' ? '' : launcher(mobile)) + '</div>');
+    box.innerHTML = '<div class="pv-bar"><i></i><i></i><i></i><span dir="ltr">' + (S.install.domains[0] || 'example.com') + esc(path) + '</span></div>' +
+      '<div class="pv-page"><div class="pv-nav"><b>كليك آند مور</b><span></span><span></span><span></span></div><div class="pv-hero-s"><span></span><span></span><span class="s"></span></div><div class="pv-grid"><span></span><span></span><span></span></div>' +
+      '<div class="pv-sec"><span></span><span></span><span class="w"></span></div><div class="pv-grid two"><span></span><span></span></div><div class="pv-sec"><span></span><span class="w"></span></div><div class="pv-foot"></div></div>' +
+      (S.install.hideMobile && mobile && !hiddenMode ? '<p class="pv-hidden">الزر مخفي على الجوال، ويستمر قياس الزوار</p>' :
+        '<div class="pv-dock ' + side + '" ' + dock + '>' + (panel ? '<div class="pv-panel ' + size + '">' + panel + '</div>' : '') + (panel && size === 'full' ? '' : launcher()) + '</div>') +
+      (hiddenMode && view === 'launcher' ? trackPanel() : '');
     var b = box.querySelector('[data-pv-body]');
     if (b) b.scrollTop = b.scrollHeight;
     root.querySelectorAll('[data-view]').forEach(function (el) { el.setAttribute('aria-selected', String(el.getAttribute('data-view') === view)); });
@@ -754,6 +897,11 @@
   function changed(re, keepConvo) {
     if (!keepConvo) convo = null;
     if (re) renderBody();
+    else if (page === 'launcher') {
+      var sh = root.querySelector('[data-lshow]');
+      if (sh) sh.innerHTML = showcase();
+      root.querySelectorAll('.ccw-itile-b').forEach(function (b) { b.style.background = paint(S.launcher.color); b.style.setProperty('--lc', base(S.launcher.color)); });
+    }
     renderMenu(); renderPreview(); renderSave();
   }
   function go(p) {
@@ -784,6 +932,7 @@
   });
   root.addEventListener('change', function (e) {
     var el = e.target, k = el.getAttribute('data-k');
+    if (el.hasAttribute('data-act-inv')) { set(el.getAttribute('data-act-inv'), !el.checked); changed(true, true); return; }
     if (k && el.type === 'checkbox') { set(k, el.checked); changed(el.hasAttribute('data-re'), !/^(bot|faqs|forms)/.test(k)); return; }
     if (el.matches('[data-upload]')) { addFiles(el.files); el.value = ''; return; }
     if (el.matches('[data-faq-import]')) { importFaqs(el.files[0]); el.value = ''; }
@@ -805,7 +954,10 @@
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function () { toast('نُسخ الكود'); }, function () { toast('تعذّر النسخ، انسخ الكود يدوياً'); });
       return;
     }
-    if (t.matches('[data-k][data-v]')) { set(t.getAttribute('data-k'), cast(t.getAttribute('data-k'), t.getAttribute('data-v'))); changed(true, !/^(bot|faqs)/.test(t.getAttribute('data-k'))); return; }
+    if (t.matches('[data-k][data-v]')) {
+      set(t.getAttribute('data-k'), cast(t.getAttribute('data-k'), t.getAttribute('data-v')));
+      if (t.getAttribute('data-k') === 'launcher.visibility' && S.launcher.visibility === 'hidden' && !S.install.track) { S.install.track = true; toast('فُعّل تتبع الزوار، لأن الوضع المخفي يعتمد عليه'); }
+      changed(true, !/^(bot|faqs)/.test(t.getAttribute('data-k'))); return; }
 
     var act = t.getAttribute('data-act');
     if (!act) return;
@@ -820,6 +972,20 @@
       case 'demo': e.preventDefault(); toast('في التطبيق تفتح صفحة تجريبية فيها الدردشة بالإعدادات المحفوظة.'); break;
       case 'recheck': toast('الكود مثبّت ويعمل على clickandmore.sa'); break;
       case 'mail-dev': toast('في التطبيق تُرسل الخطوات والكود إلى بريد المطوّر.'); break;
+      case 'replay': {
+        var sh = root.querySelector('[data-lshow]');
+        if (!sh) return;
+        if (S.launcher.motion === 'none') { toast('حركة الظهور متوقفة: يظهر الزر مباشرة دون حركة'); return; }
+        sh.classList.remove('play'); void sh.offsetWidth; sh.classList.add('play'); break;
+      }
+      case 'path-del': S.launcher.rules.paths.splice(i, 1); changed(true, true); break;
+      case 'path-add': {
+        var pi = root.querySelector('[data-path-new]'), pv = pi.value.trim().replace(/^https?:\/\/[^/]+/, '');
+        if (pv && pv.charAt(0) !== '/') pv = '/' + pv;
+        if (!/^\/[^\s]*$/.test(pv)) { toast('اكتب مسار صفحة صحيحاً، مثل /pricing'); pi.focus(); return; }
+        if (S.launcher.rules.paths.indexOf(pv) < 0) S.launcher.rules.paths.push(pv);
+        changed(true, true); break;
+      }
       case 'color': S.launcher.color.solid = t.getAttribute('data-c'); changed(true, true); break;
       case 'dom-del': S.install.domains.splice(i, 1); changed(true, true); break;
       case 'dom-add': {
@@ -898,6 +1064,7 @@
   root.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;
     if (e.target.matches('[data-try]')) { e.preventDefault(); root.querySelector('[data-act="try"]').click(); }
+    if (e.target.matches('[data-path-new]')) { e.preventDefault(); root.querySelector('[data-act="path-add"]').click(); }
     if (e.target.matches('[data-dom-new]')) { e.preventDefault(); root.querySelector('[data-act="dom-add"]').click(); }
     if (e.target.matches('[data-url-new]')) { e.preventDefault(); root.querySelector('[data-act="url-add"]').click(); }
   });
