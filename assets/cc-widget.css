@@ -446,7 +446,7 @@ button.pv-card { cursor: pointer; }
 .ccw-site-a { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* ---- visibility: mode tiles ---- */
-.ccw-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 8px; }
+.ccw-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 6px 0 8px; }
 .ccw-opt { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; border: 1px solid var(--w-line); border-radius: 12px; background: #fff; font: inherit; color: var(--w-body); text-align: start; cursor: pointer; }
 .ccw-opt:hover { border-color: #C9D3DF; }
 .ccw-opt[aria-checked="true"] { border-color: var(--w-navy); box-shadow: 0 0 0 1px var(--w-navy); background: var(--w-mist); }
@@ -533,3 +533,9 @@ button.pv-card { cursor: pointer; }
 .dark .ccw-h h1, .dark .ccw-card h3, .dark .ccw-crumb b, .dark .ccw-site-b h2 { color: #fff; }
 .dark .ccw-menu a[aria-current="page"], .dark .ccw-btn.pri, .dark .ccw-sw input:checked + i { background: #2B4C7E; border-color: #2B4C7E; }
 .dark .ccw-seg button[aria-checked="true"], .dark .ccw-pv-views button[aria-selected="true"] { background: #1f2a40; color: #fff; }
+
+/* opens on an action only */
+.ccw-act .ccw-in { width: 100%; max-width: 420px; margin-top: 8px; }
+.ccw-act .ccw-code { align-items: flex-start; }
+.ccw-act .ccw-code code { white-space: pre; overflow-x: auto; text-align: left; }
+.pv-actbtn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 3; padding: 10px 20px; border: 0; border-radius: 10px; background: #0B1B3A; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 4px rgba(18,201,155,.35); }

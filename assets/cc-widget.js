@@ -40,7 +40,7 @@
 
   var D = {
     install: { platform: 'website', domains: ['clickandmore.sa', 'www.clickandmore.sa'], restrict: true, hideMobile: false, track: true },
-    launcher: { visibility: 'visible', rules: { mode: 'show', paths: ['/pricing', '/services/*', '/contact'] }, delay: 0,
+    launcher: { visibility: 'visible', openSelector: '[data-clickchat-open]', rules: { mode: 'show', paths: ['/pricing', '/services/*', '/contact'] }, delay: 0,
       hidden: { invite: true, link: true, api: false },
       style: 'coin', shape: 'circle', size: 'md', presence: true, badge: true, motion: 'fade',
       color: { mode: 'solid', solid: '#0B1B3A', from: '#0B1B3A', to: '#1E3A5F' }, message: 'مرحباً، هل تحتاج إلى مساعدة؟ نحن متصلون الآن.', hideMessage: false, msgDelay: 5, msgOnce: true,
@@ -290,9 +290,10 @@
     var modes = [
       ['visible', 'eye', 'ظاهر لكل الزوار', 'يظهر زر الدردشة في كل صفحات موقعك.'],
       ['pages', 'pages', 'ظاهر في صفحات محددة', 'تحدد الصفحات التي يظهر فيها الزر أو يختفي.'],
-      ['hidden', 'eyeOff', 'مخفي، مع قياس الزوار', 'لا يرى الزائر أي زر، وتُسجَّل زيارته وتفاصيلها في «زوار الموقع».']
+      ['hidden', 'eyeOff', 'مخفي، مع قياس الزوار', 'لا يرى الزائر أي زر، وتُسجَّل زيارته وتفاصيلها في «زوار الموقع».'],
+      ['action', 'pointer', 'يفتح عند action فقط', 'لا تظهر الفقاعة العائمة، وتفتح الدردشة عند الضغط على زر في موقعك أو من الكود.']
     ];
-    var out = card('طريقة ظهور الدردشة', 'يعمل قياس الزوار في الحالات الثلاث ما دام مفعّلاً.',
+    var out = card('طريقة ظهور الدردشة', 'اختر هل يرى الزائر زر الدردشة، وفي أي صفحات، أو تفتح الدردشة من موقعك فقط. يستمر قياس الزوار في كل الحالات ما دام مفعّلاً.',
       '<div class="ccw-opts" role="radiogroup">' + modes.map(function (m) {
         return '<button type="button" role="radio" class="ccw-opt" data-k="launcher.visibility" data-v="' + m[0] + '" aria-checked="' + (mode === m[0]) + '">' +
           '<span class="ccw-opt-ic">' + I(m[1]) + '</span><span class="ccw-opt-t"><b>' + m[2] + '</b><small>' + m[3] + '</small></span><i class="ccw-opt-r"></i></button>';
@@ -303,13 +304,25 @@
           return '<span class="ccw-chip" dir="ltr">' + esc(pth) + '<button type="button" data-act="path-del" data-i="' + i + '" aria-label="حذف">' + I('x') + '</button></span>';
         }).join('') + '<span class="ccw-add"><input class="ccw-in" dir="ltr" placeholder="/pricing" data-path-new><button type="button" class="ccw-btn sm" data-act="path-add">' + I('plus') + 'إضافة</button></span></div>',
           'اكتب مسار الصفحة، مثل ‎/pricing‎. استخدم * لكل الصفحات تحت مسار، مثل ‎/blog/*‎.') : '') +
-      (mode !== 'hidden' ?
+      (mode !== 'hidden' && mode !== 'action' ?
         row('إظهار الزر بعد', '<div class="ccw-xy"><label><input class="ccw-in" type="number" min="0" max="120" data-k="launcher.delay" value="' + L.delay + '"> ثانية من فتح الصفحة</label></div>', '0 يعني أن الزر يظهر فوراً.') +
         row('إخفاء الزر خارج أوقات العمل', toggle('launcher.hideOffline'), 'عند تفعيل المساعد الذكي ليرد دائماً يُفضّل إبقاء الزر ظاهراً.') +
         row('إخفاء الزر على الجوال', toggle('install.hideMobile'), 'يستمر قياس زوار الجوال.') : ''));
 
+    if (mode === 'action') {
+      var btnCode = '<button data-clickchat-open>الدعم الفني</button>';
+      var evCode = "window.dispatchEvent(new CustomEvent('clickchat:open', {\n  detail: { name, phone, email, company, tenant, userId, page }\n}));\n// للإغلاق:\nwindow.dispatchEvent(new CustomEvent('clickchat:close'));";
+      var box = function (c) { return '<div class="ccw-code sm"><code dir="ltr">' + esc(c) + '</code><button type="button" class="ccw-btn sm" data-copy="' + esc(c) + '">' + I('copy') + 'نسخ</button></div>'; };
+      out += card('فتح الدردشة عند action', 'لا يظهر أي زر عائم، ولا تفتح الدردشة من نفسها ولا بدعوة من موظف. تفتح فقط بإحدى الطرق التالية.',
+        '<div class="ccw-list ccw-act">' +
+        '<div class="ccw-mi"><span class="ccw-mi-ic">' + I('pointer') + '</span><div><b>CSS selector للعناصر التي تفتح الدردشة (اختياري)</b><small>الضغط على أي عنصر يطابقه يفتح الدردشة، ومنها العناصر التي تُضاف للصفحة لاحقاً. العناصر التي تحمل <bdi dir="ltr">data-clickchat-open</bdi> تفتحها دائماً.</small>' +
+          '<input class="ccw-in" dir="ltr" maxlength="200" data-k="launcher.openSelector" aria-label="CSS selector" placeholder="[data-clickchat-open]" value="' + esc(L.openSelector == null ? '[data-clickchat-open]' : L.openSelector) + '"></div></div>' +
+        '<div class="ccw-mi"><span class="ccw-mi-ic">' + I('link') + '</span><div><b>زر في موقعك</b><small>أضف الخاصية إلى أي زر موجود في صفحتك.</small>' + box(btnCode) + '</div></div>' +
+        '<div class="ccw-mi"><span class="ccw-mi-ic">' + I('code') + '</span><div><b>من الكود، مع بيانات العميل</b><small>تُملأ بها خانات بدء المحادثة، وتظهر لموظف الدعم مع المحادثة. لا ترسل أي مفتاح سري من المتصفح.</small>' + box(evCode) + '</div></div>' +
+        '</div>');
+    }
     if (mode === 'hidden') {
-      var linkCode = '<a href="#clickchat">تحدث معنا</a>', apiCode = 'ClickChat.open();';
+      var linkCode = '<a href="#clickchat">تحدث معنا</a>', apiCode = '$clickwhats.chat.open();';
       out += card('فتح الدردشة والزر مخفي', 'يبقى الزر مخفياً، ويمكن أن تُفتح نافذة الدردشة للزائر بإحدى الطرق التالية فقط.',
         '<div class="ccw-list">' +
         '<div class="ccw-mi"><span class="ccw-mi-ic">' + I('reply') + '</span><div><b>عند دعوة موظف للزائر</b><small>يختار الموظف الزائر من صفحة «زوار الموقع» ويرسل له رسالة، فتظهر نافذة الدردشة عنده.</small></div>' + toggle('launcher.hidden.invite') + '</div>' +
@@ -351,7 +364,7 @@
     var tiles = '<div class="ccw-itiles">' + LICONS.map(function (ic) {
       return '<button type="button" class="ccw-itile" data-k="launcher.icon" data-v="' + ic[0] + '" aria-pressed="' + (L.icon === ic[0]) + '"><span class="ccw-itile-b" style="background:' + paint(L.color) + ';--lc:' + base(L.color) + '">' + glyph(ic[0]) + '</span><small>' + ic[1] + '</small></button>';
     }).join('') + '</div>';
-    return (L.visibility === 'hidden' ? note('الزر مخفي حالياً من قسم <a href="#visibility" data-go="visibility">الظهور وقياس الزوار</a>. تُحفظ هذه الإعدادات وتُطبَّق عند إظهاره.', 'warn') : '') +
+    return (L.visibility === 'hidden' || L.visibility === 'action' ? note('الزر مخفي حالياً من قسم <a href="#visibility" data-go="visibility">الظهور وقياس الزوار</a>. تُحفظ هذه الإعدادات وتُطبَّق عند إظهاره.', 'warn') : '') +
       card('الزر كما يظهر في موقعك', 'حالات الزر الأربع. تتغير مع كل تعديل أدناه.',
         '<div class="ccw-lshow' + (L.style === 'slider' ? ' wide' : '') + '" data-lshow>' + showcase() + '</div>' +
         '<div class="ccw-inline"><button type="button" class="ccw-btn sm" data-act="replay">' + I('play') + 'تشغيل حركة الظهور</button><span class="ccw-hint">الزر ثابت في زاوية الشاشة، ولا يتحرك مع تمرير الصفحة.</span></div>') +
@@ -804,7 +817,7 @@
 
   function launcher() {
     var L = S.launcher;
-    if (L.visibility === 'hidden') return '';
+    if (L.visibility === 'hidden' || L.visibility === 'action') return '';
     if (L.hideOffline && !online) return '';
     var open = view !== 'launcher';
     var msg = !L.hideMessage && !open && L.style === 'coin' ?
@@ -834,17 +847,18 @@
     var L = S.launcher;
     var side = mobile ? L.mside : L.side, x = mobile ? L.mx : L.x, y = mobile ? L.my : L.y;
     var path = L.visibility === 'pages' && L.rules.mode === 'show' && L.rules.paths[0] ? L.rules.paths[0].replace(/\*$/, '') : '';
-    var hiddenMode = L.visibility === 'hidden';
+    var hiddenMode = L.visibility === 'hidden', actionMode = L.visibility === 'action'; // action: a button of the site itself opens the chat
     var panel = { launcher: '', home: pvHome(), chat: pvChat(), form: pvForm(), help: pvHelp(), rating: pvRating(), consent: pvConsent() }[view];
-    if (S.install.hideMobile && mobile) panel = '';
+    if (S.install.hideMobile && mobile && !actionMode) panel = '';
     var dock = 'style="' + (side === 'right' ? 'right' : 'left') + ':' + Math.round(x * 0.7) + 'px;bottom:' + Math.round(y * 0.7) + 'px"';
     var size = mobile ? 'full' : S.window.size;
     box.className = 'pv-site ' + device + (S.window.theme === 'dark' ? ' pv-dark' : '');
     box.innerHTML = '<div class="pv-bar"><i></i><i></i><i></i><span dir="ltr">' + (S.install.domains[0] || 'example.com') + esc(path) + '</span></div>' +
       '<div class="pv-page"><div class="pv-nav"><b>كليك آند مور</b><span></span><span></span><span></span></div><div class="pv-hero-s"><span></span><span></span><span class="s"></span></div><div class="pv-grid"><span></span><span></span><span></span></div>' +
       '<div class="pv-sec"><span></span><span></span><span class="w"></span></div><div class="pv-grid two"><span></span><span></span></div><div class="pv-sec"><span></span><span class="w"></span></div><div class="pv-foot"></div></div>' +
-      (S.install.hideMobile && mobile && !hiddenMode ? '<p class="pv-hidden">الزر مخفي على الجوال، ويستمر قياس الزوار</p>' :
+      (S.install.hideMobile && mobile && !hiddenMode && !actionMode ? '<p class="pv-hidden">الزر مخفي على الجوال، ويستمر قياس الزوار</p>' :
         '<div class="pv-dock ' + side + '" ' + dock + '>' + (panel ? '<div class="pv-panel ' + size + '">' + panel + '</div>' : '') + (panel && size === 'full' ? '' : launcher()) + '</div>') +
+      (actionMode && view === 'launcher' ? '<button type="button" class="pv-actbtn" data-pv="home">الدعم الفني</button>' : '') +
       (hiddenMode && view === 'launcher' ? trackPanel() : '');
     var b = box.querySelector('[data-pv-body]');
     if (b) b.scrollTop = b.scrollHeight;
