@@ -1,5 +1,6 @@
 /* ClickChat inbox behaviour for the static snapshot:
-   rows open the conversation page, reply / internal-note switch, details panel toggle. */
+   rows open the conversation page, reply / internal-note switch, details panel toggle.
+   Kept in step with the live app (Click-Chat: Pages/Inbox/Wa.jsx), last pulled 30 Dec 2026. */
 (function () {
   'use strict';
 
@@ -7,12 +8,140 @@
   document.querySelectorAll('.cci-row[data-href]').forEach(function (row) {
     function go(e) {
       if (e.target.closest('button')) return; // the row's own options button
+      if (row.closest('.selecting')) { toggleSel(row); return; }
       window.location.href = row.getAttribute('data-href');
     }
     row.addEventListener('click', go);
     row.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); }
     });
+  });
+
+  /* ---------------------------------------------------------- list filters
+     One state (F) decides which rows show; the tab counts follow the chosen channel, as in the live app.
+     The page holds a slice of the inbox, so "all channels" keeps the real totals of the snapshot. */
+  var list = document.querySelector('.cci-list');
+  var F = { folder: 'open', channel: '', chip: 'الكل', label: '', dept: '', q: '' };
+  var CH_TITLE = { 'واتساب': 'WhatsApp', 'إنستجرام': 'Instagram', 'ماسنجر': 'Messenger', 'تيليجرام': 'Telegram', 'دردشة الموقع': 'دردشة الموقع' };
+  var DEPTS = ['المبيعات', 'الدعم الفني', ''];
+  var FOLDERS = { 'الكل': 'all', 'مفتوحة': 'open', 'مؤجلة': 'snoozed', 'مغلقة': 'closed', 'الأرشيف': 'archived' };
+  var allRows = list ? [].slice.call(list.querySelectorAll('.cci-row')) : [];
+  allRows.forEach(function (r, i) {
+    r.cciFolder = 'open';
+    r.cciDept = DEPTS[i % 3];
+    var ck = document.createElement('i'); ck.className = 'cci-ck'; ck.setAttribute('aria-hidden', 'true');
+    r.insertBefore(ck, r.firstChild);
+  });
+  function rtags(r) { var t = r.querySelector('.cci-rtags'); return t ? t.textContent : ''; }
+  var CHIPS = {
+    'محادثاتي': function (r) { return rtags(r).indexOf('غير مسندة') === -1; },
+    'غير مقروءة': function (r) { return r.classList.contains('is-unread'); },
+    'بانتظار ردك': function (r) { return rtags(r).indexOf('منذ') !== -1; },
+    'متأخرة': function (r) { return /منذ\s*\d+\s*[يس]/.test(rtags(r)); },
+    'المميزة': function (r) { return r.classList.contains('is-starred'); },
+    'غير معيّنة': function (r) { return rtags(r).indexOf('غير مسندة') !== -1; }
+  };
+  function inChannel(r) { return !F.channel || !!r.querySelector('[title="' + CH_TITLE[F.channel] + '"]'); }
+  function inFolder(r, f) { return f === 'all' ? r.cciFolder !== 'archived' && r.cciFolder !== 'deleted' : r.cciFolder === f; }
+  var ftabs = list ? [].slice.call(list.querySelectorAll('[role="tab"]')) : [];
+  var fchips = list ? [].slice.call(list.querySelectorAll('.cci-chips [aria-pressed]')) : [];
+  function chipName(b) { return (b.cciName = b.cciName || Object.keys(CHIPS).filter(function (k) { return b.textContent.indexOf(k) !== -1; })[0] || 'الكل'); }
+  function tabName(t) { return (t.querySelector('span.relative') || t).textContent.trim(); }
+  var noneEl = null;
+  function applyList() {
+    if (!list || !allRows.length) return;
+    var any = 0;
+    allRows.forEach(function (r) {
+      var ok = inFolder(r, F.folder) && inChannel(r) && (!CHIPS[F.chip] || CHIPS[F.chip](r)) &&
+        (!F.label || rtags(r).indexOf(F.label) !== -1) && (!F.dept || r.cciDept === F.dept) && (!F.q || r.textContent.toLowerCase().indexOf(F.q) !== -1);
+      r.classList.toggle('is-gone', !ok);
+      if (ok) any++;
+    });
+    ftabs.forEach(function (t) {
+      var f = FOLDERS[tabName(t)], n = allRows.filter(function (r) { return inFolder(r, f) && inChannel(r); }).length;
+      var c = t.querySelector('span.relative + span.relative');
+      if (t.cciBase === undefined) t.cciBase = c ? +c.textContent - n : 0; // conversations that are not on this page
+      if (!F.channel) n += t.cciBase;
+      if (!c && n) { c = document.createElement('span'); c.className = 'relative'; t.appendChild(c); }
+      if (c) { c.textContent = n; c.hidden = !n; c.style.display = n ? '' : 'none'; }
+      t.setAttribute('aria-selected', F.folder === f ? 'true' : 'false');
+    });
+    fchips.forEach(function (b) { b.setAttribute('aria-pressed', chipName(b) === F.chip ? 'true' : 'false'); });
+    var fb = list.querySelector('[aria-label="فلترة"]'); if (fb) fb.classList.toggle('is-filtered', !!(F.label || F.dept));
+    if (!noneEl) {
+      noneEl = document.createElement('div'); noneEl.className = 'cci-none-here';
+      noneEl.innerHTML = 'لا توجد محادثات هنا.<button type="button">امسح الفلاتر</button>';
+      noneEl.querySelector('button').addEventListener('click', function () {
+        F = { folder: 'all', channel: '', chip: 'الكل', label: '', dept: '', q: '' };
+        var si = list.querySelector('.cci-srow input'); if (si) si.value = '';
+        if (chan) { chan.querySelector('span').textContent = 'كل القنوات'; chan.classList.remove('filtered'); }
+        document.querySelectorAll('.cci-menu [data-label], [data-f-label], [data-f-dept]').forEach(function (b) {
+          b.setAttribute('aria-checked', b.getAttribute('data-label') === 'كل القنوات' || b.getAttribute('data-f-label') === '' || b.getAttribute('data-f-dept') === '' ? 'true' : 'false');
+        });
+        applyList();
+      });
+      allRows[0].parentNode.appendChild(noneEl);
+    }
+    noneEl.hidden = any > 0;
+  }
+  ftabs.forEach(function (t) { t.addEventListener('click', function () { F.folder = FOLDERS[tabName(t)] || 'open'; applyList(); }); });
+  fchips.forEach(function (b) { b.addEventListener('click', function () { F.chip = chipName(b); applyList(); }); });
+  var listQ = list && list.querySelector('.cci-srow input');
+  if (listQ) listQ.addEventListener('input', function () { F.q = listQ.value.trim().toLowerCase(); applyList(); });
+
+  /* the list's own menu and the labels / departments filter */
+  var lmenus = document.querySelectorAll('.cci-lmenu');
+  function closeL() { lmenus.forEach(function (m) { if (!m.hidden) { m.hidden = true; if (m.cciBtn) m.cciBtn.setAttribute('aria-expanded', 'false'); } }); }
+  [['list', '.cci-lhead [aria-label="القائمة"]'], ['filter', '[aria-label="فلترة"]']].forEach(function (p) {
+    var btn = list && list.querySelector(p[1]), m = document.querySelector('[data-lmenu="' + p[0] + '"]');
+    if (!btn || !m) return;
+    m.cciBtn = btn; btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false');
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var was = !m.hidden; closeL(); closeRmenu(); if (was) return;
+      m.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      var r = btn.getBoundingClientRect();
+      m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + 'px';
+      m.style.top = Math.min(r.bottom + 4, window.innerHeight - m.offsetHeight - 8) + 'px';
+      m.querySelector('a, button').focus();
+    });
+    m.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var b = e.target.closest('button'); if (!b) return;
+      var act = b.getAttribute('data-list-act');
+      if (act === 'select') setSelecting(true);
+      else if (act === 'new') { var nb = list.querySelector('[aria-label^="رسالة جديدة"]'); if (nb) nb.click(); }
+      ['label', 'dept'].forEach(function (k) {
+        if (!b.hasAttribute('data-f-' + k)) return;
+        F[k] = b.getAttribute('data-f-' + k);
+        m.querySelectorAll('[data-f-' + k + ']').forEach(function (o) { o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
+        applyList();
+      });
+      closeL();
+    });
+  });
+  document.addEventListener('click', closeL);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { lmenus.forEach(function (m) { if (!m.hidden) { closeL(); m.cciBtn.focus(); } }); } });
+
+  /* several conversations at once */
+  var selbar = document.querySelector('.cci-selbar');
+  if (selbar && list) list.appendChild(selbar);
+  function picked() { return allRows.filter(function (r) { return r.classList.contains('is-sel'); }); }
+  function paintSel() { selbar.querySelector('b').textContent = picked().length + ' محددة'; }
+  function toggleSel(row) { row.classList.toggle('is-sel'); row.setAttribute('aria-selected', row.classList.contains('is-sel') ? 'true' : 'false'); paintSel(); }
+  function setSelecting(on) {
+    list.classList.toggle('selecting', on); selbar.hidden = !on;
+    allRows.forEach(function (r) { r.classList.remove('is-sel'); r.removeAttribute('aria-selected'); });
+    paintSel();
+  }
+  if (selbar) selbar.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sel]'); if (!b) return;
+    var k = b.getAttribute('data-sel'), rows = picked();
+    if (k === 'cancel') { setSelecting(false); return; }
+    if (!rows.length) return;
+    if (k === 'delete' && !window.confirm('حذف ' + rows.length + ' محادثة نهائيًا؟\nتُمسح كل رسائلها وملاحظاتها ولا يمكن استرجاعها.')) return;
+    moveRows(rows, k === 'close' ? 'closed' : 'deleted', k === 'close' ? 'أُغلقت ' + rows.length + ' محادثة' : 'حُذفت المحادثة نهائيًا', k === 'close');
+    setSelecting(false);
   });
 
   /* ---------------------------------------------------------- channel / number menu */
@@ -37,6 +166,8 @@
         var label = item.getAttribute('data-label');
         chan.querySelector('span').textContent = label;
         chan.classList.toggle('filtered', label !== 'كل القنوات');
+        F.channel = label === 'كل القنوات' ? '' : label;
+        applyList();
       }
       setMenu(false);
       chan.focus();
@@ -71,24 +202,29 @@
     if (on && !el && btn) { el = document.createElement('span'); el.className = cls; el.innerHTML = svg; btn.parentNode.insertBefore(el, btn); }
     if (!on && el) el.remove();
   }
-  function hideRow(row, msg) {
-    var wasActive = row.classList.contains('is-active');
-    row.classList.add('is-gone');
-    ltoastShow(msg, function () { row.classList.remove('is-gone'); ltoastShow('أُعيدت المحادثة إلى القائمة'); });
-    return wasActive;
+  /** Move rows to another folder (closed, archived, …), with an undo unless they were deleted. */
+  function moveRows(rows, folder, msg, undo) {
+    var was = rows.map(function (r) { return [r.cciFolder, r.cciIgnored]; });
+    rows.forEach(function (r) { r.cciFolder = folder; });
+    applyList();
+    ltoastShow(msg, undo === false ? null : function () {
+      rows.forEach(function (r, i) { r.cciFolder = was[i][0]; r.cciIgnored = was[i][1]; });
+      applyList(); ltoastShow('أُعيدت المحادثة إلى القائمة');
+    });
   }
+  function rowName(row) { var b = row.querySelector('bdi'); return b ? b.textContent : ''; }
   function rowAct(act, row) {
     var vis = row.getAttribute('data-visitor');
     var href = (row.getAttribute('data-href') || '').split('#')[0];
     var ico = function (n) { var b = rmenu && rmenu.querySelector('[data-row-act="' + n + '"] svg'); return b ? b.outerHTML : ''; };
     switch (act) {
-      case 'ignore': hideRow(row, 'تم تجاهل المحادثة، وسجلها محفوظ في ملف الزائر وفي «المغلقة»'); break;
-      case 'close': hideRow(row, 'أُغلقت المحادثة ونُقلت إلى «المغلقة»'); break;
-      case 'archive': hideRow(row, 'تمت أرشفة المحادثة، وستعود عند مراسلة العميل'); break;
+      case 'open': window.location.href = href; break;
+      case 'ignore': moveRows([row], 'archived', 'تم تجاهل محادثة ' + rowName(row) + '. السجل محفوظ في الأرشيف.'); row.cciIgnored = true; break;
+      case 'undismiss': row.cciIgnored = false; moveRows([row], 'open', 'أُعيدت المحادثة إلى الوارد', false); break;
+      case 'close': if (row.cciFolder === 'closed') moveRows([row], 'open', 'أعيد فتح المحادثة'); else moveRows([row], 'closed', 'أُغلقت المحادثة'); break;
+      case 'archive': if (row.cciFolder === 'archived') { row.cciIgnored = false; moveRows([row], 'open', 'استُرجعت المحادثة'); } else moveRows([row], 'archived', 'نُقلت المحادثة إلى الأرشيف'); break;
       case 'delete':
-        if (window.confirm('حذف المحادثة نهائياً؟ ستُحذف جميع الرسائل والملاحظات من النظام ولا يمكن استرجاعها.')) {
-          row.classList.add('is-gone'); ltoastShow('تم حذف المحادثة نهائياً (للعرض فقط)');
-        }
+        if (window.confirm('حذف محادثة ' + rowName(row) + ' نهائيًا؟\nتُمسح كل رسائلها وملاحظاتها من النظام ولا يمكن استرجاعها. تبقى الرسائل عند العميل كما هي.')) moveRows([row], 'deleted', 'حُذفت المحادثة نهائيًا', false);
         break;
       case 'pin': row.classList.toggle('is-pinned'); rowIcon(row, 'cci-rpin', row.classList.contains('is-pinned'), ico('pin'));
         if (row.classList.contains('is-pinned')) row.parentNode.insertBefore(row, row.parentNode.querySelector('.cci-row'));
@@ -101,7 +237,7 @@
         if (on && !badge && ob) { badge = document.createElement('span'); badge.className = 'cci-unread'; badge.textContent = '1'; ob.parentNode.insertBefore(badge, ob); }
         if (!on && badge) badge.remove();
         ltoastShow(on ? 'تم تمييز المحادثة كغير مقروءة' : 'تم تمييز المحادثة كمقروءة'); break;
-      case 'block': ltoastShow(vis ? 'تم حظر الزائر من دردشة الموقع' : 'تم حظر الرقم من الردود الآلية'); break;
+      case 'block': ltoastShow(vis ? 'تم حظر الزائر من دردشة الموقع' : 'حُظر الرقم من الردود الآلية'); break;
       case 'transfer': window.location.href = href + '#transfer'; break;
       case 'snooze': window.location.href = href + '#snooze'; break;
       case 'handoff': window.location.href = href + '#handoff'; break;
@@ -117,14 +253,14 @@
         if (!e.target.closest('[aria-label="خيارات المحادثة"]')) return;
         e.stopPropagation();
         var reopen = rmenu.hidden || mrow !== row;
-        closeRmenu();
+        closeRmenu(); closeL();
         if (!reopen) return;
         mrow = row; row.classList.add('menu-open');
         var vis = row.getAttribute('data-visitor');
-        rmenu.querySelectorAll('.cci-rmenu-vis').forEach(function (g) { g.hidden = g.getAttribute('data-vis') !== vis; });
+        rmenu.querySelectorAll('.cci-rmenu-vis').forEach(function (g) { g.hidden = g.getAttribute('data-vis') !== (row.cciIgnored ? 'ignored' : row.cciFolder === 'archived' ? '' : vis); });
         rmenu.querySelectorAll('[data-on]').forEach(function (b) {
           var act = b.getAttribute('data-row-act');
-          var on = row.classList.contains(act === 'pin' ? 'is-pinned' : act === 'star' ? 'is-starred' : 'is-unread');
+          var on = act === 'close' ? row.cciFolder === 'closed' : act === 'archive' ? row.cciFolder === 'archived' : row.classList.contains(act === 'pin' ? 'is-pinned' : act === 'star' ? 'is-starred' : 'is-unread');
           if (!b.hasAttribute('data-off')) b.setAttribute('data-off', b.querySelector('span').textContent);
           b.querySelector('span').textContent = on ? b.getAttribute('data-on') : b.getAttribute('data-off');
         });
@@ -149,6 +285,7 @@
     window.addEventListener('resize', closeRmenu);
     document.querySelectorAll('.cci-list .overflow-y-auto').forEach(function (l) { l.addEventListener('scroll', closeRmenu, { passive: true }); });
   }
+  applyList();
   if (ltoast) ltoast.querySelector('button').addEventListener('click', function () { var f = undoFn; undoFn = null; ltoast.hidden = true; if (f) f(); });
 
   var conv = document.querySelector('.cci-conv');
@@ -222,7 +359,7 @@
         var note = tab.getAttribute('data-mode') === 'note';
         tabs.forEach(function (t) { t.setAttribute('aria-selected', t === tab ? 'true' : 'false'); });
         box.classList.toggle('is-note', note);
-        ta.placeholder = note ? 'ملاحظة داخلية، العميل لا يراها… اذكر زملاءك بـ @' : 'اكتب رسالة… أو / للردود الجاهزة';
+        ta.placeholder = note ? 'ملاحظة داخلية، العميل لا يراها' : 'اكتب رسالة أو / للردود السريعة';
         ta.focus();
         grow();
       });
@@ -410,7 +547,7 @@
     var timer = null, secs = 0;
     function stopRec() {
       clearInterval(timer); timer = null;
-      box.classList.remove('is-rec'); rec.hidden = true;
+      box.classList.remove('is-rec'); rec.classList.remove('paused'); rec.hidden = true;
       ta.focus();
     }
     send.addEventListener('click', function () {
@@ -420,6 +557,7 @@
       recWave.innerHTML = ''; recTime.textContent = '0:00';
       var tick = 0;
       timer = setInterval(function () {
+        if (rec.classList.contains('paused')) return;
         var bar = document.createElement('i');
         bar.style.height = (20 + Math.round(Math.random() * 80)) + '%';
         recWave.appendChild(bar);
@@ -429,6 +567,12 @@
       rec.querySelector('.cci-rec-send').focus();
     });
     rec.querySelector('.cci-rec-x').addEventListener('click', stopRec);
+    rec.querySelector('.cci-rec-p').addEventListener('click', function () {
+      var p = rec.classList.toggle('paused');
+      rec.querySelector('.cci-rec-dot').classList.toggle('paused', p);
+      rec.querySelector('small').textContent = p ? 'التسجيل متوقف مؤقتاً' : 'جاري التسجيل…';
+      this.setAttribute('aria-label', p ? 'استكمال' : 'إيقاف مؤقت'); this.title = p ? 'استكمال' : 'إيقاف مؤقت';
+    });
     rec.querySelector('.cci-rec-send').addEventListener('click', function () {
       var t = recTime.textContent;
       stopRec();
@@ -439,16 +583,23 @@
   /* ========================================================== conversation options
      Popovers (data-pop), dialogs (data-open / data-modal), toasts (data-toast), message actions,
      search in chat, quick replies, emoji, AI suggestion, website-visitor states + WhatsApp handoff. */
-  var thread = conv.querySelector('.cci-thread');
+  var web = conv.getAttribute('data-kind') === 'web';
+  var ME = 'عبدالمنعم امين';
+  var state = conv.getAttribute('data-st'), before = null, blocked = false;
   var scroll = conv.querySelector('.cci-scroll');
   var toastEl = conv.querySelector('.cci-toast');
   var toastT = null;
-  function toast(text) {
+  function toast(text, undo) {
     if (!toastEl) return;
     toastEl.textContent = text;
+    if (undo) {
+      var u = document.createElement('button'); u.type = 'button'; u.textContent = 'تراجع';
+      u.addEventListener('click', function () { toastEl.hidden = true; undo(); });
+      toastEl.appendChild(u);
+    }
     toastEl.hidden = false;
     clearTimeout(toastT);
-    toastT = setTimeout(function () { toastEl.hidden = true; }, 2600);
+    toastT = setTimeout(function () { toastEl.hidden = true; }, undo ? 6000 : 2600);
   }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function now() { var d = new Date(), h = d.getHours(), m = String(d.getMinutes()).padStart(2, '0'); return (h % 12 || 12) + ':' + m + (h < 12 ? ' ص' : ' م'); }
@@ -505,6 +656,7 @@
       e.stopPropagation();
       var t = conv.querySelector('[data-pop="' + b.getAttribute('data-pop-proxy') + '"]');
       if (!t) return;
+      closePop(); hideMenu();
       t.click();
     });
   });
@@ -539,14 +691,10 @@
       b.addEventListener('click', function () {
         var name = b.getAttribute('data-transfer');
         var note = trPop.querySelector('.cci-pnote').value.trim();
-        var pill = conv.querySelector('[data-pop="transfer"]');
-        pill.querySelector('.cci-pl').textContent = name || 'غير مسندة';
-        var mini = pill.querySelector('.cci-mini');
-        mini.textContent = b.getAttribute('data-initials') || '؟';
-        conv.querySelectorAll('.cci-owner-n').forEach(function (o) { o.textContent = name || 'غير مسندة'; });
-        conv.querySelectorAll('.cci-owner .cci-mini').forEach(function (o) { o.textContent = b.getAttribute('data-initials') || '؟'; });
+        setOwner(name, b.getAttribute('data-initials'));
+        if (!web) { if (!name) setState('unassigned'); else setState(state === 'unassigned' ? 'open' : state); }
         append('sys', '<span>' + (name ? 'حُوّلت المحادثة إلى ' + esc(name) + (note ? ' · «' + esc(note) + '»' : '') : 'أُلغي إسناد المحادثة') + '</span>');
-        toast(name ? 'تم التحويل' : 'أُلغي الإسناد');
+        toast(name ? 'تم التحويل' : 'أُلغي الإسناد'); 
         trPop.querySelector('.cci-pnote').value = '';
         closePop();
       });
@@ -554,14 +702,19 @@
   }
 
   /* snooze */
+  function snooze(when) {
+    var why = conv.querySelector('.cci-snz-why'), reason = why ? why.value.trim() : '';
+    conv.querySelectorAll('.cci-snz-t').forEach(function (t) { t.textContent = when + (reason ? ' · ' + reason : ''); });
+    if (why) why.value = '';
+    closePop();
+    setState('snoozed');
+    append('sys', '<span>أُجّلت المحادثة حتى ' + esc(when) + ' بواسطة ' + ME + '</span>');
+    toast('أُجلت المحادثة');
+  }
+  conv.querySelectorAll('[data-act="unsnooze"]').forEach(function (b) { b.addEventListener('click', function () { setState('open'); toast('رجعت المحادثة للمفتوحة'); }); });
   conv.querySelectorAll('[data-snooze]').forEach(function (b) {
     b.addEventListener('click', function () {
-      var when = b.getAttribute('data-snooze');
-      var st = conv.querySelector('.cci-st-v'); if (st) st.textContent = 'مؤجلة';
-      var sub = conv.querySelector('.cci-sub-t'); if (sub) sub.textContent = 'مؤجلة حتى ' + when;
-      append('sys', '<span>أُجّلت المحادثة حتى ' + esc(when) + '، وستعود فور مراسلة العميل</span>');
-      toast('أُجلت المحادثة حتى ' + when);
-      closePop();
+      snooze(b.getAttribute('data-snooze'));
     });
   });
   var dt = conv.querySelector('.cci-pdate input');
@@ -569,22 +722,82 @@
     if (!dt.value) return;
     var d = new Date(dt.value);
     var when = d.toLocaleString('ar-SA-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
-    append('sys', '<span>أُجّلت المحادثة حتى ' + esc(when) + '</span>');
-    toast('أُجلت المحادثة');
-    closePop();
+    snooze(when);
   });
 
-  /* close / reopen */
-  var closed = false;
+  /* close / reopen / archive / block */
+  function reopenNow() { setState(web ? (before && before !== 'closed' ? before : 'online') : 'open'); toast('أعيد فتح المحادثة'); }
   conv.querySelectorAll('[data-act="close"]').forEach(function (b) {
     b.addEventListener('click', function () {
-      closed = !closed;
-      conv.querySelectorAll('[data-act="close"] span').forEach(function (s) { s.textContent = closed ? 'إعادة فتح' : (s.closest('.cci-links') ? 'إغلاق المحادثة' : 'إغلاق'); });
-      var st = conv.querySelector('.cci-st-v'); if (st) st.textContent = closed ? 'مغلقة' : 'مفتوحة';
-      append('sys', '<span>' + (closed ? 'أُغلقت المحادثة' : 'أُعيد فتح المحادثة') + '</span>');
-      toast(closed ? 'أُغلقت المحادثة' : 'أعيد فتح المحادثة');
+      closePop();
+      if (state === 'closed') { reopenNow(); return; }
+      setState('closed');
+      toast('أُغلقت المحادثة', reopenNow);
     });
   });
+  conv.querySelectorAll('[data-act="archive"]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      closePop(); setState('closed');
+      conv.querySelector('.cci-done-t').textContent = 'محادثة مؤرشفة';
+      toast('نُقلت المحادثة إلى الأرشيف', reopenNow);
+    });
+  });
+  conv.querySelectorAll('[data-act="reopen"]').forEach(function (b) { b.addEventListener('click', function () { closePop(); reopenNow(); ta.focus(); }); });
+  conv.querySelectorAll('[data-act="reopen-tpl"]').forEach(function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); openModal('template', true); }); });
+  function setBlocked(on) {
+    blocked = on;
+    conv.querySelectorAll('[data-blocked]').forEach(function (x) { x.hidden = !on; });
+    conv.querySelectorAll('[data-act="block"] span').forEach(function (x) {
+      if (!x.cciOff) x.cciOff = x.textContent;
+      x.textContent = on ? 'إلغاء ' + x.cciOff : x.cciOff;
+    });
+  }
+  conv.querySelectorAll('[data-act="block"]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      closePop();
+      setBlocked(!blocked);
+      if (state === 'blocked' && !blocked) setState('open');
+      toast(web ? (blocked ? 'تم حظر الزائر: لا رسائل ولا مكالمات من الموقع.' : 'يستطيع الزائر الكتابة والاتصال من جديد.') : (blocked ? 'حُظر الرقم من الردود الآلية' : 'أُلغي حظر الرقم'));
+    });
+  });
+  conv.querySelectorAll('[data-act="copylink"]').forEach(function (b) {
+    b.addEventListener('click', function () { closePop(); try { navigator.clipboard.writeText(location.href.split('#')[0]); } catch (x) {} toast('تم نسخ الرابط'); });
+  });
+  conv.querySelectorAll('[data-act="pdf"]').forEach(function (b) { b.addEventListener('click', function () { closePop(); toast('يُفتح نص المحادثة في نافذة جديدة لحفظه PDF (للعرض فقط)'); }); });
+  conv.querySelectorAll('[data-info-open]').forEach(function (b) { b.addEventListener('click', function () { closePop(); setInfo(true); }); });
+
+  /* ---------------------------------------------------------- the customer: tags and notes in the details panel */
+  var utags = conv.querySelector('[data-utags]');
+  if (utags) utags.addEventListener('click', function (e) {
+    var rm = e.target.closest('[data-utag-rm]');
+    if (rm) { rm.closest('.cci-tag').remove(); return; }
+    var add = e.target.closest('[data-utag-add]');
+    if (!add || utags.querySelector('input')) return;
+    var inp = document.createElement('input');
+    inp.className = 'cci-input'; inp.maxLength = 64; inp.placeholder = 'اكتب الوسم ثم Enter'; inp.setAttribute('aria-label', 'إضافة وسم');
+    utags.appendChild(inp); inp.focus();
+    inp.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { ev.stopPropagation(); inp.remove(); add.focus(); return; }
+      if (ev.key !== 'Enter' || ev.isComposing) return;
+      ev.preventDefault();
+      var name = inp.value.trim(); if (!name) return;
+      var t = document.createElement('span'); t.className = 'cci-tag'; t.style.cssText = 'background:#EAF1FF;color:#2554C7';
+      t.innerHTML = esc(name) + '<button type="button" data-utag-rm aria-label="إزالة ' + esc(name) + '">✕</button>';
+      utags.insertBefore(t, add); inp.remove(); add.focus();
+    });
+  });
+  var cnote = conv.querySelector('.cci-cnote'), cadd = conv.querySelector('[data-act="cnote"]');
+  if (cnote && cadd) {
+    cnote.addEventListener('input', function () { cadd.disabled = !cnote.value.trim(); });
+    cnote.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) cadd.click(); });
+    cadd.addEventListener('click', function () {
+      var n = document.createElement('div'); n.className = 'cci-note';
+      n.innerHTML = '<header><b>' + ME + '</b> · ' + now() + '<button type="button" data-cnote-rm aria-label="حذف">✕</button></header>' + esc(cnote.value.trim());
+      conv.querySelector('.cci-cnotes').prepend(n);
+      cnote.value = ''; cadd.disabled = true;
+    });
+    conv.querySelector('.cci-cnotes').addEventListener('click', function (e) { var b = e.target.closest('[data-cnote-rm]'); if (b) b.closest('.cci-note').remove(); });
+  }
 
   /* generic: data-toast, data-flip (toggle a menu label) */
   conv.addEventListener('click', function (e) {
@@ -603,14 +816,20 @@
 
   /* ---------------------------------------------------------- dialogs */
   var lastFocus = null;
-  function openModal(key) {
+  function openModal(key, reopening) {
     var m = conv.querySelector('[data-modal="' + key + '"]');
     if (!m) return;
     closePop();
     closeAtt();
     lastFocus = document.activeElement;
     m.hidden = false;
-    if (key === 'template') renderTpl();
+    if (key === 'template') { // the same picker sends a template, or reopens a closed conversation with one
+      renderTpl();
+      m.cciReopen = !!reopening;
+      m.querySelector('header b').textContent = reopening ? 'إعادة فتح المحادثة بقالب' : 'إرسال قالب معتمد';
+      m.querySelector('.cci-dlg > footer .cci-hint').textContent = reopening ? 'تُعاد المحادثة مفتوحة وتُسند لك بعد قبول القالب.' : 'بعد انتهاء نافذة الـ 24 ساعة، القالب المعتمد هو الطريقة الوحيدة للتواصل.';
+      m.querySelector('[data-send="template"]').lastChild.textContent = reopening ? 'إعادة الفتح وإرسال القالب' : 'إرسال القالب';
+    }
     var f = m.querySelector('input[type="search"], input:checked, input, button.cci-btn:not(.ghost)');
     if (f) f.focus();
   }
@@ -680,7 +899,7 @@
     template: function (m) {
       var r = m.querySelector('input[name="cci-tp"]:checked');
       append('out', '<span class="cci-tplb">قالب · <bdi dir="ltr">' + esc(r.dataset.name) + '</bdi></span>' + m.querySelector('.cci-tprev').innerHTML);
-      toast('أُرسل القالب');
+      if (m.cciReopen) { setState('open'); toast('أُعيد فتح المحادثة وأُرسل القالب'); } else toast('أُرسل القالب');
     },
     forward: function (m) {
       var picked = Array.prototype.map.call(m.querySelectorAll('input[type="checkbox"]:checked'), function (c) { return c.dataset.n; });
@@ -688,7 +907,28 @@
       toast('أُعيد توجيهها إلى ' + picked.join('، '));
       m.querySelectorAll('input:checked').forEach(function (c) { c.checked = false; });
     },
-    handoff: function () { setState('moved'); toast('أُرسل القالب عبر واتساب، ونُقلت المحادثة'); }
+    discuss: function (m) {
+      var body = m.querySelector('textarea').value.trim();
+      var ats = [].map.call(m.querySelectorAll('[data-at][aria-pressed="true"]'), function (b) { return '<mark>@' + esc(b.getAttribute('data-at')) + '</mark>'; }).join(' ');
+      if (!body && !ats) { toast('اكتب سؤالك أو اذكر زميلاً'); return false; }
+      append('note', '<b>نقاش على رسالة:</b> «' + esc(m.querySelector('.cci-dq').textContent) + '»<br>' + ats + ' ' + esc(body));
+      toast('بدأ النقاش الداخلي');
+    },
+    canned: function (m) {
+      var key = m.querySelector('[data-c="key"]').value.trim().replace(/^\//, '').replace(/\s+/g, '_'), body = m.querySelector('[data-c="body"]').value.trim();
+      if (!key || !body) { toast('اكتب الاختصار ونص الرد'); return false; }
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'cci-qr-i'; b.setAttribute('role', 'option'); b.setAttribute('data-text', body);
+      b.innerHTML = '<b dir="ltr">/' + esc(key) + '</b><span><strong>' + esc(m.querySelector('[data-c="title"]').value.trim()) + '</strong><small>' + esc(body) + '</small></span>';
+      qr.appendChild(b);
+      toast('تم حفظ الرد السريع');
+    },
+    mail: function (m) {
+      var inp = m.querySelector('input');
+      if (!/^\S+@\S+\.\S+$/.test(inp.value.trim())) { toast('اكتب بريداً صحيحاً'); inp.focus(); return false; }
+      inp.value = '';
+      toast('تم إرسال النسخة (للعرض فقط)');
+    }
   };
   conv.querySelectorAll('[data-send]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -709,6 +949,8 @@
       inp.closest('.cci-dlg-b').querySelectorAll('.cci-opt, .cci-prod').forEach(function (o) { o.hidden = q && o.textContent.indexOf(q) === -1; });
     });
   });
+
+  conv.querySelectorAll('.cci-ats [data-at]').forEach(function (b) { b.addEventListener('click', function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); }); });
 
   /* template variables + live preview */
   function renderTpl() {
@@ -781,6 +1023,10 @@
     target = m;
     mmenu.cciAt = Date.now();
     mmenu.classList.toggle('only-reacts', !!reactsOnly);
+    mmenu.querySelectorAll('[data-side]').forEach(function (x) { x.hidden = !m.classList.contains(x.getAttribute('data-side')); });
+    var pinT = mmenu.querySelector('[data-mact="pin"] span'), pb = conv.querySelector('.cci-pinned');
+    pinT.textContent = !pb.hidden && pb.cciTarget === m ? 'إلغاء التثبيت' : 'تثبيت';
+    mmenu.querySelector('[data-mact="star"] span').textContent = m.classList.contains('starred') ? 'إزالة النجمة' : 'تمييز بنجمة';
     mmenu.hidden = false;
     var r = btn.getBoundingClientRect(), c = conv.getBoundingClientRect();
     var top = r.bottom - c.top + 4;
@@ -843,17 +1089,26 @@
     else if (k === 'forward') openModal('forward');
     else if (k === 'pin') {
       var bar = conv.querySelector('.cci-pinned');
+      if (!bar.hidden && bar.cciTarget === m) { bar.hidden = true; bar.cciTarget = null; toast('أُلغي التثبيت'); return; }
       bar.hidden = false; bar.querySelector('.cci-pinned-t').textContent = txt; bar.cciTarget = m;
-      toast('ثُبّتت الرسالة للفريق');
+      toast('ثُبتت الرسالة للفريق');
     } else if (k === 'star') {
       var on = m.classList.toggle('starred');
       var n = conv.querySelector('.cci-star-n');
       if (n) n.textContent = scroll.querySelectorAll('.cci-msg.starred').length;
       toast(on ? 'مُيّزت بنجمة' : 'أُزيلت النجمة');
-    } else if (k === 'note' || k === 'discuss') {
-      append('note', (k === 'discuss' ? '<b>نقاش على رسالة:</b> ' : '') + '«' + esc(txt) + '»' + (k === 'discuss' ? ' — <mark>@سارة</mark> ما رأيك؟' : ''));
-    } else if (k === 'canned') toast('حُفظت كرد سريع، ويمكن استدعاؤها بـ /');
-    else if (k === 'link') toast('تم نسخ رابط الرسالة');
+    } else if (k === 'note') { append('note', '«' + esc(txt) + '»'); toast('أُضيفت كملاحظة داخلية'); }
+    else if (k === 'discuss') {
+      var dm = conv.querySelector('[data-modal="discuss"]');
+      dm.querySelector('.cci-dq').textContent = txt; dm.querySelector('textarea').value = '';
+      dm.querySelectorAll('[data-at]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+      openModal('discuss'); dm.querySelector('textarea').focus();
+    } else if (k === 'canned') {
+      var cm = conv.querySelector('[data-modal="canned"]');
+      cm.querySelector('[data-c="key"]').value = ''; cm.querySelector('[data-c="title"]').value = ''; cm.querySelector('[data-c="body"]').value = txt;
+      openModal('canned');
+    }
+    else if (k === 'link') toast('تم نسخ الرابط');
     else if (k === 'delete') { conv.cciDelTarget = m; openModal('delmsg'); }
   });
   var pinBar = conv.querySelector('.cci-pinned');
@@ -868,13 +1123,11 @@
     b.addEventListener('click', function () {
       var m = conv.cciDelTarget;
       if (!m) return;
-      var both = b.getAttribute('data-del') === 'both';
-      if (both && !m.classList.contains('out')) { toast('الحذف لدى الطرفين متاح للرسائل المرسلة منك فقط'); return; }
       m.querySelector('.cci-bub').innerHTML = '<span class="cci-deleted">🚫 حُذفت هذه الرسالة</span>';
       m.classList.remove('media');
       var rr = m.querySelector('.cci-reacts'); if (rr) rr.remove();
       closeModal(b.closest('.cci-modal'));
-      toast(both ? 'حُذفت من الوارد، وطُلب حذفها من جهاز العميل' : 'حُذفت من الوارد فقط');
+      toast('حُذفت من الوارد فقط');
     });
   });
   /* clicking a quote jumps to the original */
@@ -981,13 +1234,17 @@
         var last = Array.prototype.filter.call(scroll.querySelectorAll('.cci-msg.in'), function (m) { return !m.hidden; }).pop();
         if (last && !last.querySelector('.cci-tr2')) {
           var p = document.createElement('p'); p.className = 'cci-tr cci-tr2';
-          p.textContent = 'EN: ' + (conv.getAttribute('data-kind') === 'web' ? 'Okay, and how long does it take?' : 'This is the shop location if you want to visit us');
+          p.innerHTML = '<span></span><button type="button">إخفاء الترجمة</button>';
+          p.querySelector('button').addEventListener('click', function () { p.remove(); });
+          p.firstChild.textContent = 'EN: ' + (conv.getAttribute('data-kind') === 'web' ? 'Okay, and how long does it take?' : 'This is the shop location if you want to visit us');
           last.querySelector('.cci-bub').insertBefore(p, last.querySelector('.cci-meta'));
         }
       } else if (k === 'improve') {
-        if (!ta.value.trim()) { toast('اكتب رسالتك أولاً ثم حسّن صياغتها'); ta.focus(); return; }
+        if (!ta.value.trim()) { toast('اكتب ردّك أولاً ثم اطلب تحسين صياغته'); ta.focus(); return; }
+        var draft = ta.value;
         ta.value = ta.value.trim().replace(/^/, 'أهلاً بك، ') + ' 🌷';
         ta.dispatchEvent(new Event('input'));
+        toast('تم تحسين صياغة ردّك', function () { ta.value = draft; ta.dispatchEvent(new Event('input')); ta.focus(); });
       }
     });
   });
@@ -1061,32 +1318,75 @@
     tb.addEventListener('click', toBottom);
   }
 
-  /* ---------------------------------------------------------- website visitor states */
-  var STATES = {
-    online: { pres: 'متصل الآن · يتصفح «الأسعار»', kv: 'متصل · يتصفح «الأسعار»', on: true },
-    'online-nophone': { pres: 'متصل الآن · يتصفح «الأسعار»', kv: 'متصل · يتصفح «الأسعار»', on: true },
-    'left-phone': { pres: 'غادر الموقع منذ 3 دقائق', kv: 'غادر · آخر صفحة «الأسعار» 10:52 ص', on: false },
-    left: { pres: 'غادر الموقع منذ 3 دقائق', kv: 'غادر · آخر صفحة «الأسعار» 10:52 ص', on: false },
-    moved: { pres: 'نُقلت إلى واتساب', kv: 'غادر · المحادثة مستمرة على واتساب', on: false },
-    ignored: { pres: 'غادر الموقع · تم التجاهل', kv: 'غادر · المحادثة متجاهلة والسجل محفوظ', on: false }
-  };
+  /* ---------------------------------------------------------- conversation states
+     Website chat: where the visitor is. WhatsApp: open, unassigned, snoozed, window over, closed, number offline, blocked. */
+  var LEFT = 'غادر الموقع منذ 3 د', HERE = 'متصل الآن · يتصفح «الأسعار»';
+  var STATES = web ? {
+    online: [HERE, true], 'online-nophone': [HERE, true], reopened: [HERE, true],
+    'left-phone': [LEFT, false], left: [LEFT, false], ignored: [LEFT + ' · تم التجاهل', false], moved: [LEFT, false], closed: [LEFT, false]
+  } : { open: ['مفتوحة'], unassigned: ['مفتوحة'], snoozed: ['مؤجلة'], expired: ['مفتوحة'], closed: ['مغلقة'], offline: ['مفتوحة'], blocked: ['مفتوحة'] };
+  var GONE = ['left-phone', 'left', 'ignored', 'moved'];
   function setState(st) {
-    if (conv.getAttribute('data-kind') !== 'web') return;
+    if (state !== 'closed') before = state;
+    state = st;
     conv.setAttribute('data-st', st);
     conv.querySelectorAll('[data-show]').forEach(function (el) {
       el.hidden = el.getAttribute('data-show').split(' ').indexOf(st) === -1;
     });
     var s3 = STATES[st];
-    conv.querySelectorAll('.cci-pres').forEach(function (p) { p.classList.toggle('off', !s3.on); });
-    conv.querySelectorAll('.cci-pres-t').forEach(function (p) { p.textContent = s3.pres; });
-    var kv = conv.querySelector('.cci-pres-kv'); if (kv) kv.textContent = s3.kv;
-    document.querySelectorAll('.cci-row.is-active .cci-live').forEach(function (l) { l.hidden = !s3.on; });
+    if (web) {
+      conv.querySelectorAll('.cci-pres').forEach(function (p) { p.classList.toggle('off', !s3[1]); });
+      conv.querySelectorAll('.cci-pres-t').forEach(function (p) { p.textContent = p.closest('.cci-head') ? s3[0] : s3[1] ? 'متصل الآن' : LEFT; });
+      var live = document.querySelector('.cci-row.is-active .cci-live');
+      if (live) { live.classList.toggle('off', !s3[1]); live.textContent = s3[1] ? 'متصل' : 'غادر'; live.title = s3[1] ? 'العميل فاتح الموقع الآن — رد عليه وهو موجود' : 'غادر الزائر الموقع'; }
+      // Gone from the site: only internal notes can be written.
+      var gone = GONE.indexOf(st) !== -1, comp = conv.querySelector('.cci-composer');
+      comp.classList.toggle('is-gone', gone);
+      var rt = conv.querySelector('[data-mode="reply"]'), nt = conv.querySelector('[data-mode="note"]');
+      if (rt.disabled !== gone) {
+        rt.disabled = gone; rt.title = gone ? 'غادر الزائر الموقع، فلن تصله رسائل دردشة الموقع' : '';
+        var focused = document.activeElement;
+        (gone ? nt : rt).click();
+        if (focused !== ta) ta.blur();
+      }
+    } else {
+      var own = conv.querySelector('[data-pop="transfer"] .cci-pl'), sub = conv.querySelector('.cci-sub-t');
+      if (st === 'unassigned') setOwner('', '');
+      else if (own.cciNone) setOwner(ME, 'عا');
+      sub.textContent = s3[0] + ' · عبر Click & More · ' + (st === 'unassigned' ? 'غير مسندة' : 'مع ' + own.textContent);
+      setBlocked(st === 'blocked');
+    }
+    conv.querySelectorAll('.cci-st-v').forEach(function (v) { v.textContent = web ? (st === 'closed' ? 'مغلقة' : st === 'ignored' ? 'مؤرشفة' : 'مفتوحة') : s3[0]; });
+    conv.querySelector('.cci-done-t').textContent = 'محادثة مكتملة';
+    conv.querySelectorAll('[data-act="close"] span').forEach(function (x) { x.textContent = st === 'closed' ? (x.closest('.cci-links') ? 'إعادة فتح المحادثة' : 'إعادة فتح') : x.closest('.cci-head > .cci-btn') ? 'إغلاق' : 'إغلاق المحادثة'; });
     conv.querySelectorAll('.cci-demo [data-st]').forEach(function (b) {
-      var on = b.getAttribute('data-st') === st || (st === 'moved' && b.getAttribute('data-st') === 'left-phone') || (st === 'ignored' && b.getAttribute('data-st') === 'left');
+      var on = b.getAttribute('data-st') === st;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (on && b.parentNode.scrollWidth > b.parentNode.clientWidth) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
     scroll.querySelectorAll('.cci-msg[data-show]').forEach(function (m) { if (!m.hidden) addTools(m); });
     toBottom();
+  }
+  function setOwner(name, initials) {
+    var pill = conv.querySelector('[data-pop="transfer"]'), pl = pill.querySelector('.cci-pl');
+    pl.textContent = name || 'عيّن موظف'; pl.cciNone = !name;
+    conv.querySelectorAll('.cci-owner-n').forEach(function (o) { o.textContent = name || 'غير مسندة'; });
+    [pill.querySelector('.cci-mini'), conv.querySelector('.cci-owner .cci-mini')].forEach(function (o) {
+      if (!o) return;
+      o.textContent = initials; o.classList.toggle('none', !name);
+      if (!name) o.removeAttribute('style');
+    });
+    conv.querySelectorAll('.cci-owner .cci-link').forEach(function (o) { o.textContent = name ? 'تغيير' : 'إسناد'; });
+    conv.querySelectorAll('.cci-owner small').forEach(function (o) { o.hidden = !name; });
+  }
+  /* the 24-hour window counts down */
+  var win = conv.querySelector('.cci-win');
+  if (win) {
+    var winEnd = Date.now() + (23 * 3600 + 18 * 60 + 4) * 1000;
+    setInterval(function () {
+      var t = Math.max(0, Math.round((winEnd - Date.now()) / 1000)), p = function (n) { return String(n).padStart(2, '0'); };
+      win.textContent = p(Math.floor(t / 3600)) + ':' + p(Math.floor(t / 60) % 60) + ':' + p(t % 60);
+    }, 1000);
   }
   conv.querySelectorAll('.cci-demo [data-st]').forEach(function (b) {
     b.addEventListener('click', function () { setState(b.getAttribute('data-st')); });
@@ -1099,29 +1399,33 @@
       toast('أُرسل إلى الزائر نموذج لإدخال رقمه والموافقة على التواصل عبر واتساب');
     });
   });
+  /* move to WhatsApp: no dialog; the first message there is an approved template */
+  conv.querySelectorAll('[data-act="handoff"]').forEach(function (b) {
+    b.addEventListener('click', function () { setState('moved'); toast('انتقلت المحادثة إلى واتساب. اختر قالباً معتمداً لبدء المراسلة'); });
+  });
   /* visitor left with no number: dismiss the chat from the inbox, keep the history */
-  function rowOf() { return document.querySelector('.cci-row.is-active'); }
   conv.querySelectorAll('[data-act="ignore"]').forEach(function (b) {
     b.addEventListener('click', function () {
-      append('sys', 'تم تجاهل المحادثة · أنت · ' + now() + ' · السجل محفوظ');
-      var r = rowOf(); if (r) r.classList.add('is-ignored');
-      setState('ignored');
-      toast('أُزيلت من الوارد، والسجل محفوظ في ملف الزائر وفي «المغلقة»');
+      closePop(); setState('ignored');
+      toast('تم تجاهل محادثة ' + (conv.querySelector('.cci-who b') || {}).textContent + '. السجل محفوظ في الأرشيف.', function () { setState('left'); });
     });
   });
   conv.querySelectorAll('[data-act="unignore"]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var sys = scroll.querySelectorAll('.cci-sys.event'), last = sys[sys.length - 1];
-      if (last && last.textContent.indexOf('تم تجاهل') === 0) last.remove();
-      var r = rowOf(); if (r) r.classList.remove('is-ignored');
-      setState('left');
-      toast('أُعيدت المحادثة إلى الوارد');
-    });
+    b.addEventListener('click', function () { closePop(); setState('left'); toast('أُعيدت المحادثة إلى الوارد'); });
   });
   var hash = window.location.hash.slice(1);
-  if (conv.getAttribute('data-kind') === 'web') setState(STATES[hash] ? hash : 'online');
+  /* each finished day in its own box, so its sticky date leaves with it; new messages go after the last day */
+  var days = scroll.querySelectorAll('.cci-day');
+  days.forEach(function (d, i) {
+    if (i === days.length - 1) return;
+    var g = document.createElement('div'); g.className = 'cci-dayg';
+    d.parentNode.insertBefore(g, d);
+    while (g.nextSibling && g.nextSibling !== days[i + 1]) g.appendChild(g.nextSibling);
+  });
+
+  setState(STATES[hash] ? hash : web ? 'online' : 'open');
   setTimeout(function () {
-    var open = { transfer: '[data-pop="transfer"]', snooze: '[data-pop="snooze"]', handoff: '[data-open="handoff"]' }[hash];
+    var open = { transfer: '[data-pop="transfer"]', snooze: '[data-pop="snooze"]', handoff: '[data-act="handoff"]' }[hash];
     var btn = open && [].filter.call(conv.querySelectorAll(open), function (b) { return b.offsetParent; })[0];
     if (!btn && hash === 'transfer') btn = conv.querySelector('[data-pop-proxy="transfer"]');
     if (btn) btn.click();
