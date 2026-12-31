@@ -48,6 +48,40 @@
   function chipName(b) { return (b.cciName = b.cciName || Object.keys(CHIPS).filter(function (k) { return b.textContent.indexOf(k) !== -1; })[0] || 'الكل'); }
   function tabName(t) { return (t.querySelector('span.relative') || t).textContent.trim(); }
   var noneEl = null;
+
+  /* the bar beside the list: same state as the chips and the channel menu, kept while moving between inbox pages */
+  var side = document.querySelector('.cci-side'), sideReady = false;
+  function setChannel(label) {
+    F.channel = label === 'كل القنوات' ? '' : label;
+    if (chan) { chan.querySelector('span').textContent = F.channel || 'كل القنوات'; chan.classList.toggle('filtered', !!F.channel); }
+    document.querySelectorAll('.cci-menu [data-label]').forEach(function (b) {
+      b.setAttribute('aria-checked', b.getAttribute('data-label') === (F.channel || 'كل القنوات') ? 'true' : 'false');
+    });
+  }
+  function paintSide() {
+    if (!side) return;
+    side.querySelectorAll('[data-side-ch]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-side-ch') === F.channel ? 'true' : 'false'); });
+    side.querySelectorAll('[data-side-chip]').forEach(function (b) {
+      var k = b.getAttribute('data-side-chip'), c = b.querySelector('b');
+      b.setAttribute('aria-pressed', k === F.chip ? 'true' : 'false');
+      if (!c) return;
+      var n = allRows.filter(function (r) { return inFolder(r, F.folder) && inChannel(r) && (!CHIPS[k] || CHIPS[k](r)); }).length;
+      if (!F.channel && (F.folder === 'open' || F.folder === 'all')) n += sideBase(k);
+      c.textContent = n; c.hidden = !n;
+    });
+    try { if (sideReady) sessionStorage.setItem('cciView', JSON.stringify([F.chip, F.channel])); } catch (e) {}
+  }
+  /* open conversations that are not on this page: the snapshot's own totals (597 open, 11 overdue) */
+  var bases = null;
+  function sideBase(k) {
+    if (!bases) {
+      var lateChip = fchips.filter(function (b) { return chipName(b) === 'متأخرة'; })[0], num = lateChip && lateChip.querySelector('span');
+      var openTab = ftabs.filter(function (t) { return tabName(t) === 'مفتوحة'; })[0];
+      var late = num ? Math.max(0, +num.textContent - allRows.filter(CHIPS['متأخرة']).length) : 0;
+      bases = { 'الكل': openTab && openTab.cciBase || 0, 'متأخرة': late, 'بانتظار ردك': late };
+    }
+    return bases[k] || 0;
+  }
   function applyList() {
     if (!list || !allRows.length) return;
     var any = 0;
@@ -74,16 +108,17 @@
       noneEl.innerHTML = 'لا توجد محادثات هنا.<button type="button">امسح الفلاتر</button>';
       noneEl.querySelector('button').addEventListener('click', function () {
         F = { folder: 'all', channel: '', chip: 'الكل', label: '', dept: '', q: '' };
+        setChannel('');
         var si = list.querySelector('.cci-srow input'); if (si) si.value = '';
-        if (chan) { chan.querySelector('span').textContent = 'كل القنوات'; chan.classList.remove('filtered'); }
-        document.querySelectorAll('.cci-menu [data-label], [data-f-label], [data-f-dept]').forEach(function (b) {
-          b.setAttribute('aria-checked', b.getAttribute('data-label') === 'كل القنوات' || b.getAttribute('data-f-label') === '' || b.getAttribute('data-f-dept') === '' ? 'true' : 'false');
+        document.querySelectorAll('[data-f-label], [data-f-dept]').forEach(function (b) {
+          b.setAttribute('aria-checked', b.getAttribute('data-f-label') === '' || b.getAttribute('data-f-dept') === '' ? 'true' : 'false');
         });
         applyList();
       });
       allRows[0].parentNode.appendChild(noneEl);
     }
     noneEl.hidden = any > 0;
+    paintSide();
   }
   /* the status tabs drop down from the title */
   var fold = list && list.querySelector('.cci-fold');
@@ -173,9 +208,7 @@
       });
       if (item.hasAttribute('data-label')) {
         var label = item.getAttribute('data-label');
-        chan.querySelector('span').textContent = label;
-        chan.classList.toggle('filtered', label !== 'كل القنوات');
-        F.channel = label === 'كل القنوات' ? '' : label;
+        setChannel(label);
         applyList();
       }
       setMenu(false);
@@ -185,6 +218,42 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !menu.hidden) { setMenu(false); chan.focus(); }
     });
+  }
+
+  /* ---------------------------------------------------------- the bar beside the list */
+  var SIDE_KEY = 'cciSideMin';
+  function sideMin() {
+    var pref = null; try { pref = localStorage.getItem(SIDE_KEY); } catch (e) {}
+    if (pref !== null) return pref === '1';
+    var c = document.querySelector('.cci-conv'), info = c && !c.classList.contains('info-closed') && window.innerWidth >= 1280;
+    return window.innerWidth < (info ? 1600 : 1360); // icons only when the thread would get narrow
+  }
+  function paintMin() {
+    if (!side) return;
+    var min = sideMin(), t = side.querySelector('.cci-side-t'), txt = min ? 'توسيع الشريط' : 'تصغير الشريط';
+    side.classList.toggle('is-min', min);
+    t.setAttribute('aria-expanded', min ? 'false' : 'true'); t.title = txt; t.setAttribute('aria-label', txt);
+  }
+  if (side && list) {
+    side.querySelector('.cci-side-t').addEventListener('click', function () {
+      try { localStorage.setItem(SIDE_KEY, sideMin() ? '0' : '1'); } catch (e) {}
+      paintMin();
+    });
+    side.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-side-chip], [data-side-ch]'); if (!b) return;
+      if (b.hasAttribute('data-side-chip')) F.chip = b.getAttribute('data-side-chip');
+      else { var ch = b.getAttribute('data-side-ch'); setChannel(F.channel === ch ? '' : ch); } // a second click shows every channel again
+      applyList();
+    });
+    window.addEventListener('resize', paintMin);
+    paintMin();
+    applyList(); // totals are read before any kept channel narrows the rows
+    try {
+      var kept = JSON.parse(sessionStorage.getItem('cciView') || 'null');
+      if (kept) { if (CHIPS[kept[0]]) F.chip = kept[0]; if (CH_TITLE[kept[1]]) setChannel(kept[1]); }
+    } catch (e) {}
+    sideReady = true;
+    applyList();
   }
 
   /* ---------------------------------------------------------- row actions (options menu + quick dismiss) */
@@ -313,6 +382,7 @@
       t.setAttribute('aria-expanded', infoShown() ? 'true' : 'false');
       if (t.classList.contains('cci-ib')) t.classList.toggle('on', infoShown());
     });
+    paintMin();
   }
   function setInfo(show) {
     if (wide.matches) {

@@ -369,7 +369,8 @@
 
 /* ================================================================== responsive */
 .cci-scrim { display: none; }
-@container thread (max-width: 900px) { .cci-hide-md { display: none !important; } }
+@container thread (max-width: 820px) { .cci-hide-md:not([data-act="close"]) { display: none !important; } }
+@container thread (max-width: 560px) { .cci-hide-md { display: none !important; } }
 @container thread (max-width: 620px) { .cci-hide-sm { display: none !important; } .cci-tabs small { display: none; } }
 @media (max-width: 1279.98px) {
   .cci-info { display: none; }
@@ -1085,7 +1086,7 @@ a.cci-rec-c:hover { background: var(--c-mist); }
   --w-green: #1F8F5F; --w-green-soft: #E1F1E8; --w-green-ink: #17694A;
   --w-wall: #F1EEE8; --w-out: #DDF2DA; --w-in: #fff; --w-tick: #3B93C9; --w-row: #F2F4F6;
   --w-shadow: 0 1px 1px rgba(17,27,33,.11);
-  --w-doodle: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22240%22%20height=%22240%22%20fill=%22none%22%20stroke=%22rgba(90%2C78%2C58%2C.10)%22%20stroke-width=%221.4%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M18%2024h30a5%205%200%200%201%205%205v14a5%205%200%200%201-5%205H32l-8%207v-7h-6a5%205%200%200%201-5-5V29a5%205%200%200%201%205-5z%22/%3E%3Cpath%20d=%22M22%2033h22M22%2039h14%22/%3E%3Ccircle%20cx=%22108%22%20cy=%2234%22%20r=%2213%22/%3E%3Cpath%20d=%22M108%2026v8l6%204%22/%3E%3Cpath%20d=%22M168%2022h22l5%2030h-32zM173%2026v-4a6%206%200%200%201%2012%200v4%22/%3E%3Cpath%20d=%22m222%2074%203%207%207%201-5%205%201%207-6-4-6%204%201-7-5-5%207-1z%22/%3E%3Cpath%20d=%22M58%2084l26-10-8%2027-6-11zM70%2090l14-16%22/%3E%3Cpath%20d=%22M128%2078h28v22h-28zM128%2080l14%2011%2014-11%22/%3E%3Cpath%20d=%22M20%20112c0-9%2014-9%2014%200%200%207-7%2014-7%2014s-7-7-7-14z%22/%3E%3Ccircle%20cx=%2227%22%20cy=%22112%22%20r=%222%22/%3E%3Cpath%20d=%22M186%20112h26v18h-26zM192%20112v-5h14v5M186%20119h26%22/%3E%3Cpath%20d=%22M92%20128c5-6%2013%200%207%208l-8%208-8-8c-6-8%204-14%209-8z%22/%3E%3Cpath%20d=%22M40%20160h28v20H40zM68%20165h7a5%205%200%200%201%200%2010h-7M46%20154v-4M54%20154v-4M62%20154v-4%22/%3E%3Cpath%20d=%22M132%20152l5-5%207%207-3%205c2%205%205%208%2010%2010l5-3%207%207-5%205c-13%201-27-13-26-26z%22/%3E%3Cpath%20d=%22M204%20164v22M196%20172v14M212%20158v28M190%20190h28%22/%3E%3Cpath%20d=%22M18%20208h26M18%20216h18%22/%3E%3Ccircle%20cx=%2296%22%20cy=%22206%22%20r=%2212%22/%3E%3Cpath%20d=%22M91%20208c2%204%208%204%2010%200M92%20202h.1M100%20202h.1%22/%3E%3Cpath%20d=%22m146%20212%207%207%2013-14%22/%3E%3C/svg%3E");
+  --w-doodle: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22240%22%20height=%22240%22%20fill=%22none%22%20stroke=%22rgba(90%2C78%2C58%2C.06)%22%20stroke-width=%221.4%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M18%2024h30a5%205%200%200%201%205%205v14a5%205%200%200%201-5%205H32l-8%207v-7h-6a5%205%200%200%201-5-5V29a5%205%200%200%201%205-5z%22/%3E%3Cpath%20d=%22M22%2033h22M22%2039h14%22/%3E%3Ccircle%20cx=%22108%22%20cy=%2234%22%20r=%2213%22/%3E%3Cpath%20d=%22M108%2026v8l6%204%22/%3E%3Cpath%20d=%22M168%2022h22l5%2030h-32zM173%2026v-4a6%206%200%200%201%2012%200v4%22/%3E%3Cpath%20d=%22m222%2074%203%207%207%201-5%205%201%207-6-4-6%204%201-7-5-5%207-1z%22/%3E%3Cpath%20d=%22M58%2084l26-10-8%2027-6-11zM70%2090l14-16%22/%3E%3Cpath%20d=%22M128%2078h28v22h-28zM128%2080l14%2011%2014-11%22/%3E%3Cpath%20d=%22M20%20112c0-9%2014-9%2014%200%200%207-7%2014-7%2014s-7-7-7-14z%22/%3E%3Ccircle%20cx=%2227%22%20cy=%22112%22%20r=%222%22/%3E%3Cpath%20d=%22M186%20112h26v18h-26zM192%20112v-5h14v5M186%20119h26%22/%3E%3Cpath%20d=%22M92%20128c5-6%2013%200%207%208l-8%208-8-8c-6-8%204-14%209-8z%22/%3E%3Cpath%20d=%22M40%20160h28v20H40zM68%20165h7a5%205%200%200%201%200%2010h-7M46%20154v-4M54%20154v-4M62%20154v-4%22/%3E%3Cpath%20d=%22M132%20152l5-5%207%207-3%205c2%205%205%208%2010%2010l5-3%207%207-5%205c-13%201-27-13-26-26z%22/%3E%3Cpath%20d=%22M204%20164v22M196%20172v14M212%20158v28M190%20190h28%22/%3E%3Cpath%20d=%22M18%20208h26M18%20216h18%22/%3E%3Ccircle%20cx=%2296%22%20cy=%22206%22%20r=%2212%22/%3E%3Cpath%20d=%22M91%20208c2%204%208%204%2010%200M92%20202h.1M100%20202h.1%22/%3E%3Cpath%20d=%22m146%20212%207%207%2013-14%22/%3E%3C/svg%3E");
 }
 .dark .cci, .dark .cci-rmenu, .dark .cci-ltoast {
   --w-green: #2C9C6C; --w-green-soft: #143A31; --w-green-ink: #86D3B2;
@@ -1215,3 +1216,48 @@ html:not(.dark) :is(.cci, .cci-rmenu, .cci-ltoast) {
 .cci-rtags > .cci-noown { display: inline-grid; place-items: center; width: 18px; font-size: 0 !important; }
 .cci-noown::before { content: ""; width: 15px; height: 15px; background: #A3B1C6; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat;
   --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M2 21a8 8 0 0 1 13.3-6'/%3E%3Ccircle cx='10' cy='8' r='5'/%3E%3Cpath d='M19 16v6M22 19h-6'/%3E%3C/svg%3E"); }
+
+/* ================================================================== the bar beside the list
+   Views, channels and tools in one fixed column, on inbox pages only. With it on screen the list keeps
+   just its title and search; below 1024px the chips and the channel menu come back instead. */
+.cci-side { display: none; }
+@media (min-width: 1024px) {
+  .cci-side { display: flex; flex-direction: column; flex: none; width: 188px; min-height: 0; background: var(--c-mist); border-inline-end: 1px solid var(--c-line); }
+  .cci-side ~ .cci-list :is(.cci-chips, .cci-chan-wrap) { display: none !important; }
+  .cci-side ~ .cci-list .cci-srow { padding-bottom: 12px !important; border-bottom: 1px solid var(--c-line-2); }
+}
+.cci-side-h { display: flex; align-items: center; justify-content: space-between; flex: none; height: var(--c-head); padding-inline: 20px 10px; }
+.cci-side-h b, .cci-side p { font-size: 12px; font-weight: 700; color: var(--c-muted); }
+.cci-side p { margin: 14px 0 4px; padding-inline: 10px; }
+.cci-side-t { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--c-muted); cursor: pointer; }
+.cci-side-t:hover { background: var(--c-line-2); color: var(--c-navy); }
+.cci-side-t svg { width: 16px; height: 16px; }
+[dir="ltr"] .cci-side-t svg { transform: scaleX(-1); }
+.cci-side-b { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 12px; scrollbar-width: none; }
+.cci-side-b::-webkit-scrollbar { display: none; }
+.cci-side-f { flex: none; padding: 8px 10px 12px; border-top: 1px solid var(--c-line); }
+.cci-si { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; margin-bottom: 2px; padding-inline: 10px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: var(--c-body); text-align: start; text-decoration: none; cursor: pointer; }
+.cci-si svg { flex: none; width: 17px; height: 17px; color: var(--c-muted); }
+.cci-si span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cci-si b { font-size: 12px; font-weight: 600; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.cci-si b[hidden] { display: none; }
+.cci-si:hover { background: var(--c-line-2); color: var(--c-navy); }
+.cci-si[aria-pressed="true"] { background: var(--w-green-soft); color: var(--w-green-ink); font-weight: 700; }
+.cci-si[aria-pressed="true"] :is(svg, b) { color: inherit; }
+.cci-si[data-side-chip="متأخرة"]:not([aria-pressed="true"]) b { color: var(--c-red-ink); }
+.cci-side :is(.cci-si, .cci-side-t):focus-visible { outline: 2px solid var(--c-mint); outline-offset: 1px; }
+/* icons only */
+.cci-side.is-min { width: 60px; }
+.cci-side.is-min .cci-side-h { justify-content: center; padding: 0; }
+.cci-side.is-min :is(.cci-side-h b, .cci-si span) { display: none; }
+.cci-side.is-min p { height: 1px; margin: 10px 8px; padding: 0; overflow: hidden; background: var(--c-line); font-size: 0; }
+.cci-side.is-min .cci-si { justify-content: center; padding: 0; height: 38px; }
+.cci-side.is-min .cci-si b { position: absolute; top: 1px; inset-inline-end: 0; font-size: 9.5px; line-height: 14px; padding: 0 3px; border-radius: 7px; background: var(--c-mist); }
+.cci-side.is-min .cci-side-t svg { transform: scaleX(-1); }
+[dir="ltr"] .cci-side.is-min .cci-side-t svg { transform: none; }
+.cci-side.is-min [data-side-chip="الكل"] b { display: none; }
+/* every mark on a row ends on the same line as its date */
+.cci-row [aria-label="خيارات المحادثة"] { margin-inline-start: -6px; }
+.cci-rtags > span:last-child, .cci-row .cci-live, .cci-row .cci-left { padding-inline-end: 0 !important; }
+.cci-rtags > .cci-noown { width: 15px; padding: 0 !important; }
+@container thread (max-width: 900px) { .cci-pill[data-pop="who"] { display: none !important; } }

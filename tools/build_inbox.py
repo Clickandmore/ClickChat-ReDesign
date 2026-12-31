@@ -246,6 +246,34 @@ def list_extras():
             f'<button type="button" class="cci-ib danger" data-sel="delete" aria-label="حذف نهائي" title="حذف نهائي">{icon("trash-2")}</button></div><!--/cci:list-->')
 
 
+def side_bar(s):
+    """The fixed bar beside the list, on inbox pages only: views, channels and tools in one place.
+    (The live app has a channel strip here.) From 1024px it replaces the chips and the channel menu."""
+    def item(ic, label, attrs, count=False, on=False):
+        return (f'<button type="button" class="cci-si" title="{label}" aria-pressed="{"true" if on else "false"}" {attrs}>'
+                f'{ic}<span>{label}</span>{"<b hidden></b>" if count else ""}</button>')
+
+    views = [('inbox', 'كل المحادثات', 'الكل', True), ('user-round', 'محادثاتي', 'محادثاتي', False),
+             ('user-plus', 'غير معيّنة', 'غير معيّنة', False), ('mail', 'غير مقروءة', 'غير مقروءة', True),
+             ('message-square', 'بانتظار ردك', 'بانتظار ردك', True), ('clock', 'متأخرة', 'متأخرة', True),
+             ('star', 'المميزة', 'المميزة', False)]
+    chans = []
+    for title, label, _ in CHANNELS[1:]:
+        m = re.search(r'<button type="button" title="' + title + r'"[^>]*>(?:<span[^>]*></span>)?(<svg.*?</svg>)</button>', s, flags=re.S)
+        chans.append(item(m.group(1), label, f'data-side-ch="{label}"'))
+    tools = [('zap', 'الردود السريعة', 'inbox__canned-replies.html'), ('tag', 'إدارة الوسوم', 'inbox__labels.html'),
+             ('users', 'الأقسام والتوجيه', 'inbox__routing.html')]
+    return ('<!--cci:side--><nav class="cci-side" aria-label="شريط المحادثات">'
+            '<div class="cci-side-h"><b>العرض</b>'
+            f'<button type="button" class="cci-side-t" aria-expanded="true" title="تصغير الشريط" aria-label="تصغير الشريط">{icon("chevrons-right")}</button></div>'
+            '<div class="cci-side-b"><div role="group" aria-label="العرض">'
+            + ''.join(item(icon(ic), label, f'data-side-chip="{chip}"', count, chip == 'الكل') for ic, label, chip, count in views)
+            + '</div><p>القنوات</p><div role="group" aria-label="القنوات">' + ''.join(chans) + '</div></div>'
+            '<div class="cci-side-f">'
+            + ''.join(f'<a class="cci-si" title="{label}" href="{href}">{icon(ic)}<span>{label}</span></a>' for ic, label, href in tools)
+            + '</div></nav><!--/cci:side-->')
+
+
 def style_list(s):
     s = add_class(s, 'class="wa flex flex-1', 'cci')
     s = add_class(s, 'class="w-[64px] shrink-0 bg-[var(--wa-head)]', 'cci-ch')
@@ -256,6 +284,9 @@ def style_list(s):
     s = add_class(s, 'class="px-3 pb-2 flex gap-2 overflow-x-auto no-scrollbar shrink-0"', 'cci-chips')
     s = add_class(s, 'class="flex-1 flex flex-col items-center justify-center gap-5 bg-[var(--wa-head)]', 'cci-empty')
     s = channel_menu(s)
+    s = re.sub(r'<!--cci:side-->.*?<!--/cci:side-->', '', s, flags=re.S)
+    j = s.index('<nav aria-label="القنوات" class="cci-ch')
+    s = s[:j] + side_bar(s) + s[j:]
     if 'cci-fold' not in s:  # the status tabs open from the title, so the list starts right under the search
         s = re.sub(r'(<h1 class="text-\[22px\] font-bold me-auto">المحادثات</h1>)', lambda m: m.group(1) +
                    f'<button type="button" class="cci-fold" aria-expanded="false" title="حالة المحادثات"><span>مفتوحة</span>{icon("chevron-down")}</button>', s, count=1)
