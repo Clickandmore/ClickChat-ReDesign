@@ -254,6 +254,9 @@ def style_list(s):
     s = add_class(s, 'class="px-3 pb-2 flex gap-2 overflow-x-auto no-scrollbar shrink-0"', 'cci-chips')
     s = add_class(s, 'class="flex-1 flex flex-col items-center justify-center gap-5 bg-[var(--wa-head)]', 'cci-empty')
     s = channel_menu(s)
+    if 'cci-fold' not in s:  # the status tabs open from the title, so the list starts right under the search
+        s = re.sub(r'(<h1 class="text-\[22px\] font-bold me-auto">المحادثات</h1>)', lambda m: m.group(1) +
+                   f'<button type="button" class="cci-fold" aria-expanded="false" title="حالة المحادثات"><span>مفتوحة</span>{icon("chevron-down")}</button>', s, count=1)
     s = s.replace('placeholder="ابحث بالاسم أو الرقم أو الرسالة"', 'placeholder="بحث بالاسم أو الرقم" title="ابحث بالاسم أو الرقم أو الرسالة"', 1)
     s = re.sub(r'<title inertia="">[^<]*</title>', '<title inertia="">المحادثات - ClickChat</title>', s, count=1)
     s = rows(s)
@@ -628,8 +631,8 @@ def composer(kind):
         '<div class="cci-cbox">'
         f'<div class="cci-replyto" hidden>{icon("reply")}<span><b></b><span></span></span><button type="button" class="cci-ib" data-act="noreply" aria-label="إلغاء الرد">{icon("x")}</button></div>'
         '<div class="cci-tabs" role="tablist" aria-label="نوع الرسالة">'
-        f'<button type="button" role="tab" class="cci-tab" data-mode="reply" aria-selected="true">{icon("reply")}{"رد على العميل" if kind == "wa" else "رد على الزائر"}</button>'
-        f'<button type="button" role="tab" class="cci-tab" data-mode="note" aria-selected="false">{icon("sticky-note")}ملاحظة داخلية</button>'
+        f'<button type="button" role="tab" class="cci-tab" data-mode="reply" aria-selected="true" title="العودة إلى الرد">{icon("reply")}{"رد على العميل" if kind == "wa" else "رد على الزائر"}</button>'
+        f'<button type="button" role="tab" class="cci-tab" data-mode="note" aria-selected="false" title="ملاحظة داخلية لا يراها العميل">{icon("sticky-note")}ملاحظة داخلية</button>'
         f'<small class="cci-hide-md">{hint}</small></div>'
         '<div class="cci-field">'
         '<span class="cci-att-wrap">'

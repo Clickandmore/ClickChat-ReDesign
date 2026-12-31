@@ -65,6 +65,7 @@
       if (!c && n) { c = document.createElement('span'); c.className = 'relative'; t.appendChild(c); }
       if (c) { c.textContent = n; c.hidden = !n; c.style.display = n ? '' : 'none'; }
       t.setAttribute('aria-selected', F.folder === f ? 'true' : 'false');
+      if (fold && F.folder === f) fold.querySelector('span').textContent = tabName(t);
     });
     fchips.forEach(function (b) { b.setAttribute('aria-pressed', chipName(b) === F.chip ? 'true' : 'false'); });
     var fb = list.querySelector('[aria-label="فلترة"]'); if (fb) fb.classList.toggle('is-filtered', !!(F.label || F.dept));
@@ -83,6 +84,14 @@
       allRows[0].parentNode.appendChild(noneEl);
     }
     noneEl.hidden = any > 0;
+  }
+  /* the status tabs drop down from the title */
+  var fold = list && list.querySelector('.cci-fold');
+  function setFold(open) { if (fold) { list.classList.toggle('fold-open', open); fold.setAttribute('aria-expanded', String(open)); } }
+  if (fold) {
+    fold.addEventListener('click', function () { setFold(!list.classList.contains('fold-open')); });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.cci-fold')) setFold(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && list.classList.contains('fold-open')) { setFold(false); fold.focus(); } });
   }
   ftabs.forEach(function (t) { t.addEventListener('click', function () { F.folder = FOLDERS[tabName(t)] || 'open'; applyList(); }); });
   fchips.forEach(function (b) { b.addEventListener('click', function () { F.chip = chipName(b); applyList(); }); });
@@ -314,7 +323,7 @@
     }
     sync();
   }
-  try { if (localStorage.getItem(KEY) === '1') conv.classList.add('info-closed'); } catch (e) {}
+  try { if (localStorage.getItem(KEY) !== '0') conv.classList.add('info-closed'); } catch (e) {}
   toggles.forEach(function (t) {
     t.addEventListener('click', function () {
       var mode = t.getAttribute('data-cci-info');

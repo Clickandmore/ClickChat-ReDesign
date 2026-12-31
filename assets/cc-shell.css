@@ -358,3 +358,15 @@ html.ccs-drawer, html.ccs-drawer body { overflow: hidden; }
 /* footer: same card as the panel footer */
 .ccs-tc .border-t { margin: 8px 12px 12px; padding: 10px 12px; border: 1px solid var(--tc-line) !important; border-radius: 12px; background: var(--tc-mist); }
 .ccs-tc .border-t .ring-sidebar { --tw-ring-color: var(--tc-mist) !important; }
+
+/* ---------------------------------------------------------------- formal identity (31 Dec 2026)
+   Calm sage on the dark rail, navy inside the light panels. */
+.ccs { --ccs-mint: #8FBFB0; --ccs-mint-ink: #2B4470; --ccs-mint-soft: #EDF1F7; }
+.ccs-panel, .ccs-panel .ccs-item { --ccs-mint: #2B4470; }
+.ccs-badge.hot { background: #2B4470; color: #fff; }
+.ccs-rail .ccs-av { background: #24375C; color: #E3EAF4; }
+.ccs-item.soon em { background: #F6F3EC; color: #75603A; }
+.ccs-search label:focus-within, .ccs-tc input:focus { box-shadow: 0 0 0 3px rgba(43,68,112,.14) !important; }
+.ccs-tc { --tc-mint: #2B4470; --tc-mint-ink: #2B4470; --tc-mint-soft: #EDF1F7; }
+.ccs-tc .bg-white.text-sidebar, .ccs-tc .bg-red-500 { color: #fff !important; }
+.ccs-tc .bg-white.text-sidebar:hover { background: #1F3358 !important; }

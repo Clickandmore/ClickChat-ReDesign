@@ -698,3 +698,24 @@ button.ccv-row:focus-visible, .ccv-kb-card:focus-visible { outline: 2px solid va
 .ccv-kb > section { border-top-color: var(--v-line); }
 .ccv-kb-card { border-inline-start-color: var(--v-line); }
 .ccv-page :is(.ccv-ib, .ccv-btn):focus-visible { outline: 2px solid var(--v-blue) !important; outline-offset: 1px; box-shadow: none !important; }
+
+/* ---- finishing touches (31 Dec 2026): a glance beside the radar, measuring ticks, softer nodes ---- */
+.ccv-stage.is-radar { background: radial-gradient(circle at 50% 46%, var(--v-panel) 0, var(--v-mist) 62%); }
+.ccv-ticks { fill: none; stroke: #B9C6D7; stroke-width: 2.2; stroke-dasharray: .35 4.94; }
+.ccv-core { box-shadow: 0 0 0 1px var(--v-panel), 0 0 0 7px rgba(43, 68, 112, .08), 0 14px 30px -10px rgba(11, 27, 58, .35); }
+.ccv-node.is-active:not(.is-chat) .ccv-dot { box-shadow: 0 0 0 1px #A9B9CE, 0 3px 8px -2px rgba(11, 27, 58, .16); }
+.ccv-node:is(:hover, :focus-visible, .is-hl, .is-sel) .ccv-dot { box-shadow: 0 0 0 2.5px var(--v-navy), 0 6px 16px rgba(11, 27, 58, .18) !important; }
+.ccv-glance { display: none; position: absolute; z-index: 5; top: 16px; inset-inline-end: 20px; width: 212px; }
+.ccv-glance h2 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--v-muted); }
+.ccv-glance dl { margin: 0; }
+.ccv-glance dl div { padding: 9px 0; border-bottom: 1px solid var(--v-line); }
+.ccv-glance dt { font-size: 11.5px; color: var(--v-muted); }
+.ccv-glance dd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 1px 0 0; font-size: 13.5px; font-weight: 600; color: var(--v-navy); }
+.ccv-glance bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ccv-glance dd b { font-size: 12px; font-weight: 600; color: var(--v-muted); font-variant-numeric: tabular-nums; }
+.ccv-glance button { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 7px 12px; border: 0; border-radius: 999px; background: var(--v-red-soft); font: inherit; font-size: 12.5px; font-weight: 600; color: var(--v-red); cursor: pointer; }
+.ccv-glance button i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ccv-glance button:focus-visible { outline: 2px solid var(--v-navy); outline-offset: 2px; }
+@media (min-width: 1360px) { .ccv:not(.has-side):not(.has-drawer) .is-radar .ccv-glance { display: block; } }
+@media (max-width: 480px) { .ccv-views button { padding: 0 11px; } }
+.dark .ccv-ticks { stroke: #2B4470; }

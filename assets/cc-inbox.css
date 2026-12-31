@@ -1076,3 +1076,120 @@ a.cci-rec-c:hover { background: var(--c-mist); }
   .cci:has(.cci-empty) .cci-list { width: 100% !important; max-width: none !important; flex: 1 1 100% !important; }
   .cci > :has(.cci-empty) { display: none !important; }
 }
+
+/* ================================================================== messenger layout (31 Dec 2026)
+   The inbox follows the layout people already know from WhatsApp: full-width rows, a wallpaper behind the
+   messages, tailed bubbles with the time on the last line, one round composer. The company tools (owner,
+   overdue, internal notes, details) sit on top of it lightly. --w-green is used for unread and send only. */
+.cci, .cci-rmenu, .cci-ltoast {
+  --w-green: #1F8F5F; --w-green-soft: #E1F1E8; --w-green-ink: #17694A;
+  --w-wall: #F1EEE8; --w-out: #DDF2DA; --w-in: #fff; --w-tick: #3B93C9; --w-row: #F2F4F6;
+  --w-shadow: 0 1px 1px rgba(17,27,33,.11);
+  --w-doodle: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22240%22%20height=%22240%22%20fill=%22none%22%20stroke=%22rgba(90%2C78%2C58%2C.10)%22%20stroke-width=%221.4%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M18%2024h30a5%205%200%200%201%205%205v14a5%205%200%200%201-5%205H32l-8%207v-7h-6a5%205%200%200%201-5-5V29a5%205%200%200%201%205-5z%22/%3E%3Cpath%20d=%22M22%2033h22M22%2039h14%22/%3E%3Ccircle%20cx=%22108%22%20cy=%2234%22%20r=%2213%22/%3E%3Cpath%20d=%22M108%2026v8l6%204%22/%3E%3Cpath%20d=%22M168%2022h22l5%2030h-32zM173%2026v-4a6%206%200%200%201%2012%200v4%22/%3E%3Cpath%20d=%22m222%2074%203%207%207%201-5%205%201%207-6-4-6%204%201-7-5-5%207-1z%22/%3E%3Cpath%20d=%22M58%2084l26-10-8%2027-6-11zM70%2090l14-16%22/%3E%3Cpath%20d=%22M128%2078h28v22h-28zM128%2080l14%2011%2014-11%22/%3E%3Cpath%20d=%22M20%20112c0-9%2014-9%2014%200%200%207-7%2014-7%2014s-7-7-7-14z%22/%3E%3Ccircle%20cx=%2227%22%20cy=%22112%22%20r=%222%22/%3E%3Cpath%20d=%22M186%20112h26v18h-26zM192%20112v-5h14v5M186%20119h26%22/%3E%3Cpath%20d=%22M92%20128c5-6%2013%200%207%208l-8%208-8-8c-6-8%204-14%209-8z%22/%3E%3Cpath%20d=%22M40%20160h28v20H40zM68%20165h7a5%205%200%200%201%200%2010h-7M46%20154v-4M54%20154v-4M62%20154v-4%22/%3E%3Cpath%20d=%22M132%20152l5-5%207%207-3%205c2%205%205%208%2010%2010l5-3%207%207-5%205c-13%201-27-13-26-26z%22/%3E%3Cpath%20d=%22M204%20164v22M196%20172v14M212%20158v28M190%20190h28%22/%3E%3Cpath%20d=%22M18%20208h26M18%20216h18%22/%3E%3Ccircle%20cx=%2296%22%20cy=%22206%22%20r=%2212%22/%3E%3Cpath%20d=%22M91%20208c2%204%208%204%2010%200M92%20202h.1M100%20202h.1%22/%3E%3Cpath%20d=%22m146%20212%207%207%2013-14%22/%3E%3C/svg%3E");
+}
+.dark .cci, .dark .cci-rmenu, .dark .cci-ltoast {
+  --w-green: #2C9C6C; --w-green-soft: #143A31; --w-green-ink: #86D3B2;
+  --w-wall: #081325; --w-out: #14463A; --w-in: #14233F; --w-tick: #6FBCE6; --w-row: #14233F;
+  --w-shadow: 0 1px 1px rgba(0,0,0,.3);
+  --w-doodle: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22240%22%20height=%22240%22%20fill=%22none%22%20stroke=%22rgba(160%2C185%2C225%2C.06)%22%20stroke-width=%221.4%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M18%2024h30a5%205%200%200%201%205%205v14a5%205%200%200%201-5%205H32l-8%207v-7h-6a5%205%200%200%201-5-5V29a5%205%200%200%201%205-5z%22/%3E%3Cpath%20d=%22M22%2033h22M22%2039h14%22/%3E%3Ccircle%20cx=%22108%22%20cy=%2234%22%20r=%2213%22/%3E%3Cpath%20d=%22M108%2026v8l6%204%22/%3E%3Cpath%20d=%22M168%2022h22l5%2030h-32zM173%2026v-4a6%206%200%200%201%2012%200v4%22/%3E%3Cpath%20d=%22m222%2074%203%207%207%201-5%205%201%207-6-4-6%204%201-7-5-5%207-1z%22/%3E%3Cpath%20d=%22M58%2084l26-10-8%2027-6-11zM70%2090l14-16%22/%3E%3Cpath%20d=%22M128%2078h28v22h-28zM128%2080l14%2011%2014-11%22/%3E%3Cpath%20d=%22M20%20112c0-9%2014-9%2014%200%200%207-7%2014-7%2014s-7-7-7-14z%22/%3E%3Ccircle%20cx=%2227%22%20cy=%22112%22%20r=%222%22/%3E%3Cpath%20d=%22M186%20112h26v18h-26zM192%20112v-5h14v5M186%20119h26%22/%3E%3Cpath%20d=%22M92%20128c5-6%2013%200%207%208l-8%208-8-8c-6-8%204-14%209-8z%22/%3E%3Cpath%20d=%22M40%20160h28v20H40zM68%20165h7a5%205%200%200%201%200%2010h-7M46%20154v-4M54%20154v-4M62%20154v-4%22/%3E%3Cpath%20d=%22M132%20152l5-5%207%207-3%205c2%205%205%208%2010%2010l5-3%207%207-5%205c-13%201-27-13-26-26z%22/%3E%3Cpath%20d=%22M204%20164v22M196%20172v14M212%20158v28M190%20190h28%22/%3E%3Cpath%20d=%22M18%20208h26M18%20216h18%22/%3E%3Ccircle%20cx=%2296%22%20cy=%22206%22%20r=%2212%22/%3E%3Cpath%20d=%22M91%20208c2%204%208%204%2010%200M92%20202h.1M100%20202h.1%22/%3E%3Cpath%20d=%22m146%20212%207%207%2013-14%22/%3E%3C/svg%3E");
+}
+
+/* title with the status beside it; the tabs are its menu */
+.cci-list { position: relative; }
+.cci-lhead { margin-bottom: 0; border-bottom: 0; }
+.cci-lhead h1 { margin-inline-end: 0 !important; font-size: 20px !important; }
+.cci-fold { display: inline-flex; align-items: center; gap: 3px; width: auto !important; height: 28px !important; margin-inline: 6px auto; padding: 0 8px 0 10px; border: 0; border-radius: 999px !important; background: var(--w-row); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.cci-fold svg { width: 14px; height: 14px; transition: transform .15s; }
+.cci-fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+.cci-list [role="tablist"] {
+  display: none; position: absolute; z-index: 45; top: 54px; inset-inline-start: 16px; width: 220px; padding: 6px !important;
+  flex-direction: column; border: 0; border-radius: 12px !important; background: var(--c-panel) !important;
+  box-shadow: 0 0 0 1px var(--c-line), 0 18px 40px -16px rgba(11,27,58,.35);
+}
+.cci-list.fold-open [role="tablist"] { display: flex; }
+.cci-list [role="tab"] { flex: none; justify-content: space-between !important; height: 38px !important; margin: 0; padding: 0 10px !important; border: 0 !important; border-radius: 8px !important; font-size: 13.5px !important; color: var(--c-ink) !important; }
+.cci-list [role="tab"]:hover { background: var(--w-row) !important; }
+.cci-list [role="tab"][aria-selected="true"] { background: var(--w-green-soft) !important; color: var(--w-green-ink) !important; }
+.cci-list [role="tab"] > span:last-child:not(:first-child) { background: none !important; color: inherit; }
+
+/* search pill, bare icons, chips */
+.cci-srow { padding: 0 12px 8px !important; gap: 2px !important; }
+.cci-srow .wa-search { border-color: transparent !important; border-radius: 999px !important; background: var(--w-row) !important; }
+.cci-srow .wa-search:focus { border-color: var(--w-green) !important; box-shadow: none !important; }
+.cci-chan-wrap { margin-inline-start: 6px; }
+.cci-chan, .cci-srow > button { border: 0 !important; border-radius: 999px !important; background: none; }
+.cci-chan { gap: 2px; padding: 0 8px; }
+.cci-chan:not(.filtered) > svg:last-child { width: 12px; height: 12px; }
+.cci-chan.filtered, .cci-list button.is-filtered { background: var(--w-green-soft) !important; color: var(--w-green-ink) !important; }
+.cci-chan.filtered svg { color: inherit; }
+.cci-chips { padding: 2px 12px 10px !important; border-bottom: 1px solid var(--c-line-2); -webkit-mask: linear-gradient(to left, #000 88%, transparent); mask: linear-gradient(to left, #000 88%, transparent); }
+[dir="ltr"] .cci-chips { -webkit-mask: none; mask: none; }
+.cci-chips [aria-pressed] { border-color: var(--c-line); }
+.cci-chips [aria-pressed="true"] { border-color: transparent; background: var(--w-green-soft) !important; color: var(--w-green-ink) !important; }
+
+/* rows: edge to edge, a hairline that starts at the text */
+.cci-list .flex-1.overflow-y-auto { padding: 0; }
+.cci-row, .cci-row:hover, .cci-row.is-active { border-radius: 0; margin: 0; }
+.cci-row { padding-inline: 14px 0 !important; }
+.cci-row > span:last-child { border-bottom: 1px solid var(--c-line-2) !important; padding-inline-end: 14px !important; }
+.cci-row:hover { background: var(--c-mist) !important; }
+.cci-row.is-active { background: var(--w-row) !important; }
+.cci-row.is-active::before { display: none; }
+.cci-row bdi { font-size: 15px; }
+.cci-row .text-\[14px\] { font-size: 13px !important; }
+.cci-row.is-unread .text-\[12px\] { color: var(--w-green-ink) !important; }
+.cci-unread { background: var(--w-green); }
+
+/* wallpaper and bubbles */
+.cci-scrollwrap { background: var(--w-wall); }
+.cci-scrollwrap::before { content: ""; position: absolute; inset: 0; background: var(--w-doodle) 0 0 / 240px; pointer-events: none; }
+.cci-scroll { position: relative; padding-inline: max(16px, 7%); }
+.cci-bub, .cci-typing { border-radius: 9px; }
+.cci-bub { padding: 6px 10px 6px; line-height: 1.65; }
+.cci-msg.in .cci-bub, .cci-typing { background: var(--w-in); box-shadow: var(--w-shadow); }
+.cci-msg.out .cci-bub, .cci-msg.out.bot .cci-bub, .cci-typing.out { background: var(--w-out); box-shadow: var(--w-shadow); }
+.cci-msg.failed .cci-bub { box-shadow: var(--w-shadow), 0 0 0 1px #DDB9BB; }
+.cci-msg.in.first .cci-bub { border-start-start-radius: 0; }
+.cci-msg.out.first .cci-bub { border-start-end-radius: 0; }
+.cci-msg.first .cci-bub::before { content: ""; position: absolute; top: 0; width: 8px; height: 11px; background: inherit; }
+.cci-msg.in.first .cci-bub::before { inset-inline-start: -8px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.cci-msg.out.first .cci-bub::before { inset-inline-end: -8px; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+[dir="ltr"] .cci-msg.in.first .cci-bub::before { clip-path: polygon(0 0, 100% 0, 100% 100%); }
+[dir="ltr"] .cci-msg.out.first .cci-bub::before { clip-path: polygon(0 0, 100% 0, 0 100%); }
+.cci-msg:not(.media):not(.failed) .cci-bub { display: flow-root; }
+.cci-msg:not(.media):not(.failed) .cci-meta { float: inline-end; margin: 7px 0 -2px; margin-inline-start: 12px; }
+.cci-meta .read { color: var(--w-tick); }
+.cci-from { margin-bottom: 3px; font-weight: 600; }
+.cci-day, .cci .cci-sys, .cci .cci-sys.event, .cci .cci-sys.event.left, .cci .cci-sys.event.moved { padding: 4px 12px; border-radius: 8px; background: var(--w-in); box-shadow: var(--w-shadow); font-weight: 500; }
+.cci-older { box-shadow: var(--w-shadow); }
+.cci-note { border: 0; box-shadow: var(--w-shadow); }
+
+/* one round composer on the wallpaper; the note switch is an icon inside it */
+.cci-thread { background: var(--w-wall); }
+.cci .cci-banner.at-foot { margin: 6px 16px 0; min-height: 40px; border: 0; border-radius: 12px; box-shadow: var(--w-shadow); }
+.cci-composer { padding: 8px 16px 14px; }
+.cci-cbox, .cci-cbox:focus-within { display: flex; flex-wrap: wrap; align-items: flex-end; border-radius: 26px; box-shadow: var(--w-shadow), 0 0 0 1px rgba(17,27,33,.04); }
+.cci-replyto { flex: 1 0 100%; margin: 8px 10px 0; }
+.cci-replyto { flex-basis: calc(100% - 20px); }
+.cci-rec { flex: 1; }
+.cci-field { flex: 1; min-width: 0; padding: 6px; align-items: center; }
+.cci-field .cci-ib, .cci-tab { width: 38px; height: 38px; border-radius: 50%; }
+.cci-tabs { order: 0; align-self: flex-end; padding: 6px 0; padding-inline-start: 6px; }
+.cci-tabs small { display: none; }
+.cci-tab { justify-content: center; padding: 0; font-size: 0; gap: 0; }
+.cci-tab svg { width: 19px; height: 19px; }
+.cci-tab:hover { background: var(--w-row); }
+.cci-tab[aria-selected="true"], .cci-tab:disabled { display: none; }
+.cci-cbox.is-note .cci-tab[aria-selected="true"] { display: inline-flex; gap: 6px; width: auto; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12px; cursor: default; }
+.cci-cbox.is-note .cci-tab[aria-selected="true"] svg { width: 14px; height: 14px; }
+.cci-send, .cci-send:hover { border-radius: 50%; background: var(--w-green); }
+.cci-cbox:not(.has-text) .cci-send:has(.i-mic):not(.cci-rec *) { background: none; color: var(--c-muted); }
+.cci-off { border-radius: 14px; box-shadow: var(--w-shadow); }
+.cci-att-menu { bottom: calc(100% + 12px); }
+@container thread (max-width: 460px) { .cci-cbox.is-note .cci-tab[aria-selected="true"] { width: 30px; padding: 0; font-size: 0; gap: 0; } .cci-composer { padding-inline: 8px; } }
+.cci-lhead .cci-fold { width: auto !important; height: 28px !important; border-radius: 999px !important; color: var(--c-body) !important; }
+.cci-lhead .cci-fold:hover { background: var(--c-line-2) !important; }
+.cci-list [role="tab"][aria-selected="true"] > span:last-child:not(:nth-child(2)), .cci-list [role="tab"] > span:last-child:not(:first-child) { background: none !important; color: inherit !important; }
+.cci-field textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cci-tabs { align-items: center; min-height: 52px; }
+@container thread (max-width: 460px) { .cci-field { gap: 0; padding-inline: 2px 6px; } .cci-field .cci-ib, .cci-tab { width: 34px; } .cci-tabs { padding-inline-start: 4px; } }

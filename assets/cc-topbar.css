@@ -153,3 +153,13 @@
   .cct-k-foot { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .cct *, .cct-k * { transition: none !important; } }
+
+/* ---- formal identity (31 Dec 2026): navy accents, softer red, green only for "available" ---- */
+.cct { --t-mint: #2B4470; --t-mint-ink: #2B4470; --t-mint-soft: #EDF1F7; --t-red: #B4494E; --t-red-ink: #A23B40; --t-red-soft: #F8EFEF; }
+.cct-dot { background: var(--dot, #2A8A70); }
+.cct-dot[style*="#12C99B" i] { --dot: #2A8A70 !important; }
+.cct-n-ic { background: #EDF1F7 !important; color: #3A5078 !important; }
+.cct-badge { min-width: 16px; height: 16px; font-size: 10px; }
+.cct-sound.is-blocked { color: var(--t-muted); }
+.cct-k-i[aria-selected="true"] { background: #EDF1F7; }
+.cct-k-go { color: #2B4470; }

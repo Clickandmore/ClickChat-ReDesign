@@ -134,6 +134,7 @@
   radarEl.innerHTML =
     '<svg class="ccv-bands" viewBox="0 0 200 200" aria-hidden="true">' +
     '<defs><radialGradient id="ccv-glow"><stop offset="0" stop-color="#2B4470" stop-opacity=".07"/><stop offset="1" stop-color="#2B4470" stop-opacity="0"/></radialGradient></defs>' +
+    '<circle cx="100" cy="100" r="102.5" class="ccv-ticks"/>' +
     RINGS.slice().reverse().map((r, i) => `<circle cx="100" cy="100" r="${r.at * 100}" class="ccv-band b${3 - i}"/>`).join('') +
     '<circle cx="100" cy="100" r="100" fill="url(#ccv-glow)"/>' +
     RINGS.map((r, i) => `<circle cx="100" cy="100" r="${r.at * 100}" class="ccv-ring" data-ring="${i}" style="stroke:${r.color}"/>`).join('') +
@@ -600,6 +601,19 @@
     const avg = Math.round(visitors.reduce((a, v) => a + v.sec, 0) / Math.max(1, n));
     set('[data-ccv-stat="avg"]', clock(avg));
 
+    // A glance at the visits, in the empty corner beside the radar. Follows the chosen segment.
+    const glance = root.querySelector('[data-ccv-glance]');
+    if (glance) {
+      const most = (f) => { const m = {}; shown.forEach((v) => { const k = f(v); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1])[0]; };
+      const line = (label, t) => (t ? `<div><dt>${label}</dt><dd><bdi>${esc(t[0])}</bdi>${t[1] === '' ? '' : `<b>${t[1]}</b>`}</dd></div>` : '');
+      const wait = shown.filter((v) => v.unread).sort((a, b) => b.sec - a.sec);
+      const html = '<h2>لمحة سريعة</h2><dl>' +
+        line('متوسط مدة الزيارة', shown.length ? [clock(Math.round(shown.reduce((a, v) => a + v.sec, 0) / shown.length)), ''] : null) +
+        line('الصفحة الأكثر مشاهدة', most((v) => v.page)) + line('أعلى مصدر', most(srcName)) + line('أعلى مدينة', most(cityOf)) + '</dl>' +
+        (wait.length ? `<button type="button" data-ccv-wait="${esc(wait[0].id)}"><i></i>${wait.length === 1 ? 'زائر ينتظر ردك' : `بانتظار ردك: ${wait.length}`}</button>` : '');
+      if (glance.ccvHtml !== html) { glance.ccvHtml = html; glance.innerHTML = html; }
+    }
+
     // The page's segment chips: «الكل (46)» etc.
     Object.keys(FILTERS).forEach((k) => set(`[data-count="${k}"]`, visitors.filter(FILTERS[k]).length));
 
@@ -1007,6 +1021,7 @@
     document.querySelectorAll('.ccv-menu [data-ccv-view]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.ccvView === v)));
     const alt = v === 'list' || v === 'kanban';
     root.querySelector('.ccv-stage').classList.toggle('is-scroll', alt);
+    root.querySelector('.ccv-stage').classList.toggle('is-radar', v === 'radar');
     radarEl.hidden = v !== 'radar';
     legendEl.hidden = v !== 'radar';
     mapEl.hidden = v !== 'map';
@@ -1014,6 +1029,7 @@
     cardEl.hidden = true;
     layout();
   }
+  root.querySelector('[data-ccv-glance]')?.addEventListener('click', (e) => { const b = e.target.closest('[data-ccv-wait]'); if (b) openDrawer(b.dataset.ccvWait); });
   viewBtns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
   document.querySelectorAll('.ccv-menu [data-ccv-view]').forEach((b) => b.addEventListener('click', () => { setMenu(false); setView(b.dataset.ccvView); }));
 
