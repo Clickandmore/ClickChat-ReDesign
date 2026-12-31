@@ -261,6 +261,8 @@ def side_bar(s):
     for title, label, _ in CHANNELS[1:]:
         m = re.search(r'<button type="button" title="' + title + r'"[^>]*>(?:<span[^>]*></span>)?(<svg.*?</svg>)</button>', s, flags=re.S)
         chans.append(item(m.group(1), label, f'data-side-ch="{label}"'))
+        if label == 'واتساب':
+            chans.append('<div class="cci-nums" role="group" aria-label="أرقام واتساب" hidden></div>')  # filled by cc-inbox.js
     tools = [('zap', 'الردود السريعة', 'inbox__canned-replies.html'), ('tag', 'إدارة الوسوم', 'inbox__labels.html'),
              ('users', 'الأقسام والتوجيه', 'inbox__routing.html')]
     return ('<!--cci:side--><nav class="cci-side" aria-label="شريط المحادثات">'
@@ -268,10 +270,22 @@ def side_bar(s):
             f'<button type="button" class="cci-side-t" aria-expanded="true" title="تصغير الشريط" aria-label="تصغير الشريط">{icon("chevrons-right")}</button></div>'
             '<div class="cci-side-b"><div role="group" aria-label="العرض">'
             + ''.join(item(icon(ic), label, f'data-side-chip="{chip}"', count, chip == 'الكل') for ic, label, chip, count in views)
-            + '</div><p>القنوات</p><div role="group" aria-label="القنوات">' + ''.join(chans) + '</div></div>'
+            + '</div><div class="cci-side-chs"><p>القنوات</p><div role="group" aria-label="القنوات">' + ''.join(chans) + '</div></div></div>'
             '<div class="cci-side-f">'
-            + ''.join(f'<a class="cci-si" title="{label}" href="{href}">{icon(ic)}<span>{label}</span></a>' for ic, label, href in tools)
+            + ''.join(f'<a class="cci-si"{"" if ic == "zap" else " data-manager"} title="{label}" href="{href}">{icon(ic)}<span>{label}</span></a>' for ic, label, href in tools)
             + '</div></nav><!--/cci:side-->')
+
+
+SCENES = [('admin', 'مدير · 3 أرقام'), ('many', 'مدير · 8 أرقام'), ('single', 'حساب برقم واحد'), ('agent', 'موظف · رقم المبيعات فقط')]
+
+
+def scenes(s):
+    """Design-only strip: the same inbox for a manager, a one-number account and an employee limited to one number."""
+    s = re.sub(r'<!--cci:scene-->.*?<!--/cci:scene-->', '', s, flags=re.S)
+    strip = ('<!--cci:scene--><div class="cci-scene" role="group" aria-label="معاينة الأرقام والصلاحيات"><span>معاينة (للعرض فقط):</span>'
+             + ''.join(f'<button type="button" data-scene="{k}" aria-pressed="false">{t}</button>' for k, t in SCENES) + '</div><!--/cci:scene-->')
+    j = s.index('<div class="cci wa flex')
+    return s[:j] + strip + s[j:]
 
 
 def style_list(s):
@@ -287,6 +301,7 @@ def style_list(s):
     s = re.sub(r'<!--cci:side-->.*?<!--/cci:side-->', '', s, flags=re.S)
     j = s.index('<nav aria-label="القنوات" class="cci-ch')
     s = s[:j] + side_bar(s) + s[j:]
+    s = scenes(s)
     if 'cci-fold' not in s:  # the status tabs open from the title, so the list starts right under the search
         s = re.sub(r'(<h1 class="text-\[22px\] font-bold me-auto">المحادثات</h1>)', lambda m: m.group(1) +
                    f'<button type="button" class="cci-fold" aria-expanded="false" title="حالة المحادثات"><span>مفتوحة</span>{icon("chevron-down")}</button>', s, count=1)
@@ -300,6 +315,13 @@ def style_list(s):
     # 05/11/2026 -> 5 نوفمبر, with the full date on hover; a year other than the snapshot's stays
     s = re.sub(r'(<span class="text-\[12px\] shrink-0 text-\[var\(--wa-sub\)\]")>(\d\d)/(\d\d)/2026</span>',
                lambda m: f'{m.group(1)} title="{m.group(2)}/{m.group(3)}/2026">{int(m.group(2))} {MONTHS[int(m.group(3)) - 1]}</span>', s)
+    # rows the snapshot itself shows as unread: same marks as every other unread row
+    def own_unread(m):
+        return (m.group(0).replace('class="cci-row ', 'class="cci-row is-unread ', 1)
+                .replace(m.group(1), f'<span class="text-[12px] shrink-0 text-[var(--wa-sub)]" title="{m.group(2)}/{m.group(3)}/2026">{int(m.group(2))} {MONTHS[int(m.group(3)) - 1]}</span>', 1))
+    s = re.sub(r'<div class="cci-row (?:(?!<div class="cci-row ).)*?(<span class="text-\[12px\] shrink-0 text-\[var\(--wa-green-d\)\] font-semibold">(\d\d)/(\d\d)/2026</span>)', own_unread, s, flags=re.S)
+    s = re.sub(r'<span class="min-w-5 h-5 px-1\.5 rounded-full bg-\[var\(--wa-badge\)\][^>]*>(\d+)</span>',
+               lambda m: f'<span class="cci-unread" aria-label="{m.group(1)} رسائل غير مقروءة">{m.group(1)}</span>', s)
     s = s.replace(' truncate">غير مسندة</span>', ' truncate cci-noown" title="غير مسندة لموظف">غير مسندة</span>')
     s = re.sub(r'<!--cci:head-->.*?<!--/cci:head-->', '', s, flags=re.S)
     s = re.sub(r'<div class="cci-rmenu" role="menu" aria-label="خيارات المحادثة".*?data-row-act="undo">تراجع</button></div>', '', s, flags=re.S)
@@ -955,7 +977,7 @@ def web_info(wa):
 def conversation(wa, kind='wa'):
     if kind == 'wa':
         av = f'<span class="cci-av" style="background:#EAF1FF;color:#2554C7">MA<span class="cci-chb">{wa}</span></span>'
-        sub = f'<span class="cci-dot"></span><span class="cci-sub-t">مفتوحة · عبر {ACCOUNT} · مع {ME}</span>'
+        sub = f'<span class="cci-dot"></span><span class="cci-sub-t">مفتوحة · عبر المبيعات · مع {ME}</span>'
         banner = (
             f'<div class="cci-banner snz" role="status" data-show="snoozed" hidden>{icon("clock")}<p>مؤجلة حتى <b class="cci-snz-t">غداً 9:00 ص</b></p>'
             '<button type="button" class="cci-btn ghost" data-act="unsnooze">إلغاء التأجيل</button></div>'

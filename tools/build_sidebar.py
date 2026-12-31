@@ -22,7 +22,7 @@ NAV = [
      'desc': 'لوحة التحكم والصفحات المثبّتة',
      'sections': [(None, [('لوحة التحكم', 'dashboard.html', 'layout-dashboard')])]},
     {'key': 'conversations', 'label': 'المحادثات', 'short': 'المحادثات', 'icon': 'inbox',
-     'desc': 'محادثات العملاء ودردشة الفريق والموقع', 'badge': '1',
+     'desc': 'محادثات العملاء ودردشة الفريق والموقع', 'badge': '3',
      'sections': [
          ('محادثات العملاء', [
              ('صندوق الوارد', 'inbox.html', 'inbox', '597'),

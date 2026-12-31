@@ -1261,3 +1261,61 @@ html:not(.dark) :is(.cci, .cci-rmenu, .cci-ltoast) {
 .cci-rtags > span:last-child, .cci-row .cci-live, .cci-row .cci-left { padding-inline-end: 0 !important; }
 .cci-rtags > .cci-noown { width: 15px; padding: 0 !important; }
 @container thread (max-width: 900px) { .cci-pill[data-pop="who"] { display: none !important; } }
+
+/* ================================================================== numbers, access, one colour rule
+   blue   what is selected          green  new, online, send
+   red    overdue or disconnected   small dot  which WhatsApp number (identity only, never a state) */
+.cci, .cci-rmenu, .cci-ltoast { --c-sel: #EAF0F8; --c-sel-ink: #2B4470; }
+.dark .cci, .dark .cci-rmenu, .dark .cci-ltoast { --c-sel: #1B2C4E; --c-sel-ink: #C9D8F0; }
+.cci-si[aria-pressed="true"], .cci-list [role="tab"][aria-selected="true"], .cci-chips [aria-pressed="true"],
+.cci-chan.filtered, .cci-list button.is-filtered { background: var(--c-sel) !important; color: var(--c-sel-ink) !important; }
+.cci-row.is-active, .cci-row.is-active:hover { background: var(--c-sel) !important; }
+.cci-srow .wa-search:focus { border-color: var(--c-btn) !important; }
+html:not(.dark) .cci .cci-pill .cci-mini:not(.none) { background: #35507F !important; }
+
+.cci-nd { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--n); font-size: 0; font-style: normal; }
+.cci-nums { margin: 0 0 4px; padding-inline-start: 18px; }
+.cci-nums[hidden], .cci-side-chs[hidden], .cci-si[hidden], .cci-rnum[hidden] { display: none; }
+.cci-num { height: 32px; font-size: 13px; }
+.cci-num em { flex: none; font-size: 11px; font-style: normal; font-weight: 600; color: var(--c-red-ink); }
+.cci-num-more { display: block; width: 100%; height: 28px; padding-inline: 10px; text-align: start; font-size: 12px; font-weight: 600; color: var(--c-sel-ink); border-radius: 8px; cursor: pointer; }
+.cci-num-more:hover { background: var(--c-line-2); }
+.cci-rnum { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--c-muted); }
+.cci-rnum .cci-nd { width: 6px; height: 6px; }
+.cci-chan-wrap.is-off { display: none; }
+
+/* the employee's one number */
+.cci-mynum { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding: 9px 10px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panel); }
+.cci-mynum span { min-width: 0; }
+.cci-mynum b { display: block; font-size: 13.5px; font-weight: 700; color: var(--c-navy); }
+.cci-mynum small { display: block; font-size: 12px; color: var(--c-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.cci-list .cci-mynum { margin: 0 12px 8px; }
+@media (min-width: 1024px) { .cci-list .cci-mynum { display: none; } }
+
+/* icons only: the dot grows into a lettered mark */
+.cci-side.is-min .cci-nums { padding: 0; }
+.cci-side.is-min .cci-nd { display: grid; place-items: center; width: 24px; height: 24px; font-size: 10.5px; font-weight: 700; color: #fff; }
+.cci-side.is-min :is(.cci-num em, .cci-mynum span) { display: none; }
+.cci-side.is-min .cci-num:has(em) .cci-nd { box-shadow: 0 0 0 2px var(--c-mist), 0 0 0 4px var(--c-red-ink); }
+.cci-side.is-min .cci-mynum { justify-content: center; padding: 6px 0; }
+.cci-side.is-min .cci-num-more { padding: 0; text-align: center; font-size: 0; }
+.cci-side.is-min .cci-num-more::before { content: "…"; font-size: 16px; }
+
+.cci-conv { position: relative; }
+.cci-wall { position: absolute; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; background: var(--c-panel); text-align: center; }
+.cci-wall b { font-size: 18px; color: var(--c-navy); }
+.cci-wall p { max-width: 420px; margin: 0; font-size: 14px; line-height: 1.8; color: var(--c-body); }
+.cci-wall a { margin-top: 8px; padding: 10px 18px; border-radius: 10px; background: var(--c-btn); color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; }
+
+/* design-only strip above the inbox */
+.cci-scene { flex: none; display: flex; align-items: center; gap: 4px; padding: 5px 16px; overflow-x: auto; scrollbar-width: none; background: #FBFCFE; border-bottom: 1px solid #E8ECF2; font-size: 12px; color: #6B7B93; }
+.cci-scene span { flex: none; font-weight: 700; padding-inline-end: 4px; }
+.cci-scene button { flex: none; height: 26px; padding: 0 10px; border-radius: 8px; font: inherit; font-weight: 600; color: #4A5871; cursor: pointer; }
+.cci-scene button:hover { background: #F0F3F7; }
+.cci-scene button[aria-pressed="true"] { background: #EAF0F8; color: #2B4470; }
+html:not(.dark) .cci-row.is-active > span > span:first-child[style*="background"] { background: #fff !important; }
+.cci-menu { max-height: min(70vh, 520px); overflow-y: auto; scrollbar-width: thin; }
+.cci-menu [aria-checked="true"] { background: var(--c-sel); color: var(--c-sel-ink); }
+.ccs-rl-badge[hidden] { display: none; }
+.cci-list .cci-mynum { padding: 7px 12px; }
+.cci-list .cci-mynum span { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }

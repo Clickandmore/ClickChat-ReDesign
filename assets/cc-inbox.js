@@ -21,7 +21,7 @@
      One state (F) decides which rows show; the tab counts follow the chosen channel, as in the live app.
      The page holds a slice of the inbox, so "all channels" keeps the real totals of the snapshot. */
   var list = document.querySelector('.cci-list');
-  var F = { folder: 'open', channel: '', chip: 'الكل', label: '', dept: '', q: '' };
+  var F = { folder: 'open', channel: '', num: '', chip: 'الكل', label: '', dept: '', q: '' };
   var CH_TITLE = { 'واتساب': 'WhatsApp', 'إنستجرام': 'Instagram', 'ماسنجر': 'Messenger', 'تيليجرام': 'Telegram', 'دردشة الموقع': 'دردشة الموقع' };
   var DEPTS = ['المبيعات', 'الدعم الفني', ''];
   var FOLDERS = { 'الكل': 'all', 'مفتوحة': 'open', 'مؤجلة': 'snoozed', 'مغلقة': 'closed', 'الأرشيف': 'archived' };
@@ -41,7 +41,41 @@
     'المميزة': function (r) { return r.classList.contains('is-starred'); },
     'غير معيّنة': function (r) { return rtags(r).indexOf('غير مسندة') !== -1; }
   };
-  function inChannel(r) { return !F.channel || !!r.querySelector('[title="' + CH_TITLE[F.channel] + '"]'); }
+
+  /* WhatsApp numbers and who may see them. In the app these come with the page (channelAccounts, already limited
+     to the numbers the signed-in employee may open); here the preview strip picks one of four cases. */
+  var NUMS = [
+    { id: 'sales', name: 'المبيعات', code: 'مب', phone: '+966 55 214 0010', c: '#4F74B8' },
+    { id: 'support', name: 'الدعم الفني', code: 'دع', phone: '+966 55 214 0020', c: '#C08A3E' },
+    { id: 'follow', name: 'المتابعة', code: 'مت', phone: '+966 55 214 0030', c: '#8A6BB0' },
+    { id: 'jeddah', name: 'فرع جدة', code: 'جد', phone: '+966 55 214 0040', c: '#3E96A8', off: true },
+    { id: 'dammam', name: 'فرع الدمام', code: 'دم', phone: '+966 55 214 0050', c: '#B5657E' },
+    { id: 'booking', name: 'الحجوزات', code: 'حج', phone: '+966 55 214 0060', c: '#6F8A4C' },
+    { id: 'store', name: 'المتجر', code: 'جر', phone: '+966 55 214 0070', c: '#7A8699' },
+    { id: 'billing', name: 'الحسابات', code: 'حس', phone: '+966 55 214 0080', c: '#A86A4A' }
+  ];
+  var SCENES = { admin: { n: 3 }, many: { n: 8 }, single: { n: 1 }, agent: { n: 3, only: 'sales' } };
+  var scene = new URLSearchParams(location.search).get('as');
+  try { scene = scene || sessionStorage.getItem('cciScene'); } catch (e) {}
+  if (!SCENES[scene]) scene = 'admin';
+  var numsOpen = false, refreshConv = null;
+  allRows.forEach(function (r, i) {
+    r.cciWa = !!r.querySelector('[title="WhatsApp"]');
+    r.cciSeq = r.textContent.indexOf('Mahmoud Amer') !== -1 ? 0 : i;
+    if (!r.cciWa) return;
+    var date = r.querySelector('bdi').parentNode.nextElementSibling, t = document.createElement('span');
+    t.className = 'cci-rnum'; t.hidden = true; r.cciTag = t;
+    date.parentNode.insertBefore(t, date);
+  });
+  function nums() { return NUMS.slice(0, SCENES[scene].n); }
+  function numById(id) { return NUMS.filter(function (n) { return n.id === id; })[0]; }
+  function rowNum(r) { return r.cciWa ? NUMS[r.cciSeq % SCENES[scene].n] : null; }
+  function manyNums() { return nums().length > 1 && !SCENES[scene].only; }
+  function mayOpen(r) { var o = SCENES[scene].only; return !o || !!(rowNum(r) && rowNum(r).id === o); }
+  function narrowed() { return !!(F.channel || F.num || SCENES[scene].only); }
+  function inChannel(r) {
+    return mayOpen(r) && (!F.channel || !!r.querySelector('[title="' + CH_TITLE[F.channel] + '"]')) && (!F.num || (rowNum(r) || {}).id === F.num);
+  }
   function inFolder(r, f) { return f === 'all' ? r.cciFolder !== 'archived' && r.cciFolder !== 'deleted' : r.cciFolder === f; }
   var ftabs = list ? [].slice.call(list.querySelectorAll('[role="tab"]')) : [];
   var fchips = list ? [].slice.call(list.querySelectorAll('.cci-chips [aria-pressed]')) : [];
@@ -53,23 +87,74 @@
   var side = document.querySelector('.cci-side'), sideReady = false;
   function setChannel(label) {
     F.channel = label === 'كل القنوات' ? '' : label;
-    if (chan) { chan.querySelector('span').textContent = F.channel || 'كل القنوات'; chan.classList.toggle('filtered', !!F.channel); }
+    F.num = '';
+    paintChan();
+  }
+  function setNum(id) { F.num = id; if (id) F.channel = ''; paintChan(); }
+  function paintChan() {
+    if (chan) { chan.querySelector('span').textContent = F.num ? numById(F.num).name : F.channel || 'كل القنوات'; chan.classList.toggle('filtered', !!(F.channel || F.num)); }
     document.querySelectorAll('.cci-menu [data-label]').forEach(function (b) {
-      b.setAttribute('aria-checked', b.getAttribute('data-label') === (F.channel || 'كل القنوات') ? 'true' : 'false');
+      b.setAttribute('aria-checked', !F.num && b.getAttribute('data-label') === (F.channel || 'كل القنوات') ? 'true' : 'false');
     });
+    document.querySelectorAll('.cci-menu [role="menuitemradio"]:not([data-label])').forEach(function (b) {
+      b.setAttribute('aria-checked', (b.getAttribute('data-num') || '') === F.num ? 'true' : 'false');
+    });
+  }
+  function waitingOn(id) { return allRows.filter(function (r) { return r.cciFolder === 'open' && (rowNum(r) || {}).id === id && CHIPS['بانتظار ردك'](r); }).length; }
+  function dot(n) { return '<i class="cci-nd" style="--n:' + n.c + '">' + n.code + '</i>'; }
+  /** Everything that depends on the case: the numbers under WhatsApp, the employee's own number, the phone menu. */
+  function buildNums() {
+    var box = side.querySelector('.cci-nums'), my = SCENES[scene].only && numById(SCENES[scene].only), all = nums();
+    var cut = all.length > 5 && !numsOpen && all.slice(4).every(function (n) { return n.id !== F.num; });
+    box.hidden = !manyNums();
+    box.innerHTML = (cut ? all.slice(0, 4) : all).map(function (n, i) {
+      var w = waitingOn(n.id);
+      return '<button type="button" class="cci-si cci-num" data-side-num="' + n.id + '" aria-pressed="false" title="' + n.name + ' \u2066' + n.phone + '\u2069' +
+        (n.off ? ' · غير متصل' : w ? ' · ' + w + ' بانتظار ردك' : '') + ' (Alt+' + (i + 1) + ')">' + dot(n) + '<span>' + n.name + '</span>' +
+        (n.off ? '<em>غير متصل</em>' : w ? '<b>' + w + '</b>' : '') + '</button>';
+    }).join('') + (all.length > 5 ? '<button type="button" class="cci-num-more" aria-expanded="' + !cut + '">' + (cut ? 'عرض ' + (all.length - 4) + ' أرقام أخرى' : 'عرض أقل') + '</button>' : '');
+    side.querySelector('.cci-side-chs').hidden = !!my;
+    side.querySelectorAll('[data-manager]').forEach(function (a) { a.hidden = !!my; });
+    document.querySelectorAll('.cci-mynum').forEach(function (m) { m.remove(); });
+    if (my) {
+      var card = '<div class="cci-mynum" title="صلاحيتك تقتصر على محادثات هذا الرقم">' + dot(my) + '<span><b>' + my.name + '</b><small dir="ltr">' + my.phone + '</small></span></div>';
+      side.querySelector('.cci-side-b').insertAdjacentHTML('afterbegin', card);
+      list.querySelector('.cci-srow').insertAdjacentHTML('beforebegin', card);
+    }
+    if (menu) {
+      menu.querySelectorAll('[data-num]').forEach(function (b) { b.remove(); });
+      var allB = menu.querySelector('[role="menuitemradio"]:not([data-label])');
+      if (allB && manyNums()) all.slice().reverse().forEach(function (n) {
+        var b = allB.cloneNode(true); b.setAttribute('data-num', n.id);
+        b.querySelector('.cci-mi').innerHTML = dot(n); b.querySelector('.cci-mi + span').textContent = n.name;
+        allB.after(b);
+      });
+      menu.parentNode.classList.toggle('is-off', !!my);
+    }
+    document.querySelectorAll('[data-scene]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-scene') === scene ? 'true' : 'false'); });
+    allRows.forEach(function (r) {
+      var n = rowNum(r); if (!r.cciTag || !n) return;
+      r.cciTag.innerHTML = dot(n) + n.name; r.cciTag.title = 'الرقم المستقبِل: ' + n.name;
+    });
+    paintChan();
   }
   function paintSide() {
     if (!side) return;
+    if (!side.cciBuilt) { side.cciBuilt = true; buildNums(); }
+    side.querySelectorAll('[data-side-num]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-side-num') === F.num ? 'true' : 'false'); });
+    allRows.forEach(function (r) { if (r.cciTag) r.cciTag.hidden = !manyNums() || !!F.num; });
     side.querySelectorAll('[data-side-ch]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-side-ch') === F.channel ? 'true' : 'false'); });
     side.querySelectorAll('[data-side-chip]').forEach(function (b) {
       var k = b.getAttribute('data-side-chip'), c = b.querySelector('b');
       b.setAttribute('aria-pressed', k === F.chip ? 'true' : 'false');
       if (!c) return;
       var n = allRows.filter(function (r) { return inFolder(r, F.folder) && inChannel(r) && (!CHIPS[k] || CHIPS[k](r)); }).length;
-      if (!F.channel && (F.folder === 'open' || F.folder === 'all')) n += sideBase(k);
+      if (!narrowed() && (F.folder === 'open' || F.folder === 'all')) n += sideBase(k);
       c.textContent = n; c.hidden = !n;
     });
-    try { if (sideReady) sessionStorage.setItem('cciView', JSON.stringify([F.chip, F.channel])); } catch (e) {}
+    var rb = document.querySelector('.ccs-rl.here .ccs-rl-badge'); // the rail counts what this employee may open
+    if (rb) { var un = allRows.filter(function (r) { return mayOpen(r) && r.cciFolder === 'open' && CHIPS['غير مقروءة'](r); }).length; rb.textContent = un; rb.hidden = !un; }
+    try { if (sideReady) sessionStorage.setItem('cciView', JSON.stringify([F.chip, F.channel, F.num])); } catch (e) {}
   }
   /* open conversations that are not on this page: the snapshot's own totals (597 open, 11 overdue) */
   var bases = null;
@@ -94,8 +179,8 @@
     ftabs.forEach(function (t) {
       var f = FOLDERS[tabName(t)], n = allRows.filter(function (r) { return inFolder(r, f) && inChannel(r); }).length;
       var c = t.querySelector('span.relative + span.relative');
-      if (t.cciBase === undefined) t.cciBase = c ? +c.textContent - n : 0; // conversations that are not on this page
-      if (!F.channel) n += t.cciBase;
+      if (t.cciBase === undefined) t.cciBase = c ? +c.textContent - allRows.filter(function (r) { return inFolder(r, f); }).length : 0; // conversations that are not on this page
+      if (!narrowed()) n += t.cciBase;
       if (!c && n) { c = document.createElement('span'); c.className = 'relative'; t.appendChild(c); }
       if (c) { c.textContent = n; c.hidden = !n; c.style.display = n ? '' : 'none'; }
       t.setAttribute('aria-selected', F.folder === f ? 'true' : 'false');
@@ -107,7 +192,7 @@
       noneEl = document.createElement('div'); noneEl.className = 'cci-none-here';
       noneEl.innerHTML = 'لا توجد محادثات هنا.<button type="button">امسح الفلاتر</button>';
       noneEl.querySelector('button').addEventListener('click', function () {
-        F = { folder: 'all', channel: '', chip: 'الكل', label: '', dept: '', q: '' };
+        F = { folder: 'all', channel: '', num: '', chip: 'الكل', label: '', dept: '', q: '' };
         setChannel('');
         var si = list.querySelector('.cci-srow input'); if (si) si.value = '';
         document.querySelectorAll('[data-f-label], [data-f-dept]').forEach(function (b) {
@@ -210,7 +295,7 @@
         var label = item.getAttribute('data-label');
         setChannel(label);
         applyList();
-      }
+      } else { setNum(item.getAttribute('data-num') || ''); applyList(); }
       setMenu(false);
       chan.focus();
     });
@@ -240,7 +325,9 @@
       paintMin();
     });
     side.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-side-chip], [data-side-ch]'); if (!b) return;
+      var b = e.target.closest('[data-side-chip], [data-side-ch], [data-side-num], .cci-num-more'); if (!b) return;
+      if (b.classList.contains('cci-num-more')) { numsOpen = !numsOpen; if (!numsOpen) setNum(''); buildNums(); applyList(); side.querySelector('.cci-num-more').focus(); return; }
+      if (b.hasAttribute('data-side-num')) { var id = b.getAttribute('data-side-num'); setNum(F.num === id ? '' : id); applyList(); return; }
       if (b.hasAttribute('data-side-chip')) F.chip = b.getAttribute('data-side-chip');
       else { var ch = b.getAttribute('data-side-ch'); setChannel(F.channel === ch ? '' : ch); } // a second click shows every channel again
       applyList();
@@ -250,9 +337,25 @@
     applyList(); // totals are read before any kept channel narrows the rows
     try {
       var kept = JSON.parse(sessionStorage.getItem('cciView') || 'null');
-      if (kept) { if (CHIPS[kept[0]]) F.chip = kept[0]; if (CH_TITLE[kept[1]]) setChannel(kept[1]); }
+      if (kept) { if (CHIPS[kept[0]]) F.chip = kept[0]; if (CH_TITLE[kept[1]] && !SCENES[scene].only) setChannel(kept[1]); if (kept[2] && manyNums() && nums().indexOf(numById(kept[2])) !== -1) { setNum(kept[2]); buildNums(); } }
     } catch (e) {}
     sideReady = true;
+    document.querySelectorAll('[data-scene]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        scene = b.getAttribute('data-scene'); numsOpen = false;
+        try { sessionStorage.setItem('cciScene', scene); } catch (e) {}
+        F.chip = 'الكل'; setChannel(''); buildNums(); applyList();
+        if (refreshConv) refreshConv();
+      });
+    });
+    if (/[?&]as=/.test(location.search)) { try { sessionStorage.setItem('cciScene', scene); } catch (e) {} }
+    /* Alt+1…8 a number, Alt+0 all of them */
+    document.addEventListener('keydown', function (e) {
+      var m = /^Digit(\d)$/.exec(e.code || '');
+      if (!m || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !manyNums()) return;
+      var n = m[1] === '0' ? { id: '' } : nums()[m[1] - 1]; if (!n) return;
+      e.preventDefault(); if (!n.id) setChannel(''); setNum(n.id); buildNums(); applyList();
+    });
     applyList();
   }
 
@@ -1432,7 +1535,9 @@
       var own = conv.querySelector('[data-pop="transfer"] .cci-pl'), sub = conv.querySelector('.cci-sub-t');
       if (st === 'unassigned') setOwner('', '');
       else if (own.cciNone) setOwner(ME, 'عا');
-      sub.textContent = s3[0] + ' · عبر Click & More · ' + (st === 'unassigned' ? 'غير مسندة' : 'مع ' + own.textContent);
+      conv.cciVia = function () { var a = allRows.filter(function (r) { return r.classList.contains('is-active'); })[0]; return SCENES[scene].n > 1 && a && rowNum(a) ? rowNum(a).name : 'Click & More'; };
+      conv.cciSub = function () { sub.textContent = s3[0] + ' · عبر ' + conv.cciVia() + ' · ' + (st === 'unassigned' ? 'غير مسندة' : 'مع ' + own.textContent); };
+      conv.cciSub();
       setBlocked(st === 'blocked');
     }
     conv.querySelectorAll('.cci-st-v').forEach(function (v) { v.textContent = web ? (st === 'closed' ? 'مغلقة' : st === 'ignored' ? 'مؤرشفة' : 'مفتوحة') : s3[0]; });
@@ -1503,6 +1608,19 @@
   });
 
   setState(STATES[hash] ? hash : web ? 'online' : 'open');
+  /* a link to a conversation on a channel or number this employee may not open */
+  refreshConv = function () {
+    if (conv.cciSub) conv.cciSub();
+    var row = allRows.filter(function (r) { return r.classList.contains('is-active'); })[0], wall = conv.querySelector('.cci-wall');
+    if (wall) wall.remove();
+    [].forEach.call(conv.children, function (c) { c.inert = false; });
+    if (!row || mayOpen(row)) return;
+    var my = numById(SCENES[scene].only);
+    [].forEach.call(conv.children, function (c) { c.inert = true; });
+    conv.insertAdjacentHTML('beforeend', '<div class="cci-wall" role="status"><b>لا تملك صلاحية على هذه المحادثة</b><p>وردت المحادثة عبر ' + (rowNum(row) ? 'رقم «' + rowNum(row).name + '»' : 'دردشة الموقع') +
+      '، وصلاحيتك تقتصر على رقم «' + my.name + '». لفتحها، اطلب الصلاحية من مدير الحساب.</p><a href="inbox.html">العودة إلى محادثاتي</a></div>');
+  };
+  refreshConv();
   setTimeout(function () {
     var open = { transfer: '[data-pop="transfer"]', snooze: '[data-pop="snooze"]', handoff: '[data-act="handoff"]' }[hash];
     var btn = open && [].filter.call(conv.querySelectorAll(open), function (b) { return b.offsetParent; })[0];
