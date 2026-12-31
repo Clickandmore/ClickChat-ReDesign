@@ -90,6 +90,8 @@ def mark_unread(s, name, count):
     return s[:j] + f'<span class="cci-unread" aria-label="{count} رسائل غير مقروءة">{count}</span>' + s[j:]
 
 
+MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+
 CHANNELS = [  # (strip title, menu label, brand colour)
     ('كل المحادثات', 'كل القنوات', '#0B1B3A'),
     ('واتساب', 'واتساب', '#16A34A'),
@@ -264,6 +266,10 @@ def style_list(s):
     s = avatar_colors(s)
     s = mark_unread(s, 'gamla4704', 2)
     s = web_row(s)
+    # 05/11/2026 -> 5 نوفمبر, with the full date on hover; a year other than the snapshot's stays
+    s = re.sub(r'(<span class="text-\[12px\] shrink-0 text-\[var\(--wa-sub\)\]")>(\d\d)/(\d\d)/2026</span>',
+               lambda m: f'{m.group(1)} title="{m.group(2)}/{m.group(3)}/2026">{int(m.group(2))} {MONTHS[int(m.group(3)) - 1]}</span>', s)
+    s = s.replace(' truncate">غير مسندة</span>', ' truncate cci-noown" title="غير مسندة لموظف">غير مسندة</span>')
     s = re.sub(r'<!--cci:head-->.*?<!--/cci:head-->', '', s, flags=re.S)
     s = re.sub(r'<div class="cci-rmenu" role="menu" aria-label="خيارات المحادثة".*?data-row-act="undo">تراجع</button></div>', '', s, flags=re.S)
     s = re.sub(r'<!--cci:list-->.*?<!--/cci:list-->', '', s, flags=re.S)
@@ -985,7 +991,7 @@ def build_conversation(s, kind='wa'):
     start = s.rfind('<div class="cci-row ', 0, i)
     s = s[:start] + s[start:].replace('class="cci-row ', 'class="cci-row is-active ', 1).replace('role="link">', 'role="link" aria-current="page">', 1)
     i = s.find(f'<bdi>{NAME}</bdi>', start)
-    s = s[:i] + re.sub(r'(<span class="text-\[12px\] shrink-0 text-\[var\(--wa-sub\)\]">)[^<]*', r'\g<1>10:42 ص', s[i:], count=1)
+    s = s[:i] + re.sub(r'(<span class="text-\[12px\] shrink-0 text-\[var\(--wa-sub\)\]")[^>]*>[^<]*', r'\g<1>>10:42 ص', s[i:], count=1)
     s = s[:i] + re.sub(r'(<span class="truncate">)[^<]*', r'\g<1>أهلاً أستاذ محمود، استلمنا الملف 👍', s[i:], count=1, flags=re.S)
 
     a = s.find('<div class="flex-1 min-w-0 flex relative">')

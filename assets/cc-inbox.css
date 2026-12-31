@@ -1193,3 +1193,25 @@ a.cci-rec-c:hover { background: var(--c-mist); }
 .cci-field textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cci-tabs { align-items: center; min-height: 52px; }
 @container thread (max-width: 460px) { .cci-field { gap: 0; padding-inline: 2px 6px; } .cci-field .cci-ib, .cci-tab { width: 34px; } .cci-tabs { padding-inline-start: 4px; } }
+
+/* ================================================================== lighter tones (31 Dec 2026)
+   Softer ink, paler avatars and wallpaper, and only one mark per row. Dark theme keeps its own values. */
+html:not(.dark) :is(.cci, .cci-rmenu, .cci-ltoast) {
+  --c-navy: #22314D; --c-ink: #2C3A54; --c-body: #4A5871; --c-muted: #6B7B93; --c-btn: #35507F; --c-navy-2: #2B4470;
+  --c-line: #E8ECF2; --c-line-2: #F0F3F7; --c-mist: #F8FAFC;
+  --c-tint: #F0F4F9; --c-tint-ink: #6A80A3;
+  --c-red-soft: #FBF3F3; --c-red-ink: #B9575B;
+  --w-green: #38A67A; --w-green-soft: #EAF6F0; --w-green-ink: #23805B;
+  --w-wall: #F8F6F2; --w-out: #E8F6E4; --w-row: #F4F6F9; --w-shadow: 0 1px 1px rgba(17,27,33,.07);
+}
+.cci-list { width: 360px; }
+.cci-row { gap: 14px !important; }
+.cci-row > .cci-ck + span > span:first-child { font-size: 15px !important; font-weight: 600 !important; }
+.cci-row [title="WhatsApp"], .cci-row [title="WhatsApp"] *, .cci-row .cci-webb { color: #8DA0BD !important; }
+.cci-row bdi { font-weight: 600; }
+.cci-row.is-unread bdi { font-weight: 700; }
+.cci-row .bg-\[\#FDECEC\] { padding: 0 !important; background: none !important; }
+.cci-row .bg-\[\#FDECEC\] svg { display: none; }
+.cci-rtags > .cci-noown { display: inline-grid; place-items: center; width: 18px; font-size: 0 !important; }
+.cci-noown::before { content: ""; width: 15px; height: 15px; background: #A3B1C6; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat;
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M2 21a8 8 0 0 1 13.3-6'/%3E%3Ccircle cx='10' cy='8' r='5'/%3E%3Cpath d='M19 16v6M22 19h-6'/%3E%3C/svg%3E"); }

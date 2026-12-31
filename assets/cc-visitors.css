@@ -719,3 +719,6 @@ button.ccv-row:focus-visible, .ccv-kb-card:focus-visible { outline: 2px solid va
 @media (min-width: 1360px) { .ccv:not(.has-side):not(.has-drawer) .is-radar .ccv-glance { display: block; } }
 @media (max-width: 480px) { .ccv-views button { padding: 0 11px; } }
 .dark .ccv-ticks { stroke: #2B4470; }
+html:not(.dark) .ccv-page { --v-btn: #35507F; }
+html:not(.dark) .ccv-core { background: linear-gradient(160deg, #456396, #2F4874); }
+html:not(.dark) .ccv-filters button[aria-selected="true"] span { background: var(--v-chip); color: #35507F; }

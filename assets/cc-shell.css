@@ -370,3 +370,24 @@ html.ccs-drawer, html.ccs-drawer body { overflow: hidden; }
 .ccs-tc { --tc-mint: #2B4470; --tc-mint-ink: #2B4470; --tc-mint-soft: #EDF1F7; }
 .ccs-tc .bg-white.text-sidebar, .ccs-tc .bg-red-500 { color: #fff !important; }
 .ccs-tc .bg-white.text-sidebar:hover { background: #1F3358 !important; }
+/* light rail: the dark column was the heaviest thing on every page */
+.ccs { --ccs-mint: #35507F; }
+.ccs-rail { background: #FBFCFE; border-inline-end: 1px solid var(--ccs-line); }
+.ccs-mark { width: 44px; height: 44px; background: #22355A; border-radius: 13px; }
+.ccs-mark img { width: 28px; height: 28px; }
+.ccs-rl { color: #7888A1; }
+.ccs-rl small { color: #5D6C85; font-weight: 500; }
+.ccs-rl:hover { background: #F1F4F9; color: #35507F; }
+.ccs-rl.on { background: #EAF0F8; color: #2B4470; }
+.ccs-rl:hover small, .ccs-rl.on small { color: #2B4470; }
+.ccs-rl.on small { font-weight: 700; }
+.ccs-rl-badge { background: #35507F; color: #fff; font-weight: 700; box-shadow: 0 0 0 2px #FBFCFE; }
+.ccs-rl-badge.live { background: #E3F3EB; color: #23805B; }
+.ccs-rl-badge.live::before { background: #38A67A; }
+.ccs-sep { background: var(--ccs-line); }
+.ccs-rail .ccs-av { background: #EAF0F8; color: #35507F; }
+.ccs-rl.here::before { display: none; }
+.ccs-rl-badge, .ccs-rl-badge.live { top: 3px; inset-inline-end: 4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+.ccs-rl-badge.live { inset-inline-end: 0; }
+.ccs-rl-badge.live::before { width: 5px; height: 5px; }
+.ccs-foot .ccs-av { background: #35507F; }

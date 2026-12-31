@@ -163,3 +163,4 @@
 .cct-sound.is-blocked { color: var(--t-muted); }
 .cct-k-i[aria-selected="true"] { background: #EDF1F7; }
 .cct-k-go { color: #2B4470; }
+.cct-av { background: #35507F; }
