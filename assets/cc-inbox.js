@@ -62,10 +62,12 @@
   allRows.forEach(function (r, i) {
     r.cciWa = !!r.querySelector('[title="WhatsApp"]');
     r.cciSeq = r.textContent.indexOf('Mahmoud Amer') !== -1 ? 0 : i;
-    if (!r.cciWa) return;
-    var date = r.querySelector('bdi').parentNode.nextElementSibling, t = document.createElement('span');
-    t.className = 'cci-rnum'; t.hidden = true; r.cciTag = t;
-    date.parentNode.insertBefore(t, date);
+    /* third line, same places on every row: number and owner at the start, waiting time or presence at the end */
+    var t = document.createElement('span'); t.className = 'cci-r3'; t.innerHTML = '<span></span>';
+    var live = r.querySelector('.cci-live'), late = /منذ\s*\d+\s*\S/.exec(rtags(r));
+    if (live) t.appendChild(live);
+    else if (late) t.insertAdjacentHTML('beforeend', '<em title="بانتظار ردك">' + late[0] + '</em>');
+    r.cciTag = t.firstChild; r.lastElementChild.appendChild(t);
   });
   function nums() { return NUMS.slice(0, SCENES[scene].n); }
   function numById(id) { return NUMS.filter(function (n) { return n.id === id; })[0]; }
@@ -107,12 +109,23 @@
     var box = side.querySelector('.cci-nums'), my = SCENES[scene].only && numById(SCENES[scene].only), all = nums();
     var cut = all.length > 5 && !numsOpen && all.slice(4).every(function (n) { return n.id !== F.num; });
     box.hidden = !manyNums();
-    box.innerHTML = (cut ? all.slice(0, 4) : all).map(function (n, i) {
+    side.querySelector('.cci-side-h b').textContent = my ? 'رقمك' : manyNums() ? 'أرقام واتساب' : 'العرض';
+    side.querySelector('.cci-side-v').hidden = !my && !manyNums();
+    box.innerHTML = '<button type="button" class="cci-si cci-num" data-side-num="" title="كل الأرقام (Alt+0)"><i class="cci-nd all">الكل</i><span>كل الأرقام</span></button>' + (cut ? all.slice(0, 4) : all).map(function (n, i) {
       var w = waitingOn(n.id);
       return '<button type="button" class="cci-si cci-num" data-side-num="' + n.id + '" aria-pressed="false" title="' + n.name + ' \u2066' + n.phone + '\u2069' +
         (n.off ? ' · غير متصل' : w ? ' · ' + w + ' بانتظار ردك' : '') + ' (Alt+' + (i + 1) + ')">' + dot(n) + '<span>' + n.name + '</span>' +
         (n.off ? '<em>غير متصل</em>' : w ? '<b>' + w + '</b>' : '') + '</button>';
     }).join('') + (all.length > 5 ? '<button type="button" class="cci-num-more" aria-expanded="' + !cut + '">' + (cut ? 'عرض ' + (all.length - 4) + ' أرقام أخرى' : 'عرض أقل') + '</button>' : '');
+    /* phones have no bar: the numbers are a row of their own above the filters */
+    var row = list.querySelector('.cci-nrow');
+    if (!row) {
+      row = document.createElement('div'); row.className = 'cci-nrow'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'أرقام واتساب');
+      list.querySelector('.cci-chips').before(row);
+      row.addEventListener('click', function (e) { var b = e.target.closest('[data-row-num]'); if (b) { setNum(b.getAttribute('data-row-num')); applyList(); } });
+    }
+    row.hidden = !manyNums();
+    row.innerHTML = '<button type="button" data-row-num="">كل الأرقام</button>' + all.map(function (n) { return '<button type="button" data-row-num="' + n.id + '">' + dot(n) + n.name + '</button>'; }).join('');
     side.querySelector('.cci-side-chs').hidden = !!my;
     side.querySelectorAll('[data-manager]').forEach(function (a) { a.hidden = !!my; });
     document.querySelectorAll('.cci-mynum').forEach(function (m) { m.remove(); });
@@ -132,17 +145,17 @@
       menu.parentNode.classList.toggle('is-off', !!my);
     }
     document.querySelectorAll('[data-scene]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-scene') === scene ? 'true' : 'false'); });
-    allRows.forEach(function (r) {
-      var n = rowNum(r); if (!r.cciTag || !n) return;
-      r.cciTag.innerHTML = dot(n) + n.name; r.cciTag.title = 'الرقم المستقبِل: ' + n.name;
-    });
     paintChan();
   }
   function paintSide() {
     if (!side) return;
     if (!side.cciBuilt) { side.cciBuilt = true; buildNums(); }
+    document.querySelectorAll('[data-row-num]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-row-num') === F.num ? 'true' : 'false'); });
     side.querySelectorAll('[data-side-num]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-side-num') === F.num ? 'true' : 'false'); });
-    allRows.forEach(function (r) { if (r.cciTag) r.cciTag.hidden = !manyNums() || !!F.num; });
+    allRows.forEach(function (r) {
+      var n = manyNums() && !F.num && rowNum(r), free = rtags(r).indexOf('غير مسندة') !== -1;
+      r.cciTag.innerHTML = (n ? dot(n) + n.name + ' · ' : r.cciWa ? '' : 'دردشة الموقع · ') + (free ? 'غير مسندة' : 'مسندة إليك');
+    });
     side.querySelectorAll('[data-side-ch]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-side-ch') === F.channel ? 'true' : 'false'); });
     side.querySelectorAll('[data-side-chip]').forEach(function (b) {
       var k = b.getAttribute('data-side-chip'), c = b.querySelector('b');
@@ -326,7 +339,7 @@
     });
     side.addEventListener('click', function (e) {
       var b = e.target.closest('[data-side-chip], [data-side-ch], [data-side-num], .cci-num-more'); if (!b) return;
-      if (b.classList.contains('cci-num-more')) { numsOpen = !numsOpen; if (!numsOpen) setNum(''); buildNums(); applyList(); side.querySelector('.cci-num-more').focus(); return; }
+      if (b.classList.contains('cci-num-more')) { numsOpen = !numsOpen; if (!numsOpen && F.num) setNum(''); buildNums(); applyList(); side.querySelector('.cci-num-more').focus(); return; }
       if (b.hasAttribute('data-side-num')) { var id = b.getAttribute('data-side-num'); setNum(F.num === id ? '' : id); applyList(); return; }
       if (b.hasAttribute('data-side-chip')) F.chip = b.getAttribute('data-side-chip');
       else { var ch = b.getAttribute('data-side-ch'); setChannel(F.channel === ch ? '' : ch); } // a second click shows every channel again
@@ -487,6 +500,19 @@
     });
     paintMin();
   }
+  function infoTab(k) {
+    conv.querySelectorAll('[data-itab]').forEach(function (b) { var on = b.getAttribute('data-itab') === k; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+    conv.querySelectorAll('[data-ip]').forEach(function (p) { p.hidden = p.getAttribute('data-ip') !== k; });
+    var i = conv.querySelector('.cci-info'); if (i) i.scrollTop = 0;
+  }
+  conv.querySelectorAll('[data-itab]').forEach(function (b, i, all) {
+    b.addEventListener('click', function () { infoTab(b.getAttribute('data-itab')); });
+    b.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0; if (!d) return;
+      if (document.documentElement.dir === 'ltr') d = -d;
+      var n = all[(i + d + all.length) % all.length]; infoTab(n.getAttribute('data-itab')); n.focus();
+    });
+  });
   function setInfo(show) {
     if (wide.matches) {
       conv.classList.toggle('info-closed', !show);
@@ -946,7 +972,7 @@
     b.addEventListener('click', function () { closePop(); try { navigator.clipboard.writeText(location.href.split('#')[0]); } catch (x) {} toast('تم نسخ الرابط'); });
   });
   conv.querySelectorAll('[data-act="pdf"]').forEach(function (b) { b.addEventListener('click', function () { closePop(); toast('يُفتح نص المحادثة في نافذة جديدة لحفظه PDF (للعرض فقط)'); }); });
-  conv.querySelectorAll('[data-info-open]').forEach(function (b) { b.addEventListener('click', function () { closePop(); setInfo(true); }); });
+  conv.querySelectorAll('[data-info-open]').forEach(function (b) { b.addEventListener('click', function () { closePop(); infoTab('cust'); setInfo(true); }); });
 
   /* ---------------------------------------------------------- the customer: tags and notes in the details panel */
   var utags = conv.querySelector('[data-utags]');
@@ -1409,8 +1435,8 @@
         setTimeout(function () { sug.querySelector('p').textContent = SUGGEST; }, 600);
       } else if (k === 'summary') {
         var s2 = conv.querySelector('[data-sec="summary"]');
+        infoTab('conv'); setInfo(true);
         if (s2) { s2.open = true; s2.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); flash(s2); }
-        if (window.matchMedia('(max-width: 1279.98px)').matches) conv.classList.add('info-open');
         toast('الملخص في لوحة التفاصيل');
       } else if (k === 'translate') {
         var last = Array.prototype.filter.call(scroll.querySelectorAll('.cci-msg.in'), function (m) { return !m.hidden; }).pop();
@@ -1536,13 +1562,14 @@
       if (st === 'unassigned') setOwner('', '');
       else if (own.cciNone) setOwner(ME, 'عا');
       conv.cciVia = function () { var a = allRows.filter(function (r) { return r.classList.contains('is-active'); })[0]; return SCENES[scene].n > 1 && a && rowNum(a) ? rowNum(a).name : 'Click & More'; };
-      conv.cciSub = function () { sub.textContent = s3[0] + ' · عبر ' + conv.cciVia() + ' · ' + (st === 'unassigned' ? 'غير مسندة' : 'مع ' + own.textContent); };
+      conv.cciSub = function () { sub.textContent = s3[0] + ' · عبر ' + conv.cciVia() + (st === 'unassigned' ? ' · غير مسندة' : ''); conv.querySelectorAll('.cci-via-v').forEach(function (v) { v.textContent = conv.cciVia(); }); };
       conv.cciSub();
       setBlocked(st === 'blocked');
     }
     conv.querySelectorAll('.cci-st-v').forEach(function (v) { v.textContent = web ? (st === 'closed' ? 'مغلقة' : st === 'ignored' ? 'مؤرشفة' : 'مفتوحة') : s3[0]; });
     conv.querySelector('.cci-done-t').textContent = 'محادثة مكتملة';
     conv.querySelectorAll('[data-act="close"] span').forEach(function (x) { x.textContent = st === 'closed' ? (x.closest('.cci-links') ? 'إعادة فتح المحادثة' : 'إعادة فتح') : x.closest('.cci-head > .cci-btn') ? 'إغلاق' : 'إغلاق المحادثة'; });
+    var sel = document.querySelector('.cci-scene-st select'); if (sel) sel.value = st;
     conv.querySelectorAll('.cci-demo [data-st]').forEach(function (b) {
       var on = b.getAttribute('data-st') === st;
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -1571,6 +1598,14 @@
       var t = Math.max(0, Math.round((winEnd - Date.now()) / 1000)), p = function (n) { return String(n).padStart(2, '0'); };
       win.textContent = p(Math.floor(t / 3600)) + ':' + p(Math.floor(t / 60) % 60) + ':' + p(t % 60);
     }, 1000);
+  }
+  /* one preview strip on the page: the states join it as a list */
+  var strip = document.querySelector('.cci-scene'), demo = conv.querySelector('.cci-demo');
+  if (strip && demo) {
+    var pick = document.createElement('label'); pick.className = 'cci-scene-st';
+    pick.innerHTML = 'حالة المحادثة <select>' + [].map.call(demo.querySelectorAll('[data-st]'), function (b) { return '<option value="' + b.getAttribute('data-st') + '">' + b.textContent + '</option>'; }).join('') + '</select>';
+    strip.appendChild(pick);
+    pick.querySelector('select').addEventListener('change', function (e) { setState(e.target.value); });
   }
   conv.querySelectorAll('.cci-demo [data-st]').forEach(function (b) {
     b.addEventListener('click', function () { setState(b.getAttribute('data-st')); });
