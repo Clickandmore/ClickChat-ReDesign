@@ -150,7 +150,7 @@
   legendEl.innerHTML = '<span class="ccv-legend-t ccv-rank">الحلقات — <button type="button" data-ccv-rank></button>:</span>' +
     RINGS.map((r, i) => `<button type="button" aria-pressed="false" data-ring="${i}"><i style="--c:${r.color}"></i><span></span><b></b></button>`).join('') +
     '<span class="ccv-legend-k"><i class="k-active"></i>نشط الآن<b data-ccv-active>0</b></span><span class="ccv-legend-k"><i class="k-idle"></i>خامل<b data-ccv-idle>0</b></span>' +
-    '<span class="ccv-legend-k"><i class="k-ad"></i>من حملة إعلانية</span><span class="ccv-legend-k"><i class="k-back"></i>عائد</span><span class="ccv-legend-k"><i class="k-chat"></i>في محادثة</span>';
+    '<span class="ccv-legend-k">' + ico('ad') + 'من حملة إعلانية</span><span class="ccv-legend-k">' + ico('back') + 'عائد</span><span class="ccv-legend-k"><i class="k-chat"></i>في محادثة</span>';
   const legendBtns = [...legendEl.querySelectorAll('[data-ring]')];
 
   /** The ring names follow the chosen ranking. */

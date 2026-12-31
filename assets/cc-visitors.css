@@ -617,3 +617,84 @@ button.ccv-row:focus-visible, .ccv-kb-card:focus-visible { outline: 2px solid va
 .ccv-dr-chat input { flex: 1; min-width: 0; height: 38px; }
 .ccv-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 95; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 10px; background: #0B1B3A; color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 12px 30px -10px rgba(11, 27, 58, .5); }
 .ccv-toast[hidden] { display: none; }
+
+/* ================================================================== formal identity (31 Dec 2026)
+   Same rule as the inbox (end of cc-inbox.css): navy and slates; green only for "on the site now",
+   red only for a waiting reply. State is told by fill: solid navy = in a conversation, white with a slate
+   edge = browsing, faded = idle. Must stay last when the live app's part is pulled again. */
+.ccv-page {
+  --v-mint: #2A8A70; --v-mint-ink: #226E5A; --v-mint-soft: #EDF4F2;
+  --v-amber: #8095B3; --v-amber-soft: #EDF1F7; --v-amber-ink: #3A5078;
+  --v-blue: #2B4470; --v-blue-soft: #EDF1F7; --v-blue-ink: #2B4470;
+  --v-red: #A23B40; --v-red-soft: #F8EFEF;
+}
+.dark .ccv-page {
+  --v-mint: #4DB99C; --v-mint-ink: #6CCBB1; --v-mint-soft: #14303A;
+  --v-amber-soft: #1B2C4E; --v-amber-ink: #B7C6DE; --v-blue: #8FA9D3; --v-blue-soft: #1B2C4E; --v-blue-ink: #A9BFE2;
+  --v-red: #F0979B; --v-red-soft: #331A1F;
+}
+
+/* radar: even bands, thin solid rings, smaller nodes with air between them */
+.ccv-band.b0 { fill: #EDF1F6; } .ccv-band.b1 { fill: #F2F5F9; } .ccv-band.b2 { fill: #F8FAFC; }
+.ccv-band.b3 { filter: none; }
+.ccv-ring { stroke: #C9D4E2 !important; stroke-width: 1; stroke-opacity: 1; stroke-dasharray: none; }
+.ccv-ring.is-on { stroke: #2B4470 !important; stroke-width: 1.8; }
+.ccv-sweep { opacity: .55; }
+.ccv-core { background: var(--v-btn); box-shadow: 0 0 0 6px rgba(11, 27, 58, .05); }
+.ccv-core::after { display: none; }
+.ccv-core-t::before { background: #6CCBB1; box-shadow: none; }
+.ccv-rlabel { --c: #3A5078 !important; border-color: var(--v-line); box-shadow: none; }
+.ccv-rlabel b { background: var(--v-chip); color: #3A5078; }
+.ccv-dot { width: 32px; height: 32px; margin: 2px; }
+.ccv-glyph { width: 32px; height: 32px; background: none; color: #3A5078; }
+.ccv-node.is-active .ccv-dot, .ccv-node.is-ad .ccv-dot { box-shadow: 0 0 0 1.5px #8095B3; }
+.ccv-node.is-idle .ccv-dot { background: #F5F7FA; box-shadow: 0 0 0 1px #CFD8E4; }
+.ccv-node.is-chat .ccv-dot { background: var(--v-btn); box-shadow: 0 0 0 2px var(--v-panel), 0 0 0 3.5px var(--v-btn); }
+.ccv-node.is-chat .ccv-glyph { color: #fff; opacity: 1; }
+.ccv-node.is-chat .ccv-dot::after { border-color: #51698F; }
+.ccv-node:is(:hover, :focus-visible, .is-hl, .is-sel) .ccv-dot { box-shadow: 0 6px 16px rgba(11, 27, 58, .18), 0 0 0 2.5px var(--v-navy); }
+.ccv-node .ccv-flag { width: 12px; height: 12px; filter: saturate(.55); }
+.ccv-badge, .ccv-badge.ad, .ccv-badge.back { width: 15px; height: 15px; background: var(--v-panel); color: #51698F; box-shadow: 0 0 0 1px #CFD8E4; }
+.ccv-badge.chat { background: var(--v-btn); color: #fff; box-shadow: 0 0 0 1.5px var(--v-panel); }
+.ccv-time { box-shadow: none; background: none; }
+
+/* legend: the rings already carry their own names and counts, so only the key to the marks stays */
+.ccv-legend button[data-ring] { display: none; }
+.ccv-legend { gap: 6px 14px; }
+.ccv-legend-k, .ccv-legend-k:first-of-type { padding: 0; }
+.ccv-legend-k:first-of-type { margin: 0; border: 0; }
+.ccv-legend-k b { color: var(--v-navy); }
+.k-active { background: var(--v-panel); box-shadow: inset 0 0 0 2px #8095B3; }
+.k-idle { background: #DDE4ED; }
+.k-chat { background: var(--v-btn); }
+.ccv-legend-k i.k-ad, .ccv-legend-k i.k-back { display: none; }
+.ccv-legend-k > svg { width: 13px; height: 13px; color: #51698F; }
+
+/* header, tags, list, columns, map */
+.ccv-demo { background: none; color: var(--v-muted); font-weight: 500; box-shadow: inset 0 0 0 1px var(--v-line); }
+.ccv-demo:hover { background: var(--v-mist); color: var(--v-navy); }
+.ccv-page .ccv-tb-off, .ccv-snd.is-blocked, .ccv-btn.danger { color: var(--v-red); }
+.ccv-page .ccv-tb-off, .ccv-snd.is-blocked { background: var(--v-red-soft); border-color: #E6CFD0; }
+.ccv-btn.danger { border-color: #E6CFD0; }
+.ccv-snd { border-color: var(--v-line); }
+.ccv-dr-gone, .ccv-sec.is-waiting { color: var(--v-red); }
+.ccv-mt.unread { background: var(--v-red); }
+.ccv-score.warm { background: var(--v-chip); color: var(--v-navy); }
+.ccv-score.hot { background: var(--v-btn); color: #fff; }
+.ccv-kb > section { border-top-width: 1px; }
+.ccv-kb h3 b { background: var(--v-chip); color: var(--v-navy); }
+.ccv-kb-card { border-inline-start-width: 1px; }
+.ccv-pin.is-ad, .ccv-pin.is-active:not(.is-chat):not(.is-ad) { box-shadow: 0 2px 6px rgba(11, 27, 58, .12), 0 0 0 1.5px #8095B3; }
+.ccv-pin.is-chat { box-shadow: 0 2px 6px rgba(11, 27, 58, .12), 0 0 0 2.5px var(--v-btn); }
+.ccv-city.has-chat .ccv-city-dot { box-shadow: 0 0 0 2px var(--v-panel), 0 0 0 3.5px var(--v-btn); }
+.ccv-ripple.chat::before, .ccv-ripple.chat::after { border-color: var(--v-btn); }
+.ccv-dr-journey li.is-now i { box-shadow: 0 0 0 4px rgba(42, 138, 112, .14); }
+.ccv-dr-tabs button[aria-selected="true"] { border-color: var(--v-navy); }
+.dark .ccv-ring { stroke: #2B4470 !important; }
+.dark .ccv-rlabel, .dark .ccv-rlabel b, .dark .ccv-glyph, .dark .ccv-badge { color: #B7C6DE; }
+.dark .ccv-rlabel b { background: #1B2C4E; }
+.dark .ccv-node.is-idle .ccv-dot { background: #101D38; box-shadow: 0 0 0 1px #2B4470; }
+.dark .ccv-legend .k-idle { background: #2B4470; }
+.ccv-kb > section { border-top-color: var(--v-line); }
+.ccv-kb-card { border-inline-start-color: var(--v-line); }
+.ccv-page :is(.ccv-ib, .ccv-btn):focus-visible { outline: 2px solid var(--v-blue) !important; outline-offset: 1px; box-shadow: none !important; }

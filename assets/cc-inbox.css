@@ -967,3 +967,112 @@ a.cci-rec-c:hover { background: var(--c-mist); }
 .cci-dayg { display: flex; flex-direction: column; }
 .cci-off .cci-split .cci-pop.up { inset-inline: auto 0; }
 @container thread (max-width: 460px) { .cci-off { flex-wrap: wrap; } .cci-off > .cci-btn, .cci-off > .cci-split { margin-inline-start: 32px; } .cci-off p { flex-basis: calc(100% - 40px); } }
+
+/* ================================================================== formal identity (31 Dec 2026)
+   One hue for the whole inbox: navy and its slates. Colour is kept for three meanings only:
+     --c-live  the customer is on the site / the agent is available
+     red       something failed or is overdue
+     sand      internal notes, never seen by the customer
+   Selected, unread, "sent by us", links and tags are all navy. This block overrides the tokens at the top
+   of the file, so it must stay last when the live app's part is pulled again. */
+.cci, .cci-rmenu, .cci-ltoast {
+  --c-mint: #2B4470; --c-mint-ink: #2B4470; --c-mint-soft: #EDF1F7; --c-mint-out: #E1EAF6;
+  --c-blue-soft: #EEF1F6; --c-blue-ink: #3A5078;
+  --c-violet-soft: #EEF1F6; --c-violet-ink: #51698F;
+  --c-amber-soft: #F6F3EC; --c-amber-ink: #75603A;
+  --c-red-soft: #F8EFEF; --c-red-ink: #A23B40;
+  --c-note: #FAF7EF; --c-note-line: #E5DCC5;
+  --c-canvas: #F4F6F9;
+  --c-ring: 0 0 0 3px rgba(43,68,112,.14);
+  --c-live: #2A8A70; --c-live-ink: #226E5A;
+  --c-tint: #E9EEF5; --c-tint-ink: #3A5078;
+
+}
+.dark .cci, .dark .cci-rmenu, .dark .cci-ltoast {
+  --c-mint: #8FA9D3; --c-mint-ink: #A9BFE2; --c-mint-soft: #172A4C; --c-mint-out: #1A3058;
+  --c-blue-soft: #172A4C; --c-blue-ink: #A9BFE2; --c-violet-soft: #14233F; --c-violet-ink: #A9BFE2;
+  --c-amber-soft: #2A2719; --c-amber-ink: #D9C290; --c-red-soft: #331A1F; --c-red-ink: #F0979B;
+  --c-note: #2B2819; --c-note-line: #4A4329; --c-canvas: #06101F;
+  --c-live: #4DB99C; --c-live-ink: #6CCBB1; --c-tint: #1B2C4E; --c-tint-ink: #B7C6DE;
+}
+
+/* avatars, tags and icon tiles carry inline tints: one slate tint for all of them */
+.cci-row > .cci-ck + span > span:first-child, .cci-row > span:first-child > span:first-child,
+.cci .cci-av, .cci .cci-vav, .cci .cci-prod-img,
+.cci .cci-mini[style]:not([style*="#0B1B3A"]),
+.cci .cci-att-menu button > span { background: var(--c-tint) !important; color: var(--c-tint-ink) !important; }
+.cci .cci-tag:not(.add) { background: var(--c-panel) !important; color: var(--c-body) !important; box-shadow: inset 0 0 0 1px var(--c-line); font-weight: 600; }
+.cci .cci-tag:not(.add)::before { background: var(--c-mint); }
+
+/* channel marks: told apart by shape, not by brand colour */
+.cci-row [title="WhatsApp"], .cci-row [title="WhatsApp"] *, .cci-webb, .cci .cci-chb > span, .cci .cci-chb.web,
+.cci .cci-mi, .cci .cci-chl > span, .cci .cci-rec-c > span:first-child { color: #51698F !important; }
+.dark .cci :is([title="WhatsApp"], .cci-webb, .cci-chb > span, .cci-mi, .cci-chl > span) { color: #A9BFE2 !important; }
+
+.cci [title="WhatsApp"] svg, .cci .cci-mi svg { fill: currentColor; }
+.cci .cci-mi svg[stroke] { fill: none; }
+
+/* list: calmer rows, tags as plain words, only "overdue" keeps a colour */
+.cci-chan:not(.filtered) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cci-row > span:last-child { padding-block: 13px !important; }
+.cci-row .bg-\[\#FFF3D6\] { padding: 0 !important; background: none !important; color: var(--c-muted) !important; font-weight: 500 !important; }
+.cci-row .bg-\[\#FDECEC\] { font-weight: 600 !important; }
+.cci-rtags { max-width: none; gap: 8px; }
+.cci-rtags > span { flex: none; max-width: none !important; }
+.cci-rtags > span .truncate { overflow: visible; }
+.cci-chips [aria-pressed="true"] { border-color: var(--c-btn); }
+.cci-chips [aria-pressed]:not([aria-pressed="true"]).bg-\[\#FFF3D6\] { background: var(--c-panel) !important; border-color: var(--c-line); color: var(--c-body) !important; }
+.cci-row.is-sel .cci-ck::before { color: #fff; }
+.cci-unread { background: var(--c-btn); color: #fff; }
+
+/* presence is the one place green means something */
+.cci-live, .cci-pres, .cci-pres-ok { color: var(--c-live-ink); }
+.cci-live { padding: 0; background: none; font-weight: 600; }
+.cci-live::before, .cci-pres i, .cci-pres-ok i, .cci-owner small::before, .cci-journey li.now::before { background: var(--c-live); }
+.cci-pres i, .cci-journey li.now::before { box-shadow: 0 0 0 3px rgba(42,138,112,.16); }
+.cci-live.off { background: none; color: var(--c-muted); }
+.cci-pres.off { color: var(--c-muted); }
+.cci-pres.off i { background: var(--c-faint); box-shadow: none; }
+.cci-dot { background: var(--c-mint); }
+
+/* thread: events are quiet lines, bubbles are white (them) and light navy (us) */
+.cci .cci-sys, .cci .cci-sys.event, .cci .cci-sys.event.left, .cci .cci-sys.event.moved { padding-block: 2px; background: none; color: var(--c-muted); }
+.cci .cci-sys svg, .cci .cci-sys.event svg, .cci .cci-sys.event.moved svg { color: var(--c-faint); }
+.cci-msg.out.bot .cci-bub { background: var(--c-violet-soft); box-shadow: 0 0 0 1px var(--c-line); }
+.cci-from.agent, .cci-from.bot { color: var(--c-muted); }
+.cci-msg.failed .cci-bub { box-shadow: 0 0 0 1px #DDB9BB; }
+.cci-loc-t b svg, .cci-mf .loc { color: var(--c-mint-ink); }
+.cci-file > span:first-child, .cci-mf .pdf, .cci-mf .aud, .cci-mf .loc { background: var(--c-tint); color: var(--c-tint-ink); }
+.cci-msg.starred .cci-meta::before, .cci-rstar { color: #A78B4F; }
+.cci-note { border-style: solid; color: #4F4226; }
+.cci-note header span { color: #8D7B55; }
+.cci-suggest { box-shadow: 0 0 0 1px var(--c-line); }
+.cci-tprev mark { background: rgba(43,68,112,.14); }
+@keyframes cciFlash { 0%, 40% { box-shadow: 0 0 0 3px rgba(43,68,112,.35); } }
+
+/* notices around the composer: white, the icon says what kind it is */
+.cci .cci-banner, .cci .cci-banner.web { background: var(--c-panel); }
+.cci .cci-banner.web.on > svg { color: var(--c-live); }
+.cci .cci-banner.web.moved > svg, .cci-off.ok > svg { color: var(--c-mint-ink); }
+.cci .cci-banner.err { background: var(--c-red-soft); }
+.cci-cbox.is-note .cci-tab[aria-selected="true"] { background: #F0E9D8; }
+.cci-btn.wa, .cci-btn.wa:hover { background: var(--c-btn); }
+.cci-btn.danger { background: #A23B40; } .cci-btn.danger:hover { background: #87292E; }
+.cci-ltoast button, .cci-toast button { color: #C3D2EA; }
+
+/* design-only preview strip: a light toolbar, so it does not compete with the conversation */
+.cci-demo { padding: 7px 16px; background: var(--c-mist); border-bottom: 1px solid var(--c-line); color: var(--c-muted); }
+.cci-demo button { background: none; color: var(--c-body); }
+.cci-demo button:hover { background: var(--c-line-2); }
+.cci-demo button[aria-pressed="true"] { background: var(--c-panel); color: var(--c-navy); box-shadow: 0 0 0 1px var(--c-line); }
+
+/* details */
+.cci-acts a:hover, .cci-acts button:hover { border-color: #CBD6E5; }
+.cci-ib.on { background: var(--c-mint-soft); color: var(--c-navy); }
+
+/* empty state: drawing in the same navy; on phones the list takes the whole width */
+.cci .cci-empty { --wa-out: var(--c-mint-out); --wa-in-2: var(--c-line-2); --wa-badge: var(--c-mint); }
+@media (max-width: 767.98px) {
+  .cci:has(.cci-empty) .cci-list { width: 100% !important; max-width: none !important; flex: 1 1 100% !important; }
+  .cci > :has(.cci-empty) { display: none !important; }
+}

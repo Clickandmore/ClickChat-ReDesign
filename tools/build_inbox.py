@@ -436,7 +436,7 @@ def thread():
     cav = '<span class="cci-vav" style="background:#EAF1FF;color:#2554C7">MA' + icon('mic') + '</span>'
     return ''.join([
         f'<button type="button" class="cci-older" data-toast="جارٍ تحميل رسائل أقدم…">{icon("chevron-up")}رسائل أقدم</button>',
-        f'<div class="cci-sys">{icon("lock")}<span>الرسائل تمر عبر WhatsApp Business API. الملاحظات الداخلية الصفراء يراها فريقك فقط.</span></div>',
+        f'<div class="cci-sys">{icon("lock")}<span>الرسائل تمر عبر WhatsApp Business API. الملاحظات الداخلية يراها فريقك فقط.</span></div>',
         '<div class="cci-day">الثلاثاء 4 نوفمبر</div>',
         msg('in', 'السلام عليكم', '9:14 م', first=True),
         msg('out', 'وعليكم السلام ورحمة الله 👋\nأهلاً بك في كليك آند مور، كيف يمكنني خدمتك؟', '9:14 م', first=True, who='bot'),
