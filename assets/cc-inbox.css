@@ -1880,23 +1880,19 @@ html:not(.dark) .cci-row.is-active bdi { color: var(--c-navy); }
 .cci .cci-chip.ask { flex: none; background: var(--c-amber-soft) !important; color: var(--c-amber-ink) !important; }
 
 /* ---------- the row starts with the conversation's state, in place of a photo WhatsApp never gives (4 Jan 2027)
-   filled = needs someone (green new, grey-navy waiting, red late or failed, amber approval); a bare icon = nothing to do */
+   three states: green count = new, reply arrow = read but not answered (red after an hour), red mark = not sent; empty = nothing to do */
 .cci-row > span.relative { width: 42px; display: grid; place-items: center; }
 .cci .cci-row > span.relative > span:not(.cci-ld) { display: none !important; }
 .cci-ld { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; line-height: 1.15; color: var(--c-faint); }
 .cci-ld svg { width: 19px; height: 19px; }
-.cci-ld b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; } .cci-ld small { font-size: 10.5px; font-weight: 600; }
-.cci-ld[data-k="new"] { background: var(--w-green); color: #fff; } .cci-ld[data-k="new"] b { font-size: 16px; }
+.cci-ld[data-k="new"] { background: var(--w-green); color: #fff; } .cci-ld b { font-size: 16px; font-weight: 700; }
 .cci-ld[data-k="wait"] { background: var(--c-face); color: var(--c-navy); }
 .cci-ld[data-k="late"], .cci-ld[data-k="fail"] { background: var(--c-red-soft); color: var(--c-red-ink); }
-.cci-ld[data-k="ask"] { background: var(--c-amber-soft); color: var(--c-amber-ink); }
-.cci-ld[data-k="on"] { background: var(--w-green-soft); color: var(--w-green-ink); }
-.cci-ld em { position: absolute; top: -8px; inset-inline-end: -8px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--w-green); box-shadow: 0 0 0 2px var(--c-panel); color: #fff; font-size: 11px; font-style: normal; font-weight: 700; line-height: 19px; text-align: center; }
-html:not(.dark) .cci-row.is-active .cci-ld[data-k="wait"] { background: #fff; } .cci-row.is-active .cci-ld em { box-shadow: 0 0 0 2px var(--c-sel); }
+.cci-lt { flex: none; font-size: 12.5px; font-weight: 600; color: var(--c-red-ink); } .cci-lt:empty { display: none; } .dark .cci-lt { color: #F2A3A8; }
+html:not(.dark) .cci-row.is-active .cci-ld[data-k="wait"] { background: #fff; }
 .dark .cci-ld[data-k="wait"] { background: #1C2F55; color: #DCE6F7; } .dark .cci-ld[data-k="late"], .dark .cci-ld[data-k="fail"] { background: #3A1E2A; color: #F2A3A8; }
 .cci-row .cci-unread, .cci-row [aria-label="فشل الإرسال"] { display: none; } /* said at the start of the row */
 .cci .cci-chm { position: static; flex: none; display: inline-flex; } .cci .cci-chm > span { width: 16px !important; height: 16px !important; background: none; box-shadow: none; } .cci-chm svg { width: 15px !important; height: 15px !important; }
-.cci-row:has(.cci-ld[data-k="on"]) .cci-chm { display: none; }
 /* the reception desk (cc-inbox-desk.js): customer alerts, orders, complaints, CV media */
 .cci-desk { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 8px; background: var(--c-panel); border-bottom: 1px solid var(--c-line); } .cci-desk[hidden] { display: none; }
 .cci-al { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 0; } .cci-al > svg { flex: none; width: 18px; height: 18px; color: var(--c-muted); } .cci-al.hot > svg { color: var(--c-amber-ink); } .cci-al.new > svg { color: var(--c-id); }

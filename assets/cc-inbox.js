@@ -87,21 +87,20 @@
     /* WhatsApp gives no profile photos, so the row starts with the conversation's state; the channel mark moves to line two */
     var chm = r.querySelector('.cci-chm') || r.querySelector(':scope > span.relative > span:last-child'); chm.classList.add('cci-chm'); opt.parentNode.insertBefore(chm, opt);
     r.cciL = document.createElement('span'); r.cciL.className = 'cci-ld'; r.querySelector(':scope > span.relative').appendChild(r.cciL);
+    r.cciT = document.createElement('span'); r.cciT.className = 'cci-lt'; opt.parentNode.insertBefore(r.cciT, opt.parentNode.firstChild);
   });
-  /** The one thing to know first: needs approval, failed, waiting (how long), unread, on the site now, or answered. */
+  /** What the row needs, in three states only: failed, new messages (how many), read but not answered. Nothing to do = empty.
+      A customer waiting an hour or more is also said in words on line two. */
   function paintLead(r) {
-    var ub = r.querySelector('.cci-unread'), un = r.classList.contains('is-unread') && ub ? ub.textContent : '', w = r.cciLate && !r.cciReplied && /(\d+)\s*(\S)/.exec(rtags(r)), vis = r.getAttribute('data-visitor'), live = r.querySelector('.cci-live');
-    var unTx = un ? (un === '1' ? 'رسالة غير مقروءة' : un === '2' ? 'رسالتان غير مقروءتين' : un + (+un > 10 ? ' رسالة' : ' رسائل') + ' غير مقروءة') : '', s;
-    if (r.cciAsk) s = ['ask', PLUS.icon('bot'), 'بانتظار موافقتك على إجراء المساعد'];
-    else if (r.querySelector('[aria-label="فشل الإرسال"]')) s = ['fail', PLUS.icon('circle-alert'), 'لم تُرسل الرسالة الأخيرة'];
-    else if (w) s = [w[2] === 'د' ? 'wait' : 'late', '<b>' + w[1] + '</b><small>' + { 'د': 'دقيقة', 'س': 'ساعة', 'ي': 'يوم' }[w[2]] + '</small>', 'العميل بانتظار ردك ' + r.cciLate];
-    else if (un) s = ['new', '<b>' + un + '</b>', unTx];
-    else if (r.cciCame) s = ['wait', PLUS.icon('reply'), 'بانتظار ردك'];
-    else if (vis) s = live && !live.classList.contains('off') ? ['on', PLUS.icon('globe'), 'الزائر على الموقع الآن'] : ['done', PLUS.icon('log-out'), 'غادر الزائر الموقع'];
-    else s = ['done', PLUS.icon('check-check'), r.cciReplied ? 'تم الرد' : 'لا تحتاج إلى رد'];
-    var more = un && s[0] !== 'new', tip = s[2] + (more ? '، ' + unTx : '');
-    r.cciL.setAttribute('data-k', s[0]); r.cciL.title = tip; r.cciL.setAttribute('role', 'img'); r.cciL.setAttribute('aria-label', tip);
-    var h = s[1] + (more ? '<em>' + un + '</em>' : ''); if (r.cciLh !== h) r.cciL.innerHTML = r.cciLh = h;
+    var ub = r.querySelector('.cci-unread'), un = r.classList.contains('is-unread') && ub ? ub.textContent : '', w = r.cciLate && !r.cciReplied, late = w && CHIPS['متأخرة'](r), s;
+    if (r.querySelector('[aria-label="فشل الإرسال"]')) s = ['fail', PLUS.icon('circle-alert'), 'لم تُرسل الرسالة الأخيرة'];
+    else if (un) s = ['new', '<b>' + un + '</b>', un === '1' ? 'رسالة غير مقروءة' : un === '2' ? 'رسالتان غير مقروءتين' : un + (+un > 10 ? ' رسالة' : ' رسائل') + ' غير مقروءة'];
+    else if (w || r.cciCame) s = [late ? 'late' : 'wait', PLUS.icon('reply'), 'بانتظار ردك' + (w ? ' ' + r.cciLate : '')];
+    else s = ['', '', ''];
+    r.cciL.setAttribute('data-k', s[0]); r.cciL.title = s[2];
+    if (s[0]) { r.cciL.setAttribute('role', 'img'); r.cciL.setAttribute('aria-label', s[2]); } else { r.cciL.removeAttribute('role'); r.cciL.removeAttribute('aria-label'); }
+    if (r.cciLh !== s[1]) r.cciL.innerHTML = r.cciLh = s[1];
+    r.cciT.textContent = late ? 'بانتظار ردك ' + r.cciLate : '';
   }
   function nums() { return NUMS.slice(0, SCENES[scene].n); }
   function numById(id) { return NUMS.filter(function (n) { return n.id === id; })[0]; }
@@ -558,7 +557,7 @@
   /** A conversation with a number that is not in the list yet. */
   function addRow(name, numId) {
     var from = allRows.filter(function (r) { return r.cciWa && !r.hasAttribute('data-main') && !r.hasAttribute('data-erp-sample'); })[0], r = from.cloneNode(true);
-    r.className = r.className.replace(/\b(is-\S+|has-\S+|menu-open)\b/g, ''); r.querySelectorAll('.cci-ck, .cci-x, .cci-ld, .cci-rcat, .cci-unread, .cci-rstar, .cci-rpin, .cci-rmute, .cci-dr, .cci-rtags > *').forEach(function (x) { x.remove(); });
+    r.className = r.className.replace(/\b(is-\S+|has-\S+|menu-open)\b/g, ''); r.querySelectorAll('.cci-ck, .cci-x, .cci-ld, .cci-lt, .cci-rcat, .cci-unread, .cci-rstar, .cci-rpin, .cci-rmute, .cci-dr, .cci-rtags > *').forEach(function (x) { x.remove(); });
     r.querySelector('bdi').textContent = name; preview(r).textContent = ''; var ic = preview(r).previousElementSibling; if (ic) ic.remove();
     r.querySelector(':scope > span > span:first-child').innerHTML = PLUS.icon('user-round');
     r.setAttribute('data-new', ''); r.setAttribute('data-href', 'inbox__conversation.html?c=' + (allRows.length - lead));
