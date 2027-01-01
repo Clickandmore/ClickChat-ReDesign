@@ -61,7 +61,7 @@
     return card('أين يرد؟', 'اختر الروبوت لكل قناة ومتى يرد.', A.CH.map(function (x) {
         var c = S.ch[x[0]]; return '<div class="cca-c"><div><b>' + x[1] + '</b><small>' + x[2] + '</small></div>' + select('ch.' + x[0] + '.bot', [['', 'بدون روبوت']].concat(Object.keys(S.bots).map(function (k) { return [k, S.bots[k].name]; })), 'روبوت ' + x[1]) + select('ch.' + x[0] + '.when', A.WHEN, 'متى يرد على ' + x[1]).replace('<select', '<select' + (c.bot ? '' : ' disabled')) + '</div>';
       }).join('') + note('إذا كانت المحادثة مسندة إلى موظف، لا يرد المساعد فيها.')) +
-      card('المكالمة الصوتية من الدردشة', '', '<div class="ccw-mi"><div><b>' + (v.on && v.places.chat.on ? 'متاحة للعميل' : 'متوقفة') + '</b><small>ينتقل العميل من الكتابة إلى الصوت ويعود، في المحادثة نفسها.</small></div><a class="ccw-btn sm" href="ai__voice.html#places">إعداد</a></div>') +
+      card('المكالمة الصوتية من الدردشة', '', '<div class="ccw-mi"><div><b>' + (V.active(v) && v.places.chat.on ? 'متاحة للعميل' : 'متوقفة') + '</b><small>ينتقل العميل من الكتابة إلى الصوت ويعود، في المحادثة نفسها.</small></div><a class="ccw-btn sm" href="ai__voice.html#places">إعداد</a></div>') +
       card('شكل الدردشة في الموقع', '', '<div class="ccw-mi"><div><b>الألوان والزر والنماذج</b><small>الاسم والصورة اللذان يراهما الزائر أيضاً.</small></div><a class="ccw-btn sm" href="settings__website-chat__widget.html">فتح</a></div>');
   };
 
@@ -104,7 +104,7 @@
     if (skipped) chat.push({ w: 'evt', t: 'تعذر الاتصال بـ ' + A.PROV[skipped.p].t + (e ? '، وتولى ' + A.PROV[e.p].t + ' الرد. لا يشعر العميل بذلك.' : '، ولا يوجد بديل.') });
     if (!e) return hand('تعطل مزوّد الذكاء');
     if (k === 'call') {
-      var v = V.load(), on = v.on && (view === 'wa' ? v.places.wa.on && v.places.wa.ask : v.places.chat.on);
+      var v = V.load(), on = V.active(v) && (view === 'wa' ? v.places.wa.on && v.places.wa.ask : v.places.chat.on);
       if (!on) return hand('طلب العميل مكالمة، والمساعد الصوتي متوقف');
       say(v.inv.ask, 'دعوة'); chat[chat.length - 1].link = true; return;
     }

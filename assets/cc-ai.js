@@ -6,7 +6,8 @@
    One store (localStorage) and one rule, CCA.chain(job): who answers first and who takes over when it fails.
 
    The rule follows the app (LlmManager): the client's own enabled keys in their order; the platform key only when there are
-   none, or when no own key can do the job. «backup» (platform key after the own keys) and a provider per job are new here.
+   none, or when no own key can do the job. The live call is the exception: own key only (mine: true), so its cost is the
+   client's. The store starts with a sample ChatGPT key linked. «backup» (platform key after the own keys) and a provider per job are new here.
    This is a design: a key typed in the dialog is never sent or stored, only the fact that one was added. */
 (function () {
   'use strict';
@@ -32,7 +33,7 @@
     { id: 'index', t: 'فهرسة قاعدة المعرفة', d: 'ليجد المساعد الفقرة المناسبة للسؤال', g: 'know', can: ['gemini', 'openai'], own: { gemini: ['text-embedding-004'], openai: ['text-embedding-3-small'] } },
     { id: 'hear', t: 'فهم الرسائل الصوتية', d: 'تحويل رسالة العميل الصوتية إلى نص', g: 'voice', can: ['gemini'] },
     { id: 'speak', t: 'الرد برسالة صوتية', d: 'عند تفعيله في مساعد الدردشة', g: 'voice', can: ['gemini'], own: { gemini: ['الأصوات الجاهزة'] } },
-    { id: 'live', t: 'المكالمة الصوتية المباشرة', d: 'المساعد الصوتي', g: 'voice', can: ['openai'], own: { openai: ['gpt-realtime-2.1-mini', 'gpt-realtime-2.1'] } }
+    { id: 'live', t: 'المكالمة الصوتية المباشرة', d: 'المساعد الصوتي', g: 'voice', can: ['openai'], mine: true, own: { openai: ['gpt-realtime-2.1-mini', 'gpt-realtime-2.1'] } }
   ];
   function job(id) { return JOBS.filter(function (j) { return j.id === id; })[0]; }
 
@@ -43,7 +44,7 @@
   }
   var D = {
     order: ALL.slice(), backup: false,
-    prov: { gemini: { key: false, on: false, model: '' }, openai: { key: false, on: false, model: '' }, anthropic: { key: false, on: false, model: '' }, openrouter: { key: false, on: false, model: '' } },
+    prov: { gemini: { key: false, on: false, model: '' }, openai: { key: true, on: true, model: '' }, anthropic: { key: false, on: false, model: '' }, openrouter: { key: false, on: false, model: '' } },
     jobs: { chat: '', assist: '', analyze: '', write: '', index: '', hear: '', speak: '', live: '' },
     bots: {
       support: bot('روبوت الدعم', 'أنت مساعد خدمة العملاء في مكتب استقدام. أجب عن الخدمات والأسعار والمستندات وحالة العقد، ولا تعِد بمواعيد أو خصومات.', 'support'),
@@ -82,7 +83,7 @@
     s.order.forEach(function (p) { if (usable(s, p) && j.can.indexOf(p) >= 0) out.push({ p: p, model: j.own ? j.own[p][0] : s.prov[p].model || PROV[p].def, src: 'own' }); });
     var at = out.map(function (x) { return x.p; }).indexOf(pick[0]);
     if (at >= 0) { var f = out.splice(at, 1)[0]; if (pick[1]) f.model = pick[1]; out.unshift(f); }
-    if (!out.length || s.backup) { var q = id === 'live' ? 'openai' : 'gemini'; out.push({ p: q, model: j.own ? j.own[q][0] : PROV[q].def, src: 'platform' }); }
+    if (!j.mine && (!out.length || s.backup)) { var q = 'gemini'; out.push({ p: q, model: j.own ? j.own[q][0] : PROV[q].def, src: 'platform' }); }
     return out;
   }
   function own(s) { return s.order.filter(function (p) { return usable(s, p); }); }

@@ -747,7 +747,7 @@
       '<h4>' + esc(W.title) + '</h4><p>' + esc(W.desc) + '</p></div><div class="pv-cards">' +
       (h.chat ? '<button type="button" class="pv-card pv-start" data-pv="chat"><div><b>' + (online || S.bot.on ? 'ابدأ محادثة' : 'اترك رسالتك') + '</b><small>' +
         (S.bot.on ? 'يرد المساعد فوراً، ويتوفر الموظفون ' + (online ? 'الآن' : 'في أوقات العمل') : online ? 'نرد عادةً خلال دقائق' : 'نحن خارج أوقات العمل الآن') + '</small></div><span class="pv-go" style="background:' + base(S.launcher.color) + '">' + I('send') + '</span></button>' : '') +
-      (S.voice.on && S.voice.places.chat.on && S.voice.places.chat.home ? '<button type="button" class="pv-card pv-start" data-vc-open><div><b>تحدث مع المساعد</b><small>مكالمة صوتية، يجيب فوراً</small></div><span class="pv-go" style="background:' + base(S.launcher.color) + '">' + I('voice') + '</span></button>' : '') +
+      (V.active(S.voice) && S.voice.places.chat.on && S.voice.places.chat.home ? '<button type="button" class="pv-card pv-start" data-vc-open><div><b>تحدث مع المساعد</b><small>مكالمة صوتية، يجيب فوراً</small></div><span class="pv-go" style="background:' + base(S.launcher.color) + '">' + I('voice') + '</span></button>' : '') +
       (h.faqs && S.faqs.inHome && faqs.length ? '<div class="pv-card"><div class="pv-search">' + I('search') + '<span>ابحث في الأسئلة المتكررة</span></div>' + faqs.map(function (f) {
         return '<button type="button" class="pv-faqrow" data-pv-ask="' + esc(f.q) + '"><span>' + esc(f.q) + '</span>' + I('back') + '</button>';
       }).join('') + '</div>' : '') +
@@ -787,7 +787,7 @@
     return '<div class="pv-chat">' + pvHeader(title, sub) + progress + '<div class="pv-body" data-pv-body>' + body + '</div>' +
       (bot && S.bot.handover.showButton && !convo.asking ? '<button type="button" class="pv-human" data-pv-human>' + I('headset') + 'التحدث إلى موظف</button>' : '') + waOk +
       '<form class="pv-comp" data-pv-form><input placeholder="' + ph + '" aria-label="رسالة تجريبية" data-pv-in' + (convo.asking === 'phone' ? ' inputmode="tel" dir="ltr"' : '') + '>' +
-      (S.voice.on && S.voice.places.chat.on && S.voice.places.chat.composer ? '<button type="button" class="ccv-mic" data-vc-open aria-label="التحدث مع المساعد" title="التحدث مع المساعد">' + I('voice') + '</button>' : '') + '<span class="pv-ci">' + I('clip') + '</span><span class="pv-ci">' + I('smile') + '</span><button type="submit" class="pv-send" style="background:' + col + '" aria-label="إرسال">' + I('send') + '</button></form>' +
+      (V.active(S.voice) && S.voice.places.chat.on && S.voice.places.chat.composer ? '<button type="button" class="ccv-mic" data-vc-open aria-label="التحدث مع المساعد" title="التحدث مع المساعد">' + I('voice') + '</button>' : '') + '<span class="pv-ci">' + I('clip') + '</span><span class="pv-ci">' + I('smile') + '</span><button type="submit" class="pv-send" style="background:' + col + '" aria-label="إرسال">' + I('send') + '</button></form>' +
       '<p class="pv-pw">مدعوم من ClickChat' + (S.privacy.policyUrl ? ' · <span>سياسة الخصوصية</span>' : '') + '</p></div>';
   }
 

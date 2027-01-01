@@ -261,7 +261,11 @@
     ['only', 'المساعد الصوتي فقط', 'يحل محل زر الدردشة، وتبقى الكتابة متاحة من داخل المكالمة.'],
     ['inside', 'داخل نافذة الدردشة فقط', 'لا يُضاف زر إلى الموقع، ويظهر المساعد بعد فتح الدردشة.']
   ];
-  function shows(S, online) { var p = S.places.site; return S.on && p.on && p.look !== 'inside' && (online !== false || p.offline); }
+  /** The live call runs on the client's own key only (never the platform's), so their call costs stay theirs. Reads the
+      AI store of cc-ai.js, which starts with a sample ChatGPT key linked. */
+  function ready() { try { var o = JSON.parse(localStorage.getItem('ccAi.v1')), p = o && o.prov && o.prov.openai; return !p || !!(p.key && p.on); } catch (e) { return true; } }
+  function active(S) { return S.on && ready(); }
+  function shows(S, online) { var p = S.places.site; return active(S) && p.on && p.look !== 'inside' && (online !== false || p.offline); }
   /** chat: the chat button's own HTML; paint: its background. Returns what stands in the corner of the site. */
   function dock(S, chat, paint, online, glyph) {
     var p = S.places.site, bg = ' style="background:' + paint + '"', lb = esc(p.label || 'تحدث معنا');
@@ -305,6 +309,6 @@
   }
   function after(S, r) { return r.callback ? 'شكراً لتحدثكم معنا. سجّلنا طلبكم، وسيتصل بكم أحد موظفينا. الموعد: ' + r.callback.when + '.' : S.inv.afterMsg; }
 
-  window.CCV = { invite: invite, topics: topics, valid: valid, after: after, D: D, load: load, save: save, clone: clone, call: call, dock: dock, shows: shows, sitePlace: sitePlace, icon: I, esc: esc, ltr: ltr, clock: clock, ask: ASK, summary: summary,
+  window.CCV = { ready: ready, active: active, invite: invite, topics: topics, valid: valid, after: after, D: D, load: load, save: save, clone: clone, call: call, dock: dock, shows: shows, sitePlace: sitePlace, icon: I, esc: esc, ltr: ltr, clock: clock, ask: ASK, summary: summary,
     keepLast: function (r) { try { localStorage.setItem(LAST, JSON.stringify(r)); } catch (e) { /* private mode */ } }, LAST: LAST };
 })();

@@ -6,7 +6,7 @@
   function open() {
     var d = document.createElement('div'); box.textContent = ''; box.appendChild(d);
     V.call(d, {
-      S: S, color: '#2C4473', from: chat ? 'chat' : 'wa', sound: true, view: S.on && S.places[chat ? 'chat' : 'wa'].on ? '' : 'full', typeLabel: back,
+      S: S, color: '#2C4473', from: chat ? 'chat' : 'wa', sound: true, view: V.active(S) && S.places[chat ? 'chat' : 'wa'].on ? '' : 'full', typeLabel: back,
       onEnd: function (r) { r.key = key; r.id = Date.now(); V.keepLast(r); },
       onType: function () { box.innerHTML = '<div class="vc"><div class="vc-c"><h2>يمكنك إغلاق هذه الصفحة</h2><p>في التطبيق يعود العميل هنا إلى محادثته' + (chat ? ' في الموقع' : ' في واتساب') + '.</p><button type="button" class="vc-b" data-re>مكالمة جديدة</button></div></div>'; box.querySelector('[data-re]').addEventListener('click', open); }
     });

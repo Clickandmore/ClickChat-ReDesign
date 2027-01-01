@@ -89,11 +89,11 @@
   };
 
   var VOICES = [['calm', 'هادئ', 'مناسب لخدمة العملاء'], ['warm', 'ودود', 'مناسب للترحيب والمبيعات'], ['firm', 'رسمي', 'مناسب للجهات الرسمية'], ['clear', 'واضح', 'مناسب لكبار السن']];
-  function service() { var c = window.CCA.chain(window.CCA.load(), 'live')[0]; return '<b>' + window.CCA.PROV[c.p].t + '</b> ' + ltr(c.model) + (c.src === 'platform' ? '، بمفتاح المنصة' : ''); }
+  function service() { var c = window.CCA.chain(window.CCA.load(), 'live')[0]; return c ? '<b>' + window.CCA.PROV[c.p].t + '</b> ' + ltr(c.model) + '، بمفتاح شركتكم' : 'لم يُربط مزوّد بعد'; }
   B.persona = function () {
     return card('الهوية', '', row('اسم المساعد', input('persona.name', ' maxlength="24"')) + row('عبارة الترحيب', area('persona.hello', 3), 'يبقى {الاسم} كما هو ليُستبدل باسم المساعد.') + note('يعرّف المساعد بنفسه أنه آلي في بداية كل مكالمة، ولا يمكن إيقاف ذلك.')) +
       card('الصوت', 'العينة هنا بصوت جهازك. الأصوات النهائية تُضاف عند ربط خدمة الصوت.',
-        row('خدمة الصوت', '<div>' + service() + '</div><a class="ccw-lnk" href="ai__providers.html">' + I('ext') + 'تغيير المزوّد</a>', 'تُدار مع بقية مهام الذكاء في صفحة المزوّدين.') +
+        row('خدمة الصوت', '<div>' + service() + '</div><a class="ccw-lnk" href="ai__providers.html">' + I('ext') + 'تغيير المزوّد</a>', 'تعمل بمفتاح شركتكم فقط، وتكلفتها على حسابكم لدى المزوّد.') +
         row('اختيار الصوت', '<div class="ccv-voices" role="radiogroup" aria-label="الصوت">' + VOICES.map(function (v) { return '<div class="ccv-voice"><button type="button" role="radio" data-k="persona.voice" data-v="' + v[0] + '" aria-checked="' + (S.persona.voice === v[0]) + '">' + v[1] + '<small>' + v[2] + '</small></button><button type="button" class="ccw-ib" data-act="hear" aria-label="استماع إلى العينة" title="استماع">' + I('play') + '</button></div>'; }).join('') + '</div>') +
         row('السرعة', seg('persona.pace', [['slow', 'أبطأ'], ['normal', 'عادية'], ['fast', 'أسرع']]))) +
       card('أسلوب الحديث', '', row('اللهجة', seg('persona.speak', [['formal', 'فصحى مبسطة'], ['saudi', 'سعودية مهذبة']]), 'يفهم المساعد كل اللهجات، وهذا أسلوب رده فقط.') + row('الرد بلغة العميل', toggle('persona.langs'), 'إذا تحدث العميل بالإنجليزية أو الأوردية أو غيرها، أكمل المساعد بلغته.'));
@@ -158,7 +158,7 @@
   }
   function ended() { return last ? '<div class="ccv-done">مكالمة مع المساعد الصوتي · ' + ltr(V.clock(last.secs)) + '<br>' + esc(last.summary) + '</div>' : ''; }
   function chat() {
-    var c = S.places.chat, on = S.on && c.on;
+    var c = S.places.chat, on = V.active(S) && c.on;
     return '<div class="pv-chat ccv-chat"><div class="pv-head" style="background:' + PAINT + '"><span class="pv-av logo">C</span><div class="pv-ht"><b>كليك آند مور</b><small><i class="on"></i>متصل الآن</small></div><button type="button" class="pv-hb" data-act="shut" aria-label="إغلاق">' + I('x') + '</button></div><div class="pv-body">' +
       (on && c.home ? '<button type="button" class="pv-card pv-start" data-vc-open><div><b>تحدث مع المساعد</b><small>مكالمة صوتية، يجيب فوراً</small></div><span class="pv-go" style="background:' + COL + '">' + V.icon('voice') + '</span></button>' : '') +
       '<div class="pv-m me" style="background:' + COL + '">أبغى أعرف وين وصل عقدي</div><div class="pv-m">أهلاً بكم. يمكنكم معرفة مرحلة العقد الآن بالتحدث مع المساعد الصوتي.</div>' +
@@ -166,7 +166,7 @@
       '</div><div class="pv-comp"><input placeholder="اكتب رسالتك…" aria-label="رسالة" disabled>' + (on && c.composer ? '<button type="button" class="ccv-mic" data-vc-open aria-label="التحدث مع المساعد" title="التحدث مع المساعد">' + V.icon('voice') + '</button>' : '') + '<span class="pv-send" style="background:' + COL + '">' + I('send') + '</span></div></div>';
   }
   function wa() {
-    var on = S.on && S.places.wa.on;
+    var on = V.active(S) && S.places.wa.on;
     return '<div class="ccv-wa"><header><span>C</span><div><b>كليك آند مور</b><small>حساب أعمال</small></div></header><div><div class="m me">السلام عليكم، أبغى أستفسر عن عقدي<small>10:38 ص</small></div>' +
       (on ? '<div class="m">' + V.invite(S, { text: S.places.wa.msg, topic: V.topics(S)[0], wa: true, qr: qr }) + '<small>10:39 ص</small></div>' : '<div class="m">وعليكم السلام، أهلاً بكم. سيرد عليكم أحد موظفينا قريباً.<small>10:39 ص</small></div>') +
       (last && S.inv.after ? '<div class="m">' + esc(V.after(S, last)) + '<small>الآن</small></div>' : '') + '</div><footer>مراسلة</footer></div>';
@@ -180,7 +180,7 @@
     else {
       var panel = call ? '<div class="ccv-slot" data-slot></div>' : view === 'chat' ? chat() : '';
       var btn = '<button type="button" class="pv-launch" style="background:' + PAINT + '" data-pv="home" aria-label="' + (panel ? 'إغلاق' : 'فتح الدردشة') + '">' + (panel ? I('x') : V.icon('type', 'pv-g')) + '</button>';
-      var off = panel || (!S.on && view === 'site') ? btn : V.dock(S, btn, PAINT, online);
+      var off = panel || (!V.active(S) && view === 'site') ? btn : V.dock(S, btn, PAINT, online);
       h = siteBg() + '<div class="pv-dock ' + L.side + '" style="' + (L.side === 'left' ? 'left' : 'right') + ':14px;bottom:14px">' + (panel ? '<div class="pv-panel">' + panel + '</div>' : '') + off + '</div>';
     }
     box.innerHTML = h;
@@ -188,7 +188,7 @@
     slot(box, view === 'wa' ? 'wa' : view === 'chat' ? 'chat' : 'site');
     var b = box.querySelector('.pv-body, .ccv-wa > div'); if (b) b.scrollTop = b.scrollHeight;
     root.querySelectorAll('[data-view]').forEach(function (x) { x.setAttribute('aria-selected', String(x.getAttribute('data-view') === view)); });
-    root.querySelector('[data-pnote]').textContent = !S.on ? 'المساعد متوقف، فلا يظهر للعملاء في أي مكان.' : view === 'site' && !call && S.places.site.look === 'inside' ? 'لا زر إضافي على الموقع. يظهر المساعد بعد فتح الدردشة.' : 'اضغط الزر لتجربة المكالمة كما يراها العميل. لا يُفتح الميكروفون في المعاينة.';
+    root.querySelector('[data-pnote]').textContent = !V.active(S) ? 'المساعد متوقف، فلا يظهر للعملاء في أي مكان.' : view === 'site' && !call && S.places.site.look === 'inside' ? 'لا زر إضافي على الموقع. يظهر المساعد بعد فتح الدردشة.' : 'اضغط الزر لتجربة المكالمة كما يراها العميل. لا يُفتح الميكروفون في المعاينة.';
   }
 
   /* ------------------------------------------------------------------ page */
@@ -200,9 +200,9 @@
   function body() {
     var wide = page === 'calls' || page === 'callbacks';
     root.querySelector('.ccv-grid').classList.toggle('wide', wide);
-    root.querySelector('[data-body]').innerHTML = (S.on || wide ? '' : '<div class="ccv-warn">' + note('المساعد الصوتي متوقف. يمكنك ضبط الإعدادات، ولن يظهر للعملاء حتى تشغّله.', true) + '</div>') + B[page]();
+    root.querySelector('[data-body]').innerHTML = (wide ? '' : !V.ready() ? '<div class="ccv-warn ccv-need">' + note('اربط مزوّد الصوت ليعمل المساعد. المكالمات تعمل بمفتاح شركتكم فقط، وتُحتسب تكلفتها على حسابكم لدى المزوّد. الدردشة الكتابية مستمرة كالمعتاد.', true) + '<a class="ccw-btn pri" href="ai__providers.html">ربط مزوّد الصوت</a></div>' : S.on ? '' : '<div class="ccv-warn">' + note('المساعد الصوتي متوقف. يمكنك ضبط الإعدادات، ولن يظهر للعملاء حتى تشغّله.', true) + '</div>') + B[page]();
   }
-  function bar() { root.querySelector('[data-save]').hidden = JSON.stringify(S) === JSON.stringify(saved); var s = root.querySelector('[data-k="on"]'); s.checked = S.on; root.querySelector('[data-state]').textContent = S.on ? 'المساعد يعمل' : 'المساعد متوقف'; }
+  function bar() { root.querySelector('[data-save]').hidden = JSON.stringify(S) === JSON.stringify(saved); var s = root.querySelector('[data-k="on"]'); s.checked = S.on; root.querySelector('[data-state]').textContent = !S.on ? 'المساعد متوقف' : V.ready() ? 'المساعد يعمل' : 'بانتظار ربط المزوّد'; }
   var tt; function toast(m) { var t = root.querySelector('[data-toast]'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, 2800); }
   function go(p) {
     if (!B[p]) return; page = p; history.replaceState(null, '', '#' + p);

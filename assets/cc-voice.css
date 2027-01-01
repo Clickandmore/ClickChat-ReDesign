@@ -146,3 +146,4 @@
   .ccv-d, .ccv-cb { grid-template-columns: 1fr; gap: 10px; } .ccv-cb select { width: 100%; } .ccv-bar p { margin: 0; width: 100%; }
 }
 .dark .ccv-voice, .dark .ccv-calls { background: #0f1830; }
+.ccv-need .ccw-note { margin-bottom: 10px; }
