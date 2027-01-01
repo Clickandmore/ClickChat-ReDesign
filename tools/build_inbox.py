@@ -34,7 +34,7 @@ def ver(name):
 
 VIEWS = 'cc-inbox-views.js'
 JS_ICONS = ('x check check-check plus tag square-pen archive chevron-right copy plug-zap file-text reply send search star forward circle-alert '
-            'user-round user-plus contact clipboard-list external-link credit-card bot').split()  # used by cc-inbox-plus.js
+            'user-round user-plus contact clipboard-list external-link credit-card bot globe log-out').split()  # used by cc-inbox-plus.js
 
 
 def head():
