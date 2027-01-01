@@ -1881,11 +1881,11 @@ html:not(.dark) .cci-row.is-active bdi { color: var(--c-navy); }
 
 /* ---------- the row starts with the conversation's state, in place of a photo WhatsApp never gives (4 Jan 2027)
    three states: green count = new, reply arrow = read but not answered (red after an hour), red mark = not sent; empty = nothing to do */
-.cci-row > span.relative { width: 42px; display: grid; place-items: center; }
+.cci .cci-row { gap: 10px !important; } .cci-row > span.relative { width: 32px; display: grid; place-items: center; }
 .cci .cci-row > span.relative > span:not(.cci-ld) { display: none !important; }
-.cci-ld { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; line-height: 1.15; color: var(--c-faint); }
-.cci-ld svg { width: 19px; height: 19px; }
-.cci-ld[data-k="new"] { background: var(--w-green); color: #fff; } .cci-ld b { font-size: 16px; font-weight: 700; }
+.cci-ld { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; line-height: 1.15; color: var(--c-faint); }
+.cci-ld svg { width: 17px; height: 17px; }
+.cci-ld[data-k="new"] { background: var(--w-green); color: #fff; } .cci-ld b { font-size: 14px; font-weight: 700; }
 .cci-ld[data-k="wait"] { background: var(--c-face); color: var(--c-navy); }
 .cci-ld[data-k="late"], .cci-ld[data-k="fail"] { background: var(--c-red-soft); color: var(--c-red-ink); }
 .cci-lt { flex: none; font-size: 12.5px; font-weight: 600; color: var(--c-red-ink); } .cci-lt:empty { display: none; } .dark .cci-lt { color: #F2A3A8; }
