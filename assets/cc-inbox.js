@@ -75,6 +75,11 @@
     if (live) t.appendChild(live);
     else if (late) t.insertAdjacentHTML('beforeend', '<em title="بانتظار ردك">' + since(late[0]) + '</em>');
     r.cciTag = t.firstChild; r.lastElementChild.appendChild(t);
+    /* short form: the wait takes the date's place, and the second line ends with what needs attention only */
+    var when = r.querySelector('.text-\\[12px\\]'), opt = r.querySelector('[aria-label="خيارات المحادثة"]');
+    if (late) when.insertAdjacentHTML('afterend', '<span class="cci-when" title="بانتظار ردك · ' + when.textContent + '">' + since(late[0]) + '</span>');
+    r.cciX = document.createElement('span'); r.cciX.className = 'cci-x';
+    opt.parentNode.insertBefore(r.cciX, r.querySelector('.cci-unread') || opt);
   });
   function nums() { return NUMS.slice(0, SCENES[scene].n); }
   function numById(id) { return NUMS.filter(function (n) { return n.id === id; })[0]; }
@@ -162,7 +167,12 @@
     allRows.forEach(function (r) {
       var n = manyNums() && !F.num && rowNum(r), free = isFree(r), to = r.cciOwner || ME;
       r.cciTag.innerHTML = (n ? '<i class="cci-rn" style="--n:' + n.c + '">' + n.name + '</i>' : r.cciWa ? '' : '<i class="cci-rn">دردشة الموقع</i>') +
-        '<i class="cci-ro' + (free ? ' none' : '') + '">' + (free ? 'غير مسندة' : to === ME ? 'مسندة إليك' : to) + '</i>';
+        (free ? '<i class="cci-ro none">غير مسندة</i>' : to === ME ? '' : '<i class="cci-ro">' + to + '</i>'); // yours is the normal case: not written
+      var lv = r.querySelector('.cci-r3 .cci-live'), mark = r.querySelector('[title="WhatsApp"], [data-num-mark]');
+      r.cciX.innerHTML = (lv && !lv.classList.contains('off') ? '<i class="on">متصل</i>' : '') + (free ? '<i class="none">غير مسندة</i>' : to === ME ? '' : '<i>' + to + '</i>');
+      r.classList.toggle('is-late', !r.cciReplied && !!r.querySelector('.cci-when'));
+      r.classList.toggle('has-num', !!n); if (n) r.style.setProperty('--n', n.c);
+      if (mark && r.cciWa) { mark.setAttribute('data-num-mark', ''); mark.parentNode.title = n ? 'واتساب · ' + n.name : 'واتساب'; }
       var em = r.querySelector('.cci-r3 em'); if (em) em.hidden = !!r.cciReplied;
     });
     side.querySelectorAll('[data-side-ch]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-side-ch') === F.channel ? 'true' : 'false'); });
@@ -225,8 +235,38 @@
       allRows[0].parentNode.appendChild(noneEl);
     }
     noneEl.hidden = any > 0;
-    paintSide();
+    paintSide(); paintLook();
   }
+  /* how a row looks: short (two lines), cards, or short rows under headings. Chosen in the preview strip, or ?rows=cards */
+  var LOOKS = ['brief', 'cards', 'groups'], look = new URLSearchParams(location.search).get('rows');
+  try { look = look || localStorage.getItem('cciRows'); } catch (e) {}
+  if (LOOKS.indexOf(look) === -1) look = 'brief';
+  var GROUPS = [['مثبتة', function (r) { return r.classList.contains('is-pinned'); }], ['بانتظار ردك', function (r) { return CHIPS['بانتظار ردك'](r); }],
+    ['اليوم', function (r) { return /[صم]$/.test(r.querySelector('.text-\\[12px\\]').textContent.trim()); }], ['سابقاً', function () { return true; }]];
+  var order = null;
+  function paintLook() {
+    var box = allRows[0].parentNode;
+    LOOKS.forEach(function (k) { list.classList.toggle('look-' + k, k === look); });
+    document.querySelectorAll('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-look') === look ? 'true' : 'false'); });
+    box.querySelectorAll('.cci-gh').forEach(function (h) { h.remove(); });
+    if (look !== 'groups') {
+      if (order) { order.forEach(function (r) { box.insertBefore(r, noneEl); }); order = null; }
+      return;
+    }
+    if (!order) order = [].slice.call(box.querySelectorAll('.cci-row'));
+    var focused = document.activeElement, left = order.slice();
+    GROUPS.forEach(function (g) {
+      var mine = left.filter(g[1]), seen = mine.filter(function (r) { return !r.classList.contains('is-gone'); }).length;
+      left = left.filter(function (r) { return mine.indexOf(r) === -1; });
+      if (seen) { var h = document.createElement('p'); h.className = 'cci-gh'; h.innerHTML = '<b>' + g[0] + '</b><span>' + seen + '</span>'; box.insertBefore(h, noneEl); }
+      mine.forEach(function (r) { box.insertBefore(r, noneEl); });
+    });
+    if (focused && focused !== document.activeElement && box.contains(focused)) focused.focus({ preventScroll: true });
+  }
+  document.querySelectorAll('[data-look]').forEach(function (b) {
+    b.addEventListener('click', function () { look = b.getAttribute('data-look'); try { localStorage.setItem('cciRows', look); } catch (e) {} applyList(); });
+  });
+
   /* the status tabs drop down from the title */
   var fold = list && list.querySelector('.cci-fold');
   function setFold(open) { if (fold) { list.classList.toggle('fold-open', open); fold.setAttribute('aria-expanded', String(open)); } }
@@ -429,7 +469,8 @@
         if (window.confirm('حذف محادثة ' + rowName(row) + ' نهائيًا؟\nتُمسح كل رسائلها وملاحظاتها من النظام ولا يمكن استرجاعها. تبقى الرسائل عند العميل كما هي.')) moveRows([row], 'deleted', 'حُذفت المحادثة نهائيًا', false);
         break;
       case 'pin': row.classList.toggle('is-pinned'); rowIcon(row, 'cci-rpin', row.classList.contains('is-pinned'), ico('pin'));
-        if (row.classList.contains('is-pinned')) row.parentNode.insertBefore(row, row.parentNode.querySelector('.cci-row'));
+        applyList();
+        if (look !== 'groups' && row.classList.contains('is-pinned')) row.parentNode.insertBefore(row, row.parentNode.querySelector('.cci-row'));
         ltoastShow(row.classList.contains('is-pinned') ? 'تم تثبيت المحادثة أعلى القائمة' : 'أُلغي تثبيت المحادثة'); break;
       case 'star': row.classList.toggle('is-starred'); rowIcon(row, 'cci-rstar', row.classList.contains('is-starred'), ico('star'));
         ltoastShow(row.classList.contains('is-starred') ? 'تم تمييز المحادثة بنجمة' : 'أُزيلت النجمة'); break;
@@ -1731,7 +1772,7 @@
       conv.querySelectorAll('.cci-pres').forEach(function (p) { p.classList.toggle('off', !s3[1]); });
       conv.querySelectorAll('.cci-pres-t').forEach(function (p) { p.textContent = p.closest('.cci-head') ? s3[0] : s3[1] ? 'متصل الآن' : LEFT; });
       var live = row.querySelector('.cci-live');
-      if (live) { live.classList.toggle('off', !s3[1]); live.textContent = s3[1] ? 'متصل' : 'غادر'; live.title = s3[1] ? 'العميل فاتح الموقع الآن — رد عليه وهو موجود' : 'غادر الزائر الموقع'; }
+      if (live) { live.classList.toggle('off', !s3[1]); live.textContent = s3[1] ? 'متصل' : 'غادر'; live.title = s3[1] ? 'الزائر على الموقع الآن' : 'غادر الزائر الموقع'; paintSide(); }
       // Gone from the site: only internal notes can be written.
       var gone = GONE.indexOf(st) !== -1, comp = conv.querySelector('.cci-composer');
       comp.classList.toggle('is-gone', gone);

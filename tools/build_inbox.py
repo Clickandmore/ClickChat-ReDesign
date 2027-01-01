@@ -333,12 +333,16 @@ def side_bar(s):
 
 SCENES = [('admin', 'مدير · 3 أرقام'), ('many', 'مدير · 8 أرقام'), ('single', 'حساب برقم واحد'), ('agent', 'موظف · رقم المبيعات فقط')]
 
+LOOKS = [('brief', 'مختصر'), ('cards', 'بطاقات'), ('groups', 'مجمّع')]  # three ways to draw a list row
+
 
 def scenes(s):
     """Design-only strip: the same inbox for a manager, a one-number account and an employee limited to one number."""
     s = re.sub(r'<!--cci:scene-->.*?<!--/cci:scene-->', '', s, flags=re.S)
     strip = ('<!--cci:scene--><div class="cci-scene" role="group" aria-label="معاينة الأرقام والصلاحيات"><span>معاينة (للعرض فقط):</span>'
-             + ''.join(f'<button type="button" data-scene="{k}" aria-pressed="false">{t}</button>' for k, t in SCENES) + '</div><!--/cci:scene-->')
+             + ''.join(f'<button type="button" data-scene="{k}" aria-pressed="false">{t}</button>' for k, t in SCENES)
+             + '<i class="cci-scene-sep"></i><span>شكل الصف:</span>'
+             + ''.join(f'<button type="button" data-look="{k}" aria-pressed="false">{t}</button>' for k, t in LOOKS) + '</div><!--/cci:scene-->')
     j = s.index('<div class="cci wa flex')
     return s[:j] + strip + s[j:]
 
