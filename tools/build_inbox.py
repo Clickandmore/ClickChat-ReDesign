@@ -33,13 +33,15 @@ def ver(name):
 
 
 VIEWS = 'cc-inbox-views.js'
+JS_ICONS = ('x check check-check plus tag square-pen archive chevron-right copy plug-zap file-text reply send search star forward circle-alert '
+            'user-round user-plus contact clipboard-list external-link credit-card').split()  # used by cc-inbox-plus.js
 
 
 def head():
     return (f'<!--cci:head--><link rel="stylesheet" href="{ver("cc-inbox.css")}">'
             # opened at another conversation's address: keep the page's own one hidden until it is swapped
-            '<script>if(/[?&]c=\\d/.test(location.search))document.documentElement.classList.add("cci-wait")</script>'
-            f'<script src="{ver(VIEWS)}" defer></script><script src="{ver("cc-inbox.js")}" defer></script><!--/cci:head-->')
+            '<script>if(/[?&]c=\\w/.test(location.search))document.documentElement.classList.add("cci-wait")</script>'
+            f'<script src="{ver(VIEWS)}" defer></script><script src="{ver("cc-inbox-plus.js")}" defer></script><script src="{ver("cc-inbox.js")}" defer></script><!--/cci:head-->')
 
 
 # Avatar tints from the snapshot (rgb on a black label) -> palette tint + matching ink.
@@ -231,13 +233,37 @@ def main_row(s):
     return s[:j] + r + s[j:]
 
 
+ERP_NAME = 'نورة القحطاني'
+
+
+def erp_row(s):
+    """The sample ClickERP customer: first in the list, rebuilt on every run."""
+    k = s.find('data-erp-sample')
+    if k >= 0:
+        a, b = row_span(s, k)
+        s = s[:a] + s[b:]
+    a, b = row_span(s, s.find(f'data-href="{WEB_HREF}"'))
+    r = s[a:b].replace('cci-row is-unread ', 'cci-row ', 1).replace('class="cci-row ', 'class="cci-row is-unread ', 1)
+    mark = re.search(r'<span class="inline-flex items-center justify-center rounded-full bg-\[var\(--wa-panel\)\] shrink-0" title="WhatsApp".*?</svg></span>', s, flags=re.S).group(0)
+    r = re.sub(r'<span class="[^"]*cci-webb".*?</svg></span>', lambda m: mark, r, count=1, flags=re.S)
+    r = r.replace(f' data-visitor="online" data-href="{WEB_HREF}"', f' data-erp-sample data-href="{CONV_HREF}?c=erp"', 1)
+    r = r.replace('<bdi>أحمد الشهري</bdi>', f'<bdi>{ERP_NAME}</bdi>', 1).replace('>أش</span>', '>نق</span>', 1).replace('10:51 ص', '10:56 ص', 1)
+    r = r.replace('تمام، وكم مدة التنفيذ؟', 'وأبغى كمان سير ذاتية لسائق خاص، وكم باقي علي من المبلغ؟', 1)
+    r = re.sub(r'<span class="cci-live"[^>]*>متصل</span>', '<span class="cci-unread" aria-label="2 رسائل غير مقروءة">2</span>', r, count=1)
+    assert 'data-erp-sample' in r and ERP_NAME in r and 'cci-webb' not in r
+    first = s.find('<div class="cci-row ')
+    return s[:first] + r + s[first:]
+
+
 def addresses(s):
     """Every WhatsApp row but the main one gets its own address."""
     n = [-1]
 
     def sub(m):
-        n[0] += 1
         t = m.group(0)
+        if 'data-erp-sample' in t:
+            return t
+        n[0] += 1
         if 'data-main' in t or WEB_HREF in t:
             return t
         return re.sub(r'data-href="[^"]*"', f'data-href="{CONV_HREF}?c={n[0]}"', t)
@@ -258,6 +284,8 @@ def row_menu():
             + it('close', 'circle-check', 'إغلاق المحادثة', ' data-on="إعادة فتح"')
             + it('pin', 'pin', 'تثبيت المحادثة', ' data-on="إلغاء التثبيت"')
             + it('star', 'star', 'تمييز بنجمة', ' data-on="إزالة التمييز"')
+            + it('cats', 'tag', 'تصنيف المحادثة')
+            + it('mute', 'bell-off', 'كتم الإشعارات', ' data-on="إلغاء الكتم"')
             + it('unread', 'mail', 'تمييز كغير مقروءة', ' data-on="تمييز كمقروءة"')
             + it('transfer', 'users', 'تحويل لموظف')
             + it('snooze', 'clock', 'تأجيل')
@@ -268,8 +296,6 @@ def row_menu():
             + '</div><div class="cci-ltoast" role="status" aria-live="polite" hidden><span></span>'
             '<button type="button" data-row-act="undo">تراجع</button></div>')
 
-
-LABELS = [('عميل محتمل', '#E7F9F3', '#087F62', True), ('متجر إلكتروني', '#EAF1FF', '#2554C7', True), ('VIP', '#FFF4E5', '#A35F00', False), ('شكوى', '#FDECEC', '#B3262D', False)]
 
 
 def list_extras():
@@ -286,19 +312,21 @@ def list_extras():
     return ('<!--cci:list--><div class="cci-rmenu cci-lmenu" data-lmenu="list" role="menu" aria-label="القائمة" hidden>'
             + it('square-pen', 'رسالة جديدة بقالب', 'data-list-act="new"')
             + it('list-checks', 'تحديد محادثات', 'data-list-act="select"')
+            + it('image', 'مظهر الدردشة', 'data-list-act="look"')
             + link('zap', 'الردود السريعة', 'inbox__canned-replies.html')
             + link('tag', 'إدارة الوسوم', 'inbox__labels.html')
             + link('users', 'الأقسام والتوجيه', 'inbox__routing.html') + '</div>'
-            '<div class="cci-rmenu cci-lmenu" data-lmenu="filter" role="menu" aria-label="فلترة" hidden><p class="cci-pop-h">الوسوم</p>'
-            + pick('label', '', 'كل الوسوم', icon('tag'), True)
-            + ''.join(pick('label', n, n, f'<i class="cci-fdot" style="background:{ink}"></i>') for n, _, ink, _ in LABELS)
-            + '<hr><p class="cci-pop-h">الأقسام</p>'
+            '<div class="cci-rmenu cci-lmenu" data-lmenu="filter" role="menu" aria-label="فلترة" hidden><p class="cci-pop-h">التصنيفات</p><div data-cat-list></div>'  # filled by cc-inbox-plus.js
+            '<hr><p class="cci-pop-h">الأقسام</p>'
             + pick('dept', '', 'كل الأقسام', icon('users'), True)
             + ''.join(pick('dept', n, n, icon('users')) for n in ('المبيعات', 'الدعم الفني')) + '</div>'
             '<div class="cci-selbar" hidden>'
             f'<button type="button" class="cci-ib" data-sel="cancel" aria-label="إلغاء التحديد" title="إلغاء التحديد">{icon("x")}</button>'
             '<b aria-live="polite">0 محددة</b>'
-            f'<button type="button" class="cci-ib" data-sel="close" aria-label="إغلاق المحددة" title="إغلاق المحددة">{icon("archive")}</button>'
+            f'<button type="button" class="cci-ib" data-sel="cats" aria-label="تصنيف المحددة" title="تصنيف المحددة">{icon("tag")}</button>'
+            f'<button type="button" class="cci-ib" data-sel="read" aria-label="تمييز كمقروءة" title="تمييز كمقروءة">{icon("check-check")}</button>'
+            f'<button type="button" class="cci-ib" data-sel="archive" aria-label="أرشفة المحددة" title="أرشفة المحددة">{icon("archive")}</button>'
+            f'<button type="button" class="cci-ib" data-sel="close" aria-label="إغلاق المحددة" title="إغلاق المحددة">{icon("circle-check")}</button>'
             f'<button type="button" class="cci-ib danger" data-sel="delete" aria-label="حذف نهائي" title="حذف نهائي">{icon("trash-2")}</button></div><!--/cci:list-->')
 
 
@@ -325,7 +353,9 @@ def side_bar(s):
             '<div class="cci-side-b"><div class="cci-nums" role="group" aria-label="أرقام واتساب" hidden></div>'  # filled by cc-inbox.js
             '<p class="cci-side-v" hidden>العرض</p><div role="group" aria-label="العرض">'
             + ''.join(item(icon(ic), label, f'data-side-chip="{chip}"', count, chip == 'الكل') for ic, label, chip, count in views)
-            + '</div><div class="cci-side-chs"><p>القنوات</p><div role="group" aria-label="القنوات">' + ''.join(chans) + '</div></div></div>'
+            + f'</div><p class="cci-side-p">التصنيفات<button type="button" data-cat-new aria-label="تصنيف جديد" title="تصنيف جديد">{icon("plus")}</button></p><div class="cci-side-cats" role="group" aria-label="التصنيفات"></div>'
+            + f'<div class="cci-side-chs"><p><button type="button" data-fold aria-expanded="false">القنوات{icon("chevron-down")}</button></p><div role="group" aria-label="القنوات">' + ''.join(chans) + '</div></div></div>'
+            f'<button type="button" class="cci-side-erp" title="الربط مع ClickERP">{icon("plug-zap")}<span>ClickERP</span><em>متصل</em></button>'
             '<div class="cci-side-f">'
             + ''.join(f'<a class="cci-si"{"" if ic == "zap" else " data-manager"} title="{label}" href="{href}">{icon(ic)}<span>{short}</span></a>' for ic, label, short, href in tools)
             + '</div></nav><!--/cci:side-->')
@@ -368,7 +398,7 @@ def style_list(s):
     s = avatar_colors(s)
     s = mark_unread(s, 'gamla4704', 2)
     s = web_row(s)
-    s = addresses(main_row(s))
+    s = erp_row(addresses(main_row(s)))
     # 05/11/2026 -> 5 نوفمبر, with the full date on hover; a year other than the snapshot's stays
     s = re.sub(r'(<span class="text-\[12px\] shrink-0 text-\[var\(--wa-sub\)\]")>(\d\d)/(\d\d)/2026</span>',
                lambda m: f'{m.group(1)} title="{m.group(2)}/{m.group(3)}/2026">{int(m.group(2))} {MONTHS[int(m.group(3)) - 1]}</span>', s)
@@ -657,10 +687,11 @@ def header(kind, av, name, sub):
                   + ('' if web else mi('clock', 'تأجيل المحادثة…', 'data-pop-proxy="snooze"'))
                   + mi('sparkles', 'مساعد المحادثة', 'data-pop-proxy="ai"')
                   + '<hr>'
-                  + mi('star', 'تمييز المحادثة', 'data-flip="إزالة التمييز|تمييز المحادثة" data-toast="تم تمييز المحادثة بنجمة"')
-                  + mi('pin', 'تثبيت المحادثة', 'data-flip="إلغاء تثبيت المحادثة|تثبيت المحادثة" data-toast="تم تثبيت المحادثة أعلى القائمة"')
-                  + mi('eye', 'تمييز كغير مقروءة', 'data-toast="تم تمييز المحادثة كغير مقروءة"')
-                  + mi('tag', 'الوسوم…', 'data-open="labels"')
+                  + mi('star', 'تمييز المحادثة', 'data-row-do="star" data-cls="is-starred" data-on="إزالة التمييز"')
+                  + mi('pin', 'تثبيت المحادثة', 'data-row-do="pin" data-cls="is-pinned" data-on="إلغاء تثبيت المحادثة"')
+                  + mi('bell-off', 'كتم الإشعارات', 'data-row-do="mute" data-cls="is-muted" data-on="إلغاء الكتم"')
+                  + mi('eye', 'تمييز كغير مقروءة', 'data-row-do="unread" data-cls="is-unread" data-on="تمييز كمقروءة"')
+                  + mi('tag', 'التصنيفات…', 'data-act="cats"')
                   + mi('link', 'نسخ رابط المحادثة', 'data-act="copylink"')
                   + mi('file-text', 'تصدير PDF', 'data-act="pdf"')
                   + mi('mail', 'إرسال النسخة بالبريد', 'data-open="mail"')
@@ -713,6 +744,8 @@ def composer(kind):
     att.append(f'<button type="button" role="menuitem" data-open="product"><span style="background:#FBF3DC;color:#8A6400">{icon("package")}</span>منتج من المتجر</button>')
     if kind == 'wa':
         att.append(f'<button type="button" role="menuitem" data-open="template"><span style="background:#E7F9F3;color:#087F62">{icon("shield-check")}</span>قالب معتمد</button>')
+        att.append(f'<button type="button" role="menuitem" data-erp="cv"><span style="background:#EAF1FF;color:#2554C7">{icon("user-round")}</span>سيرة ذاتية</button>')
+        att.append(f'<button type="button" role="menuitem" data-erp="deal"><span style="background:#EAF1FF;color:#2554C7">{icon("clipboard-list")}</span>حالة العقد</button>')
     else:
         att.append(f'<button type="button" role="menuitem" data-act="askphone"><span style="background:#E7F9F3;color:#087F62">{icon("smartphone")}</span>طلب رقم واتساب</button>')
     qr = ''.join(f'<button type="button" class="cci-qr-i" role="option" data-text="{t}"><b dir="ltr">{k}</b><span><strong>{n}</strong><small>{t}</small></span></button>' for k, n, t in CANNED)
@@ -750,6 +783,7 @@ def composer(kind):
         '<p></p><div><button type="button" class="cci-btn" data-sug="use">استخدم الرد</button><button type="button" class="cci-btn ghost" data-sug="no">تجاهل</button></div></div>'
         f'<div class="cci-qr" role="listbox" aria-label="الردود السريعة" hidden><p class="cci-pop-h">الردود السريعة<a href="inbox__canned-replies.html">إدارة</a></p>{qr}</div>'
         f'<div class="cci-emo" hidden>{emo}</div>'
+        + ('<div class="cci-erpbar" role="group" aria-label="بيانات من ClickERP" hidden><small>من ClickERP</small><div></div></div>' if kind == 'wa' else '') +
         '<div class="cci-cbox">'
         f'<div class="cci-replyto" hidden>{icon("reply")}<span><b></b><span></span></span><button type="button" class="cci-ib" data-act="noreply" aria-label="إلغاء الرد">{icon("x")}</button></div>'
         '<div class="cci-tabs" role="tablist" aria-label="نوع الرسالة">'
@@ -763,6 +797,7 @@ def composer(kind):
         '<input type="file" class="cci-file-in" hidden>'
         f'<button type="button" class="cci-ib" data-act="emoji" aria-label="الإيموجي" title="الإيموجي">{icon("smile")}</button>'
         '<textarea rows="1" placeholder="اكتب رسالة أو / للردود السريعة" aria-label="الرسالة"></textarea>'
+        + (f'<button type="button" class="cci-ib cci-erpb" data-erp-menu aria-haspopup="menu" aria-label="بيانات من ClickERP" title="بيانات من ClickERP">{icon("database")}</button>' if kind == 'wa' else '') +
         f'<button type="button" class="cci-ib" data-act="qr" aria-label="الردود السريعة" title="الردود السريعة">{icon("zap")}</button>'
         f'<button type="button" class="cci-ib" data-ai="suggest" aria-label="اقترح رداً بالذكاء الاصطناعي" title="اقترح رداً بالذكاء الاصطناعي">{icon("sparkles")}</button>'
         f'{mic}</div>'
@@ -788,8 +823,11 @@ def msg_menu():
             + mi('forward', 'إعادة توجيه', 'data-mact="forward"')
             + mi('pin', 'تثبيت', 'data-mact="pin"')
             + mi('star', 'تمييز بنجمة', 'data-mact="star"')
+            + mi('list-checks', 'تحديد رسائل', 'data-mact="select"')
+            + mi('info', 'معلومات الرسالة', 'data-mact="info" data-side="out"')
             + '<hr>'
             + mi('message-square', 'نقاش داخلي', 'data-mact="discuss" data-side="out"', sub='ملاحظة داخلية مرتبطة بالرسالة، لا يراها العميل.')
+            + mi('clipboard-list', 'تسجيل طلب في ClickERP', 'data-mact="erp" data-side="in"')
             + mi('sticky-note', 'إضافة كملاحظة', 'data-mact="note" data-side="in"')
             + mi('zap', 'حفظ كرد سريع', 'data-mact="canned" data-side="in"')
             + mi('link', 'نسخ رابط الرسالة', 'data-mact="link" data-side="out"')
@@ -873,11 +911,6 @@ def modals(kind):
                      '<p class="cci-p">ستُحذف جميع الرسائل والملاحظات من النظام نهائياً ولا يمكن استرجاعها، وتبقى الرسائل لدى العميل كما هي.</p>',
                      '<button type="button" class="cci-btn ghost" data-close>إلغاء</button>'
                      f'<button type="button" class="cci-btn danger" data-close data-toast="تم حذف المحادثة نهائياً (للعرض فقط)">{icon("trash-2")}حذف نهائي</button>'))
-    out.append(modal('labels', 'الوسوم',
-                     ''.join(f'<label class="cci-opt"><input type="checkbox" {"checked" if on else ""}><span class="cci-tag" style="background:{bg};color:{ink}">{n}</span></label>' for n, bg, ink, on in LABELS)
-                     + '<a class="cci-link" href="inbox__labels.html">إدارة الوسوم</a>',
-                     '<button type="button" class="cci-btn ghost" data-close>إلغاء</button>'
-                     '<button type="button" class="cci-btn" data-close data-toast="تم حفظ الوسوم">حفظ</button>'))
     return ''.join(out)
 
 
@@ -887,13 +920,10 @@ def sec(title, body, open_=True, extra='', attrs=''):
 
 
 def owner_sec():
-    return sec('المسؤول والتسميات',
+    return sec('المسؤول والتصنيفات',
                f'<div class="cci-owner"><span class="cci-mini">عا</span><span class="cci-owner-t"><b class="cci-owner-n">{ME}</b><small>متاح الآن</small></span>'
                '<button type="button" class="cci-link" data-pop-proxy="transfer">تغيير</button></div>'
-               '<div class="cci-tags">'
-               '<span class="cci-tag" style="background:#E7F9F3;color:#087F62">عميل محتمل</span>'
-               '<span class="cci-tag" style="background:#EAF1FF;color:#2554C7">متجر إلكتروني</span>'
-               f'<button type="button" class="cci-tag add" data-open="labels">{icon("plus")}تسمية</button></div>')
+               '<div class="cci-tags" data-cats></div>')
 
 
 def kv(k, v):
@@ -914,13 +944,13 @@ def conv_secs(wa, web=False):
                              + kv('رقم المحادثة', f'<span dir="ltr">#{"1084" if web else "1021"}</span>'))
 
 
-def info_tabs(first, cust, conv, media, count):
+def info_tabs(first, cust, conv, media, count, erp=False):
     """Three short tabs instead of one long column."""
-    tabs = [('cust', first), ('conv', 'المحادثة'), ('media', 'الوسائط' + (f'<small>{count}</small>' if count else ''))]
+    tabs = [('cust', first)] + ([('erp', 'ClickERP')] if erp else []) + [('conv', 'المحادثة'), ('media', 'الوسائط' + (f'<small>{count}</small>' if count else ''))]
     return ('<div class="cci-itabs" role="tablist" aria-label="أقسام التفاصيل">'
             + ''.join(f'<button type="button" role="tab" data-itab="{k}" aria-selected="{"true" if i == 0 else "false"}">{t}</button>' for i, (k, t) in enumerate(tabs))
             + '</div>' + ''.join(f'<div class="cci-ip" role="tabpanel" data-ip="{k}"{"" if i == 0 else " hidden"}>{body}</div>'
-                                 for i, (k, body) in enumerate([('cust', cust), ('conv', conv), ('media', media)])))
+                                 for i, (k, body) in enumerate([('cust', cust)] + ([('erp', '')] if erp else []) + [('conv', conv), ('media', media)])))
 
 
 def contact_secs(wa, web=False):
@@ -1001,7 +1031,7 @@ def info_panel(wa):
                     f'<span class="cci-mf"><span class="pdf">PDF</span><span><b>متطلبات-المتجر.pdf</b><small><bdi dir="ltr">340 KB</bdi> · 10:38 ص</small></span></span>'
                     f'<button type="button" class="cci-mf" data-play-voice><span class="aud">{icon("mic")}</span><span><b>رسالة صوتية</b><small>0:10 · 10:39 ص</small></span></button>'
                     f'<a class="cci-mf" href="https://maps.google.com/?q=24.8466,46.6427" target="_blank" rel="noopener"><span class="loc">{icon("map-pin")}</span><span><b>موقع المحل</b><small>حي النرجس · 10:46 ص</small></span></a>'
-                    '</div></div>', 7)
+                    '</div></div>', 7, erp=True)
         + '</aside>')
 
 
@@ -1134,6 +1164,7 @@ if __name__ == '__main__':
         views[key] = page[i:page.index('<!--/cci:conv-->', i)]
     with open(os.path.join(ROOT, 'assets', VIEWS), 'w', encoding='utf-8') as f:
         f.write('/* Built by tools/build_inbox.py, do not edit: the conversation views cc-inbox.js switches between. */\n'
+                'window.CCI_ICONS = ' + json.dumps({n: icon(n) for n in JS_ICONS}, ensure_ascii=False) + ';\n'
                 'window.CCI_VIEWS = ' + json.dumps(views, ensure_ascii=False) + ';\n')
     h = head()
     for path, page in ((SRC, s), (OUT, conv), (os.path.join(ROOT, WEB_HREF), web)):
