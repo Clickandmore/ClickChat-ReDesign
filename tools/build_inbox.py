@@ -98,6 +98,8 @@ def rows(s):
 def mark_unread(s, name, count):
     """Give the first row of `name` an unread count (bold name, mint time, mint badge)."""
     i = s.find(f'<bdi>{name}</bdi>')
+    if i < 0:  # already the sample customers
+        return s
     start = s.rfind('<div class="cci-row ', 0, i)
     if 'is-unread' in s[start:start + 300]:
         return s
@@ -255,6 +257,56 @@ def erp_row(s):
     return s[:first] + r + s[first:]
 
 
+# the other rows: (name, last message, time, customer waits, nobody owns it, unread, failed)
+PEOPLE = [
+    ('عبدالله الزهراني', 'متى ينتهي عقد التأجير الحالي؟', '10:12 ص', '24د', 0, 1, 0), ('ريم العنزي', 'ممتاز، بانتظار عرض السعر', '9:58 ص', '', 0, 0, 0),
+    ('Omar Khalid', 'Hello, do you offer monthly plans?', '9:46 ص', '50د', 1, 2, 0), ('سلطان المطيري', 'رسالة صوتية', '9:31 ص', '1س', 1, 0, 0),
+    ('هند الشمري', 'رسالة صوتية', '9:20 ص', '', 0, 0, 0), ('مؤسسة روافد التجارية', 'تم تحويل الدفعة الأولى، ومرفق الإيصال', '9:05 ص', '', 0, 0, 0),
+    ('+966552147810', 'السلام عليكم، ممكن تفاصيل الخدمة؟', '8:52 ص', '2س', 1, 1, 0), ('فيصل الحربي', 'عندي شكوى بخصوص تأخر الموعد', '8:40 ص', '2س', 0, 0, 0),
+    ('لطيفة السبيعي', 'شكراً لكم، خدمة ممتازة', '8:15 ص', '', 0, 0, 0), ('Sara Mitchell', 'Please share a copy of the invoice', 'أمس', '18س', 0, 0, 0),
+    ('بدر القرني', 'نجدد العقد ستة أشهر إن شاء الله', 'أمس', '', 0, 0, 0), ('شركة إتقان للمقاولات', 'نحتاج عرض سعر لخمسة موظفين', 'أمس', '', 0, 0, 0),
+    ('منى الغامدي', 'تم تأكيد الموعد، نراكم غداً', 'أمس', '', 0, 0, 0), ('+966552147817', 'كم مدة التوصيل إلى جدة؟', 'أمس', '20س', 1, 0, 0),
+    ('ماجد الشهراني', 'أرسلنا لك رابط الدفع', 'أمس', '', 0, 0, 1), ('جواهر الدوسري', 'وصل الطلب، شكراً', 'أمس', '', 0, 0, 0),
+    ('عيادات الندى', 'نرغب في ربط الحجوزات مع واتساب', 'أمس', '', 0, 0, 0), ('تركي البقمي', 'هل يشمل السعر الضريبة؟', 'أمس', '', 0, 0, 0),
+    ('James Carter', 'Thank you, that works for us', 'الأربعاء', '', 0, 0, 0), ('أمل الرشيد', 'تم استلام المستندات', 'الأربعاء', '', 0, 0, 0),
+    ('متجر سدرة', 'أضفنا المنتجات الجديدة', 'الأربعاء', '', 0, 0, 0), ('خالد السلمي', 'سنعاود التواصل معك غداً', 'الثلاثاء', '', 0, 0, 0),
+    ('نوف العمري', 'ممتاز، اعتمدت التصميم', 'الثلاثاء', '', 0, 0, 0), ('يوسف باوزير', 'أحتاج نسخة من العقد', 'الثلاثاء', '', 0, 0, 0),
+    ('+966552147829', 'أين موقع الفرع؟', '28 ديسمبر', '', 0, 0, 0), ('دانة الخالدي', 'شكراً على سرعة الرد', '28 ديسمبر', '', 0, 0, 0),
+    ('مطاعم الديرة', 'نبدأ الحملة مطلع الشهر', '27 ديسمبر', '', 0, 0, 0), ('سامي اليامي', 'تم، بانتظار الفاتورة', '27 ديسمبر', '', 0, 0, 0),
+    ('وفاء الأحمدي', 'أرغب في تغيير الباقة', '26 ديسمبر', '', 0, 0, 0), ('Nadia Rahman', 'Great, see you next week', '26 ديسمبر', '', 0, 0, 0)]
+
+
+def initials(name):
+    w = [x for x in name.split() if x not in ('مؤسسة', 'شركة', 'عيادات', 'متجر', 'مطاعم')]
+    return (''.join(x.removeprefix('ال')[0] for x in w[:2])).upper()
+
+
+def people(s):
+    """Sample customers in place of the snapshot's test conversations. Same result on every run."""
+    fail = re.search(r'<svg(?:(?!<svg).)*?aria-label="فشل الإرسال".*?</svg>', s, flags=re.S).group(0)
+    parts = re.split(r'(?=<div class="cci-row )', s)
+    k = 0
+    for i, r in enumerate(parts):
+        if not r.startswith('<div class="cci-row ') or any(x in r[:r.index('>')] for x in ('data-main', 'data-visitor', 'data-erp-sample')):
+            continue
+        name, text, time, wait, free, unread, bad = PEOPLE[k]
+        k += 1
+        r = r.replace('cci-row is-unread ', 'cci-row ', 1)
+        if unread:
+            r = r.replace('class="cci-row ', 'class="cci-row is-unread ', 1)
+        face = icon('user-round') if name.startswith('+') else initials(name)
+        r = re.sub(r'(<span class="inline-flex items-center justify-center rounded-full overflow-hidden shrink-0[^>]*>).*?</span>(?=<span class="absolute)', lambda m: m.group(1) + face + '</span>', r, count=1, flags=re.S)
+        lead = icon('mic', 'shrink-0') if text == 'رسالة صوتية' else fail if bad else ''
+        a, b = r.index('<bdi'), r.index('<button type="button" aria-label="خيارات المحادثة"')
+        r = (r[:a] + f'<bdi{" dir=ltr" if name.startswith("+") else ""}>{name}</bdi></span><span class="text-[12px] shrink-0 text-[var(--wa-sub)]">{time}</span></span>'
+             '<span class="flex items-center gap-1.5 text-[14px] text-[var(--wa-sub)]"><span class="flex-1 min-w-0"><span class="flex items-center gap-1 min-w-0">'
+             f'{lead}<span class="truncate">{text}</span></span></span><span class="cci-rtags">{f"<span>منذ {wait}</span>" if wait else ""}{"<span>غير مسندة</span>" if free else ""}</span>'
+             + (f'<span class="cci-unread" aria-label="{unread} رسائل غير مقروءة">{unread}</span>' if unread else '') + r[b:])
+        parts[i] = r
+    assert k <= len(PEOPLE), k
+    return ''.join(parts)
+
+
 def addresses(s):
     """Every WhatsApp row but the main one gets its own address."""
     n = [-1]
@@ -313,6 +365,7 @@ def list_extras():
             + it('square-pen', 'رسالة جديدة بقالب', 'data-list-act="new"')
             + it('list-checks', 'تحديد محادثات', 'data-list-act="select"')
             + it('image', 'مظهر الدردشة', 'data-list-act="look"')
+            + it('eye', 'حالات المعاينة', 'data-list-act="demo"')
             + link('zap', 'الردود السريعة', 'inbox__canned-replies.html')
             + link('tag', 'إدارة الوسوم', 'inbox__labels.html')
             + link('users', 'الأقسام والتوجيه', 'inbox__routing.html') + '</div>'
@@ -398,7 +451,7 @@ def style_list(s):
     s = avatar_colors(s)
     s = mark_unread(s, 'gamla4704', 2)
     s = web_row(s)
-    s = erp_row(addresses(main_row(s)))
+    s = people(erp_row(addresses(main_row(s))))
     # 05/11/2026 -> 5 نوفمبر, with the full date on hover; a year other than the snapshot's stays
     s = re.sub(r'(<span class="text-\[12px\] shrink-0 text-\[var\(--wa-sub\)\]")>(\d\d)/(\d\d)/2026</span>',
                lambda m: f'{m.group(1)} title="{m.group(2)}/{m.group(3)}/2026">{int(m.group(2))} {MONTHS[int(m.group(3)) - 1]}</span>', s)
@@ -710,7 +763,7 @@ def header(kind, av, name, sub):
         '<header class="cci-head">'
         f'<a class="cci-ib cci-back" href="inbox.html" aria-label="رجوع إلى المحادثات" title="رجوع إلى المحادثات">{icon("chevron-right")}</a>'
         f'<button type="button" class="cci-who" data-cci-info="toggle" aria-expanded="true" title="معلومات جهة الاتصال">{av}'
-        f'<span style="min-width:0"><b>{name}</b><small class="cci-sub">{sub}</small></span></button>'
+        f'<span style="min-width:0"><b>{name}</b><small class="cci-sub">{sub}</small></span></button><span class="cci-hcats"></span>'
         + pw(pill_who, who) + pw(pill_tr, transfer) +
         '<span class="cci-hgrp">'
         f'<button type="button" class="cci-ib" data-act="search" aria-label="بحث في المحادثة" title="بحث في المحادثة">{icon("search")}</button>'

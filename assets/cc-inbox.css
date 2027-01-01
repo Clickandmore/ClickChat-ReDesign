@@ -1766,3 +1766,105 @@ html:not(.dark) .cci-row.is-active .cci-rq { background: var(--c-panel); color: 
 /* notices stay above the composer, so a reply placed there can be read */
 .cci .cci-toast, .cci-ltoast { bottom: 148px; }
 .dark :is(.cci-cv-b, .cci-erpbar b, .cci-erpbar svg, .cci-steps .done > i, .cci-cate:hover) { color: var(--c-sel-ink); }
+/* official (Meta) and QR-linked numbers: a QR number has no window and no templates */
+.cci-wqr { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 5px; background: var(--c-line-2); color: var(--c-muted); font-size: 11px; font-weight: 700; font-style: normal; line-height: 1; }
+.cci-conv.is-wqr :is([data-open="template"], [data-act="reopen-tpl"], .cci-banner:has(.cci-win)) { display: none !important; }
+.cci-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-top: 8px; }
+.cci-kind { padding: 10px 12px; border-radius: 10px; background: var(--c-soft); box-shadow: inset 0 0 0 1px var(--c-line); }
+.cci-kind b { display: block; font-size: 13px; } .cci-kind small { font-size: 12px; color: var(--c-muted); } .cci-kind p { font-size: 12.5px; }
+
+/* ================================================================== product look (2 Jan 2027)
+   From the brand guide: navy ink, white, one mint accent. Surfaces are white and neutral grey, never tinted blue.
+     navy   text, main buttons          mint   where you are, unread, online, sent bubble (soft)
+     grey   selected, hover, secondary  red    late or failed only
+   Category chips are the only other colours on the page. */
+html:not(.dark) :is(.cci, .cci-rmenu, .cci-ltoast) {
+  --c-navy: #0B1B3A; --c-navy-2: #1B2F58; --c-ink: #17233B; --c-body: #435066; --c-muted: #69758A; --c-faint: #97A1B2;
+  --c-id: #0B1B3A; --c-id-2: #1F7A66; --c-btn: #14284F; --c-sel: #EFF2F5; --c-sel-ink: #0B1B3A; --c-accent: #12B58C;
+  --c-line: #E5E8ED; --c-line-2: #EFF1F4; --c-mist: #FAFBFC; --c-soft: #F5F6F8; --c-tint: #F1F3F6; --c-tint-ink: #435066;
+  --c-face: #E9EDF2; --c-face-ink: #41506B; --w-green: #0FA67F; --w-green-soft: #E8F6F1; --w-green-ink: #0A7D60; --c-red-ink: #C8424A; --c-red-soft: #FCF0F0;
+  --w-row: #F3F5F7; --w-wall: #F4F5F7; --w-out: #DAF1E8; --w-in: #fff; --w-tick: #2C8CC9; --w-pat: 0; --w-shadow: 0 1px 1.5px rgba(11,27,58,.07);
+}
+.dark :is(.cci, .cci-rmenu, .cci-ltoast) { --c-accent: #2BC79F; }
+html:not(.dark) .cci[data-look="green"] { --w-wall: #F1EDE6; --w-out: #D9F4D2; --w-pat: 1; }
+html:not(.dark) .cci[data-look="plain"] { --w-wall: #fff; --w-out: #E9EDF2; --w-in: #F5F6F8; --w-shadow: none; }
+.cci-lookp { background: #F4F5F7; } .cci-lookp .out { background: #BFE6D7; }
+
+/* the preview strip is not part of the product: shown from the list's menu */
+html:not(.cci-demo-on) .cci-scene { display: none; }
+
+/* where you are: grey with a mint edge, in the bar and in the list */
+html:not(.dark) .cci-row.is-active::before, .cci-si[aria-pressed="true"]::before { background: var(--c-accent) !important; }
+.cci-si[aria-pressed="true"] { font-weight: 600; }
+.cci .cci-lhead h1 { font-size: 19px !important; font-weight: 700; letter-spacing: 0; }
+.cci-side { background: var(--c-panel); }
+.cci-side-erp { background: none; box-shadow: inset 0 0 0 1px var(--c-line); font-weight: 600; } .cci-side-erp:hover { background: var(--c-soft); box-shadow: inset 0 0 0 1px var(--c-line); }
+.cci-srow .wa-search { border-radius: 10px !important; }
+.cci-row { border-radius: 10px !important; }
+.cci-row bdi { font-size: 14.5px; font-weight: 600; color: var(--c-navy); }
+.cci-row.is-unread bdi { font-weight: 700; }
+.cci .cci-row > .cci-ck + span > span:first-child, .cci .cci-av, .cci .cci-vav { box-shadow: none !important; }
+.cci .cci-row > .cci-ck + span > span:first-child { width: 46px !important; height: 46px !important; font-size: 14px !important; font-weight: 600 !important; }
+.cci .cci-row > .cci-ck + span > span:first-child > svg { width: 22px; height: 22px; }
+html:not(.dark) .cci-row.is-active bdi { color: var(--c-navy); }
+.cci-row [aria-label="فشل الإرسال"] { opacity: .9; }
+
+/* the category by name, beside the customer's name and in the conversation header */
+.cci-row > span:last-child > span:first-child > span:first-child { flex: 0 1 auto !important; }
+.cci-rcat { flex: none; display: inline-flex; gap: 4px; max-width: 50%; }
+.cci-row > span:last-child > span:first-child > span:last-child { margin-inline-start: auto; }
+.cci-chip { overflow: hidden; display: inline-block; max-width: 118px; height: 20px; padding: 0 8px; border-radius: 6px; background: color-mix(in srgb, var(--k) 13%, #fff); color: color-mix(in srgb, var(--k) 76%, #0B1B3A); font-size: 11.5px; font-style: normal; font-weight: 600; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.cci-chip.more { padding: 0 5px; background: var(--c-line-2); color: var(--c-muted); }
+.dark .cci-chip { background: color-mix(in srgb, var(--k) 28%, #0D1A33); color: color-mix(in srgb, var(--k) 40%, #fff); }
+.cci-x .none svg { display: block; width: 15px; height: 15px; }
+.cci-hcats { flex: none; margin-inline-end: auto; }
+.cci-head .cci-who { flex: 0 1 auto; }
+.cci-hcats button { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 6px; border-radius: 8px; font-size: 12.5px; color: var(--c-muted); white-space: nowrap; cursor: pointer; }
+.cci-hcats button:hover { background: var(--c-soft); color: var(--c-navy); } .cci-hcats svg { width: 15px; height: 15px; } .cci-hcats .cci-chip { height: 24px; line-height: 24px; }
+@container thread (max-width: 820px) { .cci-hcats button > span { display: none; } }
+@container thread (max-width: 460px) { .cci-hcats { display: none; } }
+
+/* header, thread, composer */
+.cci-hst { border-radius: 6px; font-weight: 600; } .cci-hst[data-k="open"], .cci-hst:not([data-k]) { background: var(--w-green-soft); color: var(--w-green-ink); }
+.cci-hgrp { padding: 0; background: none; } .cci-hgrp .cci-ib:hover, .cci-hgrp .cci-ib[aria-expanded="true"] { background: var(--c-soft); box-shadow: none; }
+.cci-head .cci-pill { border-radius: 10px; border-color: var(--c-line); }
+.cci-head > .cci-btn.ghost { border-radius: 10px; background: var(--c-panel); box-shadow: inset 0 0 0 1px var(--c-line); font-weight: 600; } .cci-head > .cci-btn.ghost:hover { background: var(--c-soft); color: var(--c-navy); }
+.cci-conv[data-kind="wa"] .cci-banner.at-foot { display: none !important; } /* the remaining time is in the details */
+.cci-cbox, .cci-cbox:focus-within { border-radius: 14px; box-shadow: 0 0 0 1px var(--c-line), var(--w-shadow); }
+.cci .cci-send:not(.cci-rec *), .cci .cci-send:hover:not(.cci-rec *) { border-radius: 10px; background: var(--w-green); }
+.cci .cci-cbox:not(.has-text) .cci-send:has(.i-mic):not(.cci-rec *) { background: none; }
+.cci-from.agent, .cci-from.bot { color: var(--w-green-ink) !important; }
+.cci-tk { display: inline-grid; margin-inline-start: 4px; color: var(--c-faint); } .cci-tk svg { width: 15px; height: 15px; }
+.cci-acts a, .cci-acts button { background: var(--c-panel); box-shadow: inset 0 0 0 1px var(--c-line); } .cci-acts a:hover, .cci-acts button:hover { background: var(--c-soft); }
+.cci-info { background: var(--c-mist); }
+.cci-itabs button[aria-selected="true"] { border-bottom-color: var(--c-accent); }
+.cci-erpa button { background: var(--c-panel); box-shadow: inset 0 0 0 1px var(--c-line); font-weight: 600; } .cci-erpa button:hover { background: var(--c-soft); color: var(--c-navy); }
+.cci-stg .on { background: #8FD6C0; } .cci-stg .now { background: var(--w-green); } .cci-deal p { color: var(--c-navy); }
+.cci-cv-b { color: var(--w-green-ink); }
+.cci-steps .done > i { background: var(--w-green-soft); color: var(--w-green-ink); }
+.cci .cci-tg input:checked, .cci .cci-tg input:checked:is(:hover, :focus) { background: var(--w-green) !important; }
+.cci-cvo[aria-checked="true"] { border-color: var(--w-green); background: var(--w-green-soft); } .cci-cvo[aria-checked="true"] > i { background: var(--w-green); } .cci-cvo:hover { border-color: #C5CCD6; }
+
+/* ---------- new conversation */
+.cci-gm .cci-dlg.wide:has(.cci-new) { width: 760px; }
+.cci-new { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.cci-new > div { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.cci-newl { height: 300px; overflow-y: auto; margin-inline: -6px; scrollbar-width: thin; }
+.cci-newl button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border-radius: 10px; text-align: start; cursor: pointer; }
+.cci-newl button:hover { background: var(--c-soft); } .cci-newl button[aria-selected="true"] { background: var(--w-green-soft); }
+.cci-newl button > span:nth-child(2) { flex: 1; min-width: 0; } .cci-newl b { display: block; font-size: 13.5px; font-weight: 600; color: var(--c-navy); } .cci-newl [dir="ltr"] { text-align: right; }
+.cci-newl small { display: block; overflow: hidden; font-size: 12px; color: var(--c-muted); text-overflow: ellipsis; white-space: nowrap; }
+.cci-newl .f { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--c-face); color: var(--c-face-ink); font-size: 12px; font-weight: 600; } .cci-newl svg { width: 17px; height: 17px; }
+.cci-newl button > svg:last-child { color: var(--w-green); opacity: 0; } .cci-newl button[aria-selected="true"] > svg:last-child { opacity: 1; } .cci-newl .new { color: var(--w-green-ink); }
+.cci-newt { display: flex; flex-wrap: wrap; gap: 6px; } .cci-newt button { height: 32px; padding: 0 12px; border: 1px solid var(--c-line); border-radius: 8px; font-size: 13px; color: var(--c-body); cursor: pointer; }
+.cci-newt button[aria-checked="true"] { border-color: var(--w-green); background: var(--w-green-soft); color: var(--w-green-ink); font-weight: 600; }
+.cci-newp { padding: 16px; border-radius: 10px; background: var(--w-wall); } .cci-newp p { margin: 0; padding: 9px 12px; border-radius: 9px; background: var(--w-out); font-size: 13.5px; line-height: 1.8; color: var(--c-ink); }
+@media (max-width: 640px) { .cci-new { grid-template-columns: 1fr; } .cci-newl { height: 190px; } .cci-gm [data-open] { display: none; } }
+.cci-newf { width: 100%; padding: 10px 12px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panel); font: inherit; font-size: 13.5px; line-height: 1.8; color: var(--c-ink); resize: vertical; } .cci-newf:focus { outline: 0; border-color: var(--w-green); }
+.cci-new [hidden] { display: none !important; }
+/* a narrow list: the customer's name stays whole, the category gives way first */
+.cci-row > span:last-child > span:first-child > .cci-rcat { flex: 0 1000 auto; min-width: 58px; max-width: none; margin-inline: 0; } .cci-rcat:empty { display: none !important; }
+.cci-rcat .cci-chip { flex: 0 1 auto; min-width: 0; } .cci-rcat .more { flex: none; }
+.dark .cci { --c-sel: #15294A; }
+@media (min-width: 1024px) and (max-width: 1599px) { .cci-rcat .more { display: none; } }
+.dark .cci:not([data-look="green"]) { --w-pat: 0; } .dark .cci-row.is-active { background: #1A2C50 !important; }

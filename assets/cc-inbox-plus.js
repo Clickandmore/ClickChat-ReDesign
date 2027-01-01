@@ -72,6 +72,7 @@
     if (on) ids.push(id);
     OF[key(r)] = ids; save('cciCatOf', OF);
   }
+  function chips(all) { return all.length ? '<em class="cci-chip" style="--k:' + all[0].c + '" title="' + esc(all.map(function (c) { return c.name; }).join('، ')) + '">' + esc(all[0].name) + '</em>' + (all.length > 1 ? '<em class="cci-chip more" title="' + esc(all.slice(1).map(function (c) { return c.name; }).join('، ')) + '">+' + (all.length - 1) + '</em>' : '') : ''; }
   function tagIc(c) { return '<i class="cci-cat" style="--k:' + c.c + '">' + ic('tag') + '</i>'; }
   function inCat(r, id) { return catsOf(r).some(function (c) { return c.id === id; }); }
   function repaint() { A.applyList(); A.rows.forEach(function (r) { if (r.cciConv && r.cciConv.cciCats) r.cciConv.cciCats(); }); }
@@ -85,6 +86,7 @@
       if (b.hasAttribute('data-new')) { closePop(); catEdit(null, rows); if (done) done(); return; }
       var on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on));
       rows.forEach(function (r) { setCat(r, b.getAttribute('data-c'), on); }); repaint();
+      var nm = b.querySelector('span').textContent; A.ltoast(on ? 'أُضيفت إلى تصنيف «' + nm + '»' : 'أُزيلت من تصنيف «' + nm + '»');
     });
   }
   function catEdit(c, rows) {
@@ -123,7 +125,7 @@
   function pickCat(id) { A.F.cat = A.F.cat === id ? '' : id; A.F.chip = 'الكل'; A.applyList(); }
 
   /* ========================================================== look of the chat (WhatsApp's "chat theme") */
-  var LOOKS = [['blue', 'أزرق الهوية', 'الافتراضي'], ['green', 'أخضر واتساب', 'المألوف لمستخدمي واتساب'], ['plain', 'هادئ', 'خلفية بيضاء دون نقوش']];
+  var LOOKS = [['blue', 'ClickChat', 'الافتراضي'], ['green', 'قريب من واتساب', 'خلفية دافئة بنقوش'], ['plain', 'هادئ', 'خلفية بيضاء دون نقوش']];
   var look = load('cciLook', 'blue');
   function setLook(v) { look = v; save('cciLook', v); root.setAttribute('data-look', v); }
   if (root) root.setAttribute('data-look', look);
@@ -176,14 +178,20 @@
   }
   function billText(d) { return left(d) ? 'المتبقي على الفاتورة رقم ' + d.inv + ' هو ' + sarT(left(d)) + ' من إجمالي ' + sarT(d.total) + '، وموعد استحقاقه ' + d.due + '.' : 'الفاتورة رقم ' + d.inv + ' مسددة بالكامل بمبلغ ' + sarT(d.total) + '. شكراً لكم.'; }
 
+  /** The two ways a number is connected, and what each allows when sending. */
+  function numKinds(all) {
+    function kind(t, d, l) { return l.length ? '<div class="cci-kind"><b>' + t + '</b><small>' + l.map(function (x) { return esc(x.name); }).join('، ') + '</small><p>' + d + '</p></div>' : ''; }
+    return '<div class="cci-kinds">' + kind('رقم رسمي من ميتا', 'رسائل حرة خلال 24 ساعة من آخر رسالة للعميل، وبعدها بقالب معتمد.', all.filter(function (x) { return !x.qr; })) +
+      kind('رقم مربوط برمز QR', 'رسائل حرة في أي وقت، ولا تتوفر القوالب. يجب أن يبقى الجهاز مرتبطاً، والإرسال الكثيف قد يعرّض الرقم للحظر.', all.filter(function (x) { return x.qr; })) + '</div>';
+  }
   /* how the two systems are connected, step by step */
   function linkDialog() {
-    var n = A.numCount(), opt = [['cv', 'السير الذاتية', 'البحث عن المتاح ومشاركته مع العميل'], ['contracts', 'العقود ومراحلها', 'الاستقدام والتأجير'], ['money', 'الفواتير والمتبقي', 'تظهر المبالغ لمن يملك صلاحية المالية فقط'], ['requests', 'تسجيل الطلبات والشكاوى', 'تُنشأ في ClickERP من الرسالة مباشرة']];
+    var all = A.nums(), n = all.length, opt = [['cv', 'السير الذاتية', 'البحث عن المتاح ومشاركته مع العميل'], ['contracts', 'العقود ومراحلها', 'الاستقدام والتأجير'], ['money', 'الفواتير والمتبقي', 'تظهر المبالغ لمن يملك صلاحية المالية فقط'], ['requests', 'تسجيل الطلبات والشكاوى', 'تُنشأ في ClickERP من الرسالة مباشرة']];
     function step(k, done, t, d, x) { return '<li class="' + (done ? 'done' : 'now') + '"><i>' + (done ? ic('check') : k) + '</i><div><b>' + t + '</b><p>' + d + '</p>' + (x || '') + '</div></li>'; }
     dialog({
       title: 'ربط واتساب بنظام ClickERP', sub: ERP.on ? 'الربط يعمل الآن' : 'أربع خطوات، وتُنفذ مرة واحدة لكل شركة', wide: true,
       body: '<ol class="cci-steps">' +
-        step(1, true, 'أرقام واتساب متصلة بـ ClickChat', n > 1 ? n + ' أرقام متصلة، ويحدد المدير من يرى كل رقم.' : 'رقم واحد متصل.') +
+        step(1, true, 'أرقام واتساب متصلة بـ ClickChat', (n > 1 ? 'عدد الأرقام: ' + n + '، ويحدد المدير من يرى كل رقم.' : 'رقم واحد.') + ' الربط مع ClickERP واحد للنوعين، ويختلف الإرسال فقط.', numKinds(all)) +
         step(2, ERP.on, 'ربط الشركة بنظام ClickERP', ERP.on ? 'متصل بالنظام ' + ltr('erp.example.com') + '.' : 'أنشئ مفتاح الربط هنا، ثم ألصقه في ClickERP من إعدادات التواصل.',
           ERP.on ? '' : '<div class="cci-key"><code dir="ltr">ck_live_••••••••4f2a</code><button type="button" class="cci-btn ghost" data-copy>' + ic('copy') + 'نسخ المفتاح</button></div>') +
         step(3, ERP.on, 'التعرف على العميل من رقم جواله', 'عند وصول رسالة يُبحث عن الرقم في ClickERP، فيظهر ملف العميل وعقوده بجانب المحادثة. وإن لم يوجد، يمكنك ربطه بعميل أو إضافته.') +
@@ -217,7 +225,8 @@
 
     /* categories in the details */
     conv.cciCats = function () {
-      var box = $('[data-cats]'); if (!box) return;
+      var box = $('[data-cats]'), top = $('.cci-hcats'), mine = catsOf(row); if (!box) return;
+      if (top) top.innerHTML = '<button type="button" data-act="cats" title="تصنيف المحادثة" aria-label="تصنيف المحادثة">' + (chips(mine) || ic('tag') + '<span>إضافة تصنيف</span>') + '</button>';
       box.innerHTML = catsOf(row).map(function (c) { return '<span class="cci-tag cat" style="--k:' + c.c + '">' + esc(c.name) + '<button type="button" data-cat-rm="' + c.id + '" aria-label="إزالة ' + esc(c.name) + '">' + ic('x') + '</button></span>'; }).join('') +
         '<button type="button" class="cci-tag add" data-act="cats">' + ic('plus') + 'تصنيف</button>';
     };
@@ -231,6 +240,16 @@
         s.textContent = on ? b.getAttribute('data-on') : b.cciOff;
       });
     });
+
+    /* an approved template, and the customer's answer that opens free writing (acted out in this design) */
+    conv.cciTpl = function (name, text) { X.append('out', (name ? '<span class="cci-tplb">قالب · ' + esc(name) + '</span>' : '') + esc(text)); conv.cciAnswer(); };
+    conv.cciAnswer = function () {
+      if (conv.cciAsked || X.state() !== 'expired') return; conv.cciAsked = true;
+      setTimeout(function () {
+        var t = document.createElement('div'); t.className = 'cci-msg in cci-wr'; t.innerHTML = '<div class="cci-typing"><i></i><i></i><i></i></div>'; scroll.appendChild(t); scroll.scrollTop = scroll.scrollHeight;
+        setTimeout(function () { t.remove(); X.append('in', 'أهلاً بكم، نعم تفضلوا'); if (X.state() === 'expired') X.state('open'); X.toast('رد العميل، فأصبحت الكتابة الحرة متاحة (محاكاة للعرض)'); }, 1800);
+      }, 2400);
+    };
 
     /* ---------- draft kept on the row */
     if (ta) ta.addEventListener('input', function () {
@@ -486,6 +505,58 @@
     });
   }
 
+  /* ========================================================== a new conversation: who, from which number, which template */
+  var TPL = [['ترحيب', 'أهلاً {1}، معك فريق {2}. يسعدنا خدمتك، كيف يمكننا مساعدتك؟'], ['متابعة عرض السعر', 'أهلاً {1}، نود متابعة عرض السعر المرسل إليك. هل لديك أي استفسار؟'],
+    ['تذكير بموعد', 'أهلاً {1}، نذكرك بموعدك معنا غداً الساعة 11:00 صباحاً. للتأكيد يرجى الرد على هذه الرسالة.'], ['إشعار فاتورة', 'أهلاً {1}، صدرت فاتورتك الجديدة. يمكنك الرد هنا لأي استفسار بخصوصها.']];
+  function newChat() {
+    var nums = A.agent() ? A.nums().slice(0, 1) : A.nums(), pick = null, t = 0;
+    var people = A.rows.filter(function (r) { return r.cciWa && A.mayOpen(r) && r.cciFolder !== 'deleted'; });
+    dialog({
+      title: 'رسالة جديدة', sub: 'ابدأ محادثة واتساب مع عميل أو رقم جديد', wide: true,
+      body: '<div class="cci-new"><div class="a"><label class="cci-fld"><span>إلى</span><input type="text" data-to autofocus autocomplete="off" placeholder="اسم العميل أو رقم الجوال" aria-label="اسم العميل أو رقم الجوال"></label><div class="cci-newl" role="listbox" aria-label="العملاء"></div></div>' +
+        '<div class="b">' + (nums.length > 1 ? '<label class="cci-fld"><span>الإرسال من رقم</span><select data-from>' + nums.map(function (n) { return '<option value="' + n.id + '"' + (n.off ? ' disabled' : '') + '>' + n.name + (n.off ? ' (غير متصل)' : '') + '</option>'; }).join('') + '</select></label>' : '') +
+        '<div class="cci-fld"><span data-tl>القالب المعتمد</span><div class="cci-newt" role="radiogroup" aria-label="القالب المعتمد">' + TPL.map(function (x, i) { return '<button type="button" role="radio" data-t="' + i + '" aria-checked="' + !i + '">' + x[0] + '</button>'; }).join('') + '</div></div><div class="cci-newp"><p></p></div><textarea class="cci-newf" rows="4" aria-label="نص الرسالة" placeholder="اكتب رسالتك" hidden></textarea><p class="cci-hint" data-nh></p></div></div>',
+      foot: '<button type="button" class="cci-btn ghost" data-open hidden>فتح المحادثة</button><button type="button" class="cci-btn" data-go disabled>' + ic('send') + '<span>إرسال القالب</span></button>',
+      on: function (m) {
+        var to = m.querySelector('[data-to]'), box = m.querySelector('.cci-newl'), go = m.querySelector('[data-go]'), op = m.querySelector('[data-open]');
+        function qr() { var s = m.querySelector('[data-from]'); return !!(nums.filter(function (n) { return n.id === (s ? s.value : nums[0].id); })[0] || {}).qr; }
+        m.querySelector('.cci-newf').addEventListener('input', function () { paint(); });
+        if (m.querySelector('[data-from]')) m.querySelector('[data-from]').addEventListener('change', function () { paint(); });
+        function phone() { var d = to.value.replace(/[^\d+]/g, ''); if (/^05\d{8}$/.test(d)) d = '+966' + d.slice(1); else if (/^00/.test(d)) d = '+' + d.slice(2); else if (/^[1-9]\d{9,}$/.test(d)) d = '+' + d; return /^\+\d{10,15}$/.test(d) ? d : ''; }
+        function paint() {
+          var q = to.value.trim().toLowerCase(), ph = pick ? '' : phone(), hit = people.filter(function (r) { return !q || pick || A.rowName(r).toLowerCase().indexOf(q) !== -1; }).slice(0, 30);
+          box.innerHTML = (ph ? '<button type="button" role="option" aria-selected="true" class="new">' + ic('user-plus') + '<span><b dir="ltr">' + ph + '</b><small>رقم جديد</small></span></button>' : '') +
+            hit.map(function (r) { var i = A.rows.indexOf(r); return '<button type="button" role="option" aria-selected="' + (pick === r) + '" data-r="' + i + '"><span class="f">' + r.querySelector(':scope > span > span:first-child').innerHTML + '</span><span><b>' + esc(A.rowName(r)) + '</b><small>' + esc((A.preview(r) || {}).textContent || '') + '</small></span>' + ic('check') + '</button>'; }).join('') || (ph ? '' : '<p class="cci-p cci-none">لا يوجد عميل بهذا الاسم. اكتب رقم الجوال كاملاً لبدء محادثة جديدة.</p>');
+          var nm = pick ? A.rowName(pick).split(' ')[0] : 'بك'; if (/^\+/.test(nm)) nm = 'بك';
+          m.querySelector('.cci-newp p').textContent = TPL[t][1].replace('{1}', nm).replace('{2}', 'كليك آند مور');
+          var free = qr(), ft = m.querySelector('.cci-newf');
+          m.querySelector('.cci-newt').hidden = m.querySelector('.cci-newp').hidden = free; ft.hidden = !free;
+          m.querySelector('[data-tl]').textContent = free ? 'نص الرسالة' : 'القالب المعتمد'; go.querySelector('span').textContent = free ? 'إرسال' : 'إرسال القالب';
+          m.querySelector('[data-nh]').textContent = free ? 'هذا الرقم مربوط برمز QR، فتكتب رسالتك مباشرة دون قالب.' : 'يشترط واتساب أن تبدأ المحادثة بقالب معتمد، ثم تكتب بحرية بعد رد العميل.';
+          go.disabled = (!pick && !ph) || (free && !ft.value.trim()); op.hidden = !pick;
+        }
+        to.addEventListener('input', function () { pick = null; paint(); });
+        to.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing && !go.disabled) { e.preventDefault(); go.click(); } });
+        box.addEventListener('click', function (e) { var b = e.target.closest('[data-r]'); if (!b) return; pick = A.rows[+b.getAttribute('data-r')]; to.value = A.rowName(pick); var nf = m.querySelector('[data-from]'), own = A.rowNum(pick); if (nf && own) nf.value = own.id; var y = box.scrollTop; paint(); box.scrollTop = y; });
+        m.querySelector('.cci-newt').addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (!b) return; t = +b.getAttribute('data-t'); m.querySelectorAll('[data-t]').forEach(function (o) { o.setAttribute('aria-checked', String(o === b)); }); paint(); });
+        op.addEventListener('click', function () { var r = pick; closeDialog(); A.openRow(r); });
+        go.addEventListener('click', function () {
+          var sel = m.querySelector('[data-from]'), from = sel ? sel.value : nums[0].id, free = qr(), text = free ? m.querySelector('.cci-newf').value.trim() : m.querySelector('.cci-newp p').textContent, ph = phone(), name = free ? '' : TPL[t][0];
+          var r = pick || A.rows.filter(function (x) { return A.rowName(x) === ph; })[0] || A.addRow(ph, from); closeDialog();
+          A.F.chip = 'الكل'; A.F.cat = ''; A.F.folder = 'open'; A.openRow(r); r.cciConv.cciTpl(name, text); r.scrollIntoView({ block: 'nearest' });
+        });
+        paint();
+      }
+    });
+  }
+  document.addEventListener('click', function (e) { // both «رسالة جديدة» buttons: in the list's header and on the empty page
+    var b = e.target.closest('.cci-lhead [aria-label^="رسالة جديدة"], .cci-empty button'); if (b && /رسالة جديدة/.test(b.textContent + b.getAttribute('aria-label'))) { e.preventDefault(); e.stopPropagation(); newChat(); }
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.code !== 'KeyN' || e.ctrlKey || e.metaKey || e.altKey || dlg || !root || e.target.closest('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault(); newChat();
+  });
+
   /* the sample customer who writes about a contract and CVs */
   function sample(conv, m) {
     var sc = conv.querySelector('.cci-scroll'), lock = conv.querySelector('.cci-scroll > .cci-sys').outerHTML, erp = '<span class="cci-from bot">من ClickERP</span>';
@@ -521,8 +592,8 @@
       list.querySelector('.cci-chips').addEventListener('click', function (e) { var b = e.target.closest('[data-cat-chip]'); if (b) pickCat(b.getAttribute('data-cat-chip')); });
       setTimeout(erpPaint, 0);
     },
-    inCat: inCat, catMenu: catMenu, sample: sample, conv: convInit, looks: lookDialog, erp: linkDialog,
-    marks: function (r) { return catsOf(r).slice(0, 2).map(function (c) { return '<i class="cci-cat" role="img" title="' + esc(c.name) + '" aria-label="تصنيف: ' + esc(c.name) + '" style="--k:' + c.c + '">' + ic('tag') + '</i>'; }).join(''); },
+    inCat: inCat, catMenu: catMenu, compose: newChat, icon: ic, sample: sample, conv: convInit, looks: lookDialog, erp: linkDialog,
+    marks: function (r) { return chips(catsOf(r)); },
     format: function (t) { return t.replace(/(^|\s)\*([^*\n]+)\*(?=\s|$|[.,،!?؟])/g, '$1<b>$2</b>').replace(/(^|\s)_([^_\n]+)_(?=\s|$|[.,،!?؟])/g, '$1<i>$2</i>').replace(/(^|\s)~([^~\n]+)~(?=\s|$|[.,،!?؟])/g, '$1<s>$2</s>'); },
     paint: function () {
       var F = A.F, side = document.querySelector('.cci-side .cci-side-cats'), act = document.activeElement, keep = act && act.getAttribute && act.getAttribute('data-cat');
