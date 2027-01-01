@@ -31,7 +31,8 @@
       last = { bub: bubble(text, o), by: o.bot ? 'المساعد الذكي' : K.me, topic: o.topic || '', st: 'sent', at: { sent: now() }, valid: wa ? V.valid(S) : '', remind: wa ? S.inv.remind : '0' };
       panel(last); place(last.el);
     }
-    el.cciVoiceLink = function () { var S = V.load(); if (!callOn(S) || !S.places.wa.ask) return false; send(S.inv.ask, { bot: true }); return true; };
+    function readOnly() { var c = el.querySelector('.cci-conv') || el; return c.classList.contains('is-watch'); } // «متابعة فقط»: nothing reaches the customer
+    el.cciVoiceLink = function () { var S = V.load(); if (readOnly() || !callOn(S) || !S.places.wa.ask) return false; send(S.inv.ask, { bot: true }); return true; };
 
     var ST = { sent: 'بانتظار العميل', open: 'فتحها العميل', end: 'انتهت', off: 'ملغاة' };
     function panel(v) {
@@ -51,6 +52,7 @@
     }
     function act(v, e) {
       var b = e.target.closest('[data-v]'), k = b && b.getAttribute('data-v'), r = v.r; if (!b) return; e.stopPropagation();
+      if (k !== 'text' && readOnly()) { X.toast('صلاحيتك على هذا الرقم متابعة فقط'); return; }
       if (k === 'called') { v.called = true; panel(v); sys('سجّل ' + K.me + ' أنه اتصل بالعميل'); }
       else if (k === 'new') invite();
       else if (k === 'cancel') { v.st = 'off'; close(v, 'أُلغيت الدعوة'); panel(v); sys('ألغى ' + K.me + ' دعوة المكالمة'); }
@@ -59,6 +61,7 @@
     }
 
     function invite() {
+      if (readOnly()) { X.toast('صلاحيتك على هذا الرقم متابعة فقط'); return; }
       X.closePop();
       var S = V.load(), on = callOn(S), bot = radio('المساعد الذكي'), his = bot && bot.getAttribute('aria-checked') === 'true', old = wa && X.state() === 'expired', way = bot && !his ? 'text' : 'call';
       var TXT = S.inv.hand;
