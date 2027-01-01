@@ -159,21 +159,21 @@
   function client(r) {
     if (r.cciClient !== undefined) return r.cciClient;
     var name = A.rowName(r), i = num(r), c = null;
-    if (key(r) === 'erp') c = { code: 'C-1482', name: name, branch: 'فرع الرياض', sent: [{ id: 'W-318', st: 'picked' }], reqs: [],
+    if (key(r) === 'erp') c = { code: 'C-1482', name: name, al: [], cmp: [], branch: 'فرع الرياض', sent: [{ id: 'W-318', st: 'picked' }], reqs: [],
       deals: [{ id: 'RC-2041', kind: 'عقد استقدام', who: 'Ana Dela Cruz · عاملة منزلية', stage: 3, total: 14500, paid: 9500, due: '15 يناير', inv: 'INV-3310' }] };
     else if (!/^\+?\d+$/.test(name) && !/^[a-z]+\d+$/i.test(name)) c = make(name, i);
     return (r.cciClient = c);
   }
   function make(name, i) {
     var rent = i % 2 === 1;
-    return { code: 'C-' + (1100 + i), name: name, branch: i % 3 ? 'فرع الرياض' : 'فرع جدة', sent: [], reqs: [],
-      deals: rent ? [{ id: 'RN-' + (870 + i), kind: 'عقد تأجير', who: 'عاملة منزلية · شهري', rent: 'ساري حتى 20 يناير', total: 2400, paid: 2400, due: '20 يناير', inv: 'INV-' + (3200 + i) }] : [] };
+    return window.CCI_DESK.seed({ code: 'C-' + (1100 + i), name: name, branch: i % 3 ? 'فرع الرياض' : 'فرع جدة', sent: [], reqs: [],
+      deals: rent ? [{ id: 'RN-' + (870 + i), kind: 'عقد تأجير', who: 'عاملة منزلية · شهري', rent: 'ساري حتى 20 يناير', total: 2400, paid: 2400, due: '20 يناير', inv: 'INV-' + (3200 + i) }] : [] }, i);
   }
   function left(d) { return d.total - d.paid; }
   function moneyOk() { return ERP.show.money && !A.agent(); }
   function dealState(d) { return d.rent || STAGES[d.stage]; }
   function dealText(d) {
-    return d.rent ? 'عقد التأجير رقم ' + d.id + ' ' + d.rent + '. هل ترغبون في تجديده؟'
+    return d.say ? d.say : d.rent ? 'عقد التأجير رقم ' + d.id + ' ' + d.rent + '. هل ترغبون في تجديده؟'
       : 'عقد الاستقدام رقم ' + d.id + ' في مرحلة «' + STAGES[d.stage] + '»، وهي المرحلة ' + (d.stage + 1) + ' من ' + STAGES.length + '.' + (STAGES[d.stage + 1] ? ' المرحلة التالية: ' + STAGES[d.stage + 1] + '.' : '') + ' سنبلغكم عند أي تحديث.';
   }
   function billText(d) { return left(d) ? 'المتبقي على الفاتورة رقم ' + d.inv + ' هو ' + sarT(left(d)) + ' من إجمالي ' + sarT(d.total) + '، وموعد استحقاقه ' + d.due + '.' : 'الفاتورة رقم ' + d.inv + ' مسددة بالكامل بمبلغ ' + sarT(d.total) + '. شكراً لكم.'; }
@@ -214,11 +214,16 @@
   function erpPaint() { var s = document.querySelector('.cci-side-erp'); if (s) { s.classList.toggle('off', !ERP.on); s.querySelector('em').textContent = ERP.on ? 'متصل' : 'غير مربوط'; } A.rows.forEach(function (r) { if (r.cciConv && r.cciConv.cciErp) r.cciConv.cciErp(); }); }
 
   /* ---------- a worker's CV as the customer receives it */
-  function cvCard(c, price) {
-    return '<div class="cci-cv" data-brief="سيرة ذاتية · ' + esc(c.n) + '"><div class="cci-cv-h"><span class="cci-cv-f">' + esc(c.i) + '</span><span><b dir="ltr">' + esc(c.n) + '</b><small>' + c.job + ' · ' + c.nat + '</small></span></div>' +
+  function cvCard(c, price, parts) {
+    parts = parts || { photo: true, video: true, file: true };
+    return '<div class="cci-cv" data-brief="سيرة ذاتية · ' + esc(c.n) + '">' + window.CCI_DESK.media(c, parts, { esc: esc, ic: ic }) + '<div class="cci-cv-h"><span class="cci-cv-f">' + esc(c.i) + '</span><span><b dir="ltr">' + esc(c.n) + '</b><small>' + c.job + ' · ' + c.nat + '</small></span></div>' +
       '<dl><div><dt>العمر</dt><dd>' + c.age + ' سنة</dd></div><div><dt>الخبرة</dt><dd>' + c.exp + ' سنوات</dd></div><div><dt>الراتب</dt><dd>' + sar(c.sal) + '</dd></div>' + (price ? '<div><dt>رسوم الاستقدام</dt><dd>' + sar(c.price) + '</dd></div>' : '') + '</dl>' +
-      '<span class="cci-cv-pdf">' + ic('file-text') + '<span>السيرة الذاتية ' + ltr(c.id + '.pdf') + '</span></span><span class="cci-cv-b">' + ic('reply') + 'أرغب في هذا الاختيار</span></div>';
+      (parts.file ? '<span class="cci-cv-pdf">' + ic('file-text') + '<span>السيرة الذاتية ' + ltr(c.id + '.pdf') + '</span></span>' : '') + '<span class="cci-cv-b">' + ic('reply') + 'أرغب في هذا الاختيار</span></div>';
   }
+
+  /** What ClickERP says needs attention for this row's customer (WhatsApp rows only). */
+  function alerts(r) { var c = ERP.on && r.cciWa ? client(r) : null; return c ? c.al : []; }
+  function bell(r) { var l = alerts(r); return l.length ? '<em class="cci-bell' + (l[0].hot ? ' hot' : '') + '" role="img" title="' + esc(l[0].t) + '" aria-label="' + esc(l[0].t) + '">' + ic(l[0].ic) + '</em>' : ''; }
 
   /* ========================================================== one conversation */
   function convInit(conv, row, X) {
@@ -330,7 +335,7 @@
     /* message menu: what cc-inbox.js does not handle itself */
     conv.cciMsg = function (k, m, text) {
       if (k === 'select') setPick(true, m);
-      else if (k === 'erp') reqDialog(text);
+      else if (k === 'erp') { if (!gate()) return; if (/شكوى|مشكلة|أشتكي/.test(text)) desk.complaint(text); else desk.order(/تأجير|إيجار|أستأجر/.test(text) ? 'rent' : /نقل/.test(text) ? 'move' : 'recruit', { note: text }); }
       else if (k === 'info') {
         var t = (m.querySelector('.cci-meta').textContent.match(/\d+:\d+\s*[صم]/) || [''])[0], bad = m.classList.contains('failed');
         dialog({ title: 'معلومات الرسالة', body: '<p class="cci-dq2">' + esc(text) + '</p>' + (bad ? '<div class="cci-mi-r"><i class="bad">' + ic('circle-alert') + '</i><span>لم تُرسل</span><b>' + t + '</b></div>' :
@@ -357,27 +362,32 @@
       dialog({
         title: 'مشاركة سير ذاتية من ClickERP', sub: 'إلى ' + esc(A.rowName(row)) + ' · المتاح للحجز الآن', wide: true,
         body: '<div class="cci-cvf"><label class="cci-psearch">' + ic('search') + '<input type="search" placeholder="بحث بالاسم أو الرقم" aria-label="بحث بالاسم أو الرقم"></label><select data-fj aria-label="المهنة">' + opts(jobs, 'كل المهن', job) + '</select><select data-fn aria-label="الجنسية">' + opts(nats, 'كل الجنسيات') + '</select></div>' +
-          '<div class="cci-cvs"></div>' + (open ? '' : '<p class="cci-hint warn">انتهت نافذة الـ 24 ساعة، لذلك تُرسل كل سيرة بالقالب المعتمد «مشاركة سيرة ذاتية».</p>'),
+          '<div class="cci-chks" role="group" aria-label="ما يُرسل مع كل سيرة"><b>يُرسل مع كل سيرة:</b>' + [['photo', 'الصورة'], ['video', 'الفيديو'], ['file', 'ملف السيرة']].map(function (p) { return '<label><input type="checkbox" data-part="' + p[0] + '" checked>' + p[1] + '</label>'; }).join('') + '</div><div class="cci-cvs"></div>' + (open ? '' : '<p class="cci-hint warn">انتهت نافذة الـ 24 ساعة، لذلك تُرسل كل سيرة بالقالب المعتمد «مشاركة سيرة ذاتية».</p>'),
         foot: '<label class="cci-tg in cci-hint"><input type="checkbox" role="switch" data-price' + (moneyOk() ? ' checked' : '') + '><span>إظهار رسوم الاستقدام</span></label><button type="button" class="cci-btn" data-go disabled>إرسال</button>',
         on: function (m) {
           var box = m.querySelector('.cci-cvs'), go = m.querySelector('[data-go]');
           function paint() {
             var q = m.querySelector('input[type="search"]').value.trim().toLowerCase(), j = m.querySelector('[data-fj]').value, n = m.querySelector('[data-fn]').value, cl = client(row), had = (cl ? cl.sent : []).map(function (s) { return s.id; });
             box.innerHTML = CVS.filter(function (c) { return (!j || c.job === j) && (!n || c.nat === n) && (!q || (c.n + c.id).toLowerCase().indexOf(q) !== -1); }).map(function (c) {
-              return '<button type="button" class="cci-cvo" role="checkbox" aria-checked="' + (sel.indexOf(c.id) !== -1) + '" data-id="' + c.id + '"' + (c.held ? ' disabled' : '') + '><span class="cci-cv-f">' + c.i + '</span><span class="t"><b dir="ltr">' + esc(c.n) + '</b><small>' + c.job + ' · ' + c.nat + ' · ' + c.age + ' سنة</small><small>خبرة ' + c.exp + ' سنوات · ' + c.lang + '</small></span>' +
-                '<span class="e">' + (c.held ? '<em>محجوزة</em>' : had.indexOf(c.id) !== -1 ? '<em>أُرسلت سابقاً</em>' : '') + (moneyOk() ? '<b>' + sar(c.price) + '</b>' : '') + '</span><i>' + ic('check') + '</i></button>';
+              return '<div class="cci-cvr"><button type="button" class="cci-cvo" role="checkbox" aria-checked="' + (sel.indexOf(c.id) !== -1) + '" data-id="' + c.id + '"' + (c.held ? ' disabled' : '') + '><span class="cci-cv-f">' + c.i + '</span><span class="t"><b dir="ltr">' + esc(c.n) + '</b><small>' + c.job + ' · ' + c.nat + ' · ' + c.age + ' سنة</small><small>خبرة ' + c.exp + ' سنوات · ' + c.lang + '</small></span>' +
+                '<span class="e">' + (c.held ? '<em>محجوزة</em>' : had.indexOf(c.id) !== -1 ? '<em>أُرسلت سابقاً</em>' : '') + (moneyOk() ? '<b>' + sar(c.price) + '</b>' : '') + '</span><i>' + ic('check') + '</i></button><button type="button" class="cci-cvp" data-view="' + c.id + '" title="الصورة والفيديو والملف" aria-label="معاينة ' + esc(c.n) + '">' + ic('eye') + '</button></div>';
             }).join('') || '<p class="cci-p cci-none">لا توجد سير ذاتية مطابقة</p>';
             go.disabled = !sel.length; go.textContent = sel.length ? 'إرسال ' + (sel.length === 1 ? 'سيرة ذاتية' : sel.length === 2 ? 'سيرتين ذاتيتين' : sel.length + ' سير ذاتية') : 'اختر سيرة ذاتية';
           }
           m.addEventListener('input', paint); m.addEventListener('change', paint);
           box.addEventListener('click', function (e) {
+            var see = e.target.closest('[data-view]');
+            if (see) { // over the list, so the selection stays
+              var o = document.createElement('div'); o.className = 'cci-over'; o.innerHTML = '<button type="button" class="cci-btn ghost" data-back>' + ic('chevron-right') + 'العودة إلى القائمة</button>' + window.CCI_DESK.viewer(cvById(see.getAttribute('data-view')), 'photo', kit);
+              m.querySelector('.cci-dlg').appendChild(o); window.CCI_DESK.wireViewer(o, kit); var bk = o.querySelector('[data-back]'); bk.focus(); bk.addEventListener('click', function () { o.remove(); see.focus(); }); return;
+            }
             var b = e.target.closest('[data-id]'); if (!b) return; var id = b.getAttribute('data-id'), at = sel.indexOf(id);
             if (at !== -1) sel.splice(at, 1); else if (sel.length === 5) { X.toast('يمكن إرسال 5 سير ذاتية كحد أقصى في المرة'); return; } else sel.push(id);
             paint(); box.querySelector('[data-id="' + id + '"]').focus();
           });
           go.addEventListener('click', function () {
-            var price = m.querySelector('[data-price]').checked, cl = client(row); closeDialog();
-            sel.forEach(function (id) { X.append('out', (open ? '' : '<span class="cci-tplb">قالب · مشاركة سيرة ذاتية</span>') + cvCard(cvById(id), price), { media: true }); if (cl) { cl.sent = cl.sent.filter(function (s) { return s.id !== id; }); cl.sent.unshift({ id: id, st: 'sent' }); } });
+            var price = m.querySelector('[data-price]').checked, cl = client(row), parts = {}; m.querySelectorAll('[data-part]').forEach(function (p) { parts[p.getAttribute('data-part')] = p.checked; }); closeDialog();
+            sel.forEach(function (id) { X.append('out', (open ? '' : '<span class="cci-tplb">قالب · مشاركة سيرة ذاتية</span>') + cvCard(cvById(id), price, parts), { media: true }); if (cl) { cl.sent = cl.sent.filter(function (s) { return s.id !== id; }); cl.sent.unshift({ id: id, st: 'sent' }); } });
             X.append('sys', '<span>' + (cl ? 'سُجلت المشاركة في ملف العميل ' + cl.code + ' في ClickERP' : 'أُرسلت السير الذاتية. اربط الرقم بعميل لتُحفظ في ملفه') + '</span>');
             conv.cciErp();
           });
@@ -410,25 +420,6 @@
       X.append('sys', '<span>حُجزت السيرة ' + c.id + ' وأُنشئ العقد ' + no + ' في ClickERP بواسطة ' + A.me + '</span>'); conv.cciErp();
       return no;
     }
-    function reqDialog(text) {
-      if (!gate()) return;
-      var cl = client(row);
-      dialog({
-        title: 'تسجيل طلب في ClickERP', sub: cl ? 'في ملف ' + esc(cl.name) + ' · ' + cl.code : 'الرقم غير مرتبط بعميل، وسيُسجل الطلب برقم الجوال',
-        body: '<div class="cci-seg3" role="radiogroup" aria-label="نوع الطلب">' + ['طلب استقدام', 'طلب تأجير', 'استفسار', 'شكوى'].map(function (t, i) { return '<button type="button" role="radio" aria-checked="' + (i === (/شكوى|مشكلة/.test(text || '') ? 3 : 0)) + '">' + t + '</button>'; }).join('') + '</div>' +
-          '<label class="cci-fld"><span>التفاصيل</span><textarea rows="3" data-d>' + esc(text || '') + '</textarea></label><label class="cci-fld"><span>المسؤول</span><select data-o><option>' + A.me + '</option><option>سارة أحمد</option><option>قسم المبيعات</option></select></label>',
-        foot: '<button type="button" class="cci-btn ghost" data-x>إلغاء</button><button type="button" class="cci-btn" data-go>تسجيل الطلب</button>',
-        on: function (m) {
-          m.querySelector('.cci-seg3').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) m.querySelectorAll('.cci-seg3 button').forEach(function (o) { o.setAttribute('aria-checked', String(o === b)); }); });
-          m.querySelector('[data-go]').addEventListener('click', function () {
-            var t = m.querySelector('.cci-seg3 [aria-checked="true"]').textContent, d = m.querySelector('[data-d]'), no = 'T-' + (604 + (cl ? cl.reqs.length : 0));
-            if (!d.value.trim()) { d.classList.add('bad'); d.focus(); return; }
-            if (cl) cl.reqs.unshift({ id: no, t: t, d: d.value.trim(), o: m.querySelector('[data-o]').value });
-            closeDialog(); X.append('sys', '<span>سُجل ' + t + ' برقم ' + no + ' في ClickERP</span>'); conv.cciErp(); X.toast('سُجل الطلب في ClickERP');
-          });
-        }
-      });
-    }
     function matchDialog() {
       var people = [['محمد العتيبي', 'C-1190', 'فرع الرياض'], ['سلمى الحربي', 'C-1233', 'فرع جدة'], ['فهد الدوسري', 'C-1307', 'فرع الرياض']], nm = A.rowName(row);
       dialog({
@@ -450,7 +441,9 @@
       var cl = client(row), d = cl && cl.deals.filter(function (x) { return !id || x.id === id; })[0];
       if (k === 'cv') cvDialog(id);
       else if (k === 'book') bookDialog(id);
-      else if (k === 'request') reqDialog('');
+      else if (k === 'request') desk.order();
+      else if (k === 'complaint') desk.complaint('');
+      else if (k === 'notify') desk.notify('');
       else if (k === 'match') matchDialog();
       else if (k === 'open') X.toast('يُفتح ملف العميل في ClickERP بتسجيل دخولك نفسه (للعرض فقط)');
       else if (!cl) matchDialog();
@@ -458,14 +451,16 @@
       else compose(k === 'bill' ? billText(d) : dealText(d));
     }
     conv.cciErpAct = erpAct;
-    if (wa) window.CCI_AI.conv(conv, row, X, { erp: ERP, stages: STAGES, cvs: CVS, me: A.me, agent: A.agent, esc: esc, ltr: ltr, ic: ic, sar: sar, client: client, cvById: cvById, cvCard: cvCard, dealText: dealText, billText: billText, left: left, moneyOk: moneyOk, compose: compose, book: book, repaint: repaint });
+    var kit = { dialog: dialog, close: closeDialog, rowName: A.rowName, newClient: function (name) { var c = make(name, 0); c.code = 'C-' + (1490 + num(row)); c.branch = 'فرع الرياض'; return c; }, uniq: function (k) { return CVS.map(function (c) { return c[k]; }).filter(function (n, i, a) { return a.indexOf(n) === i; }); }, erp: ERP, stages: STAGES, cvs: CVS, me: A.me, agent: A.agent, esc: esc, ltr: ltr, ic: ic, sar: sar, client: client, cvById: cvById, cvCard: cvCard, dealText: dealText, billText: billText, left: left, moneyOk: moneyOk, compose: compose, book: book, repaint: repaint };
+    var desk = wa ? window.CCI_DESK.conv(conv, row, X, kit) : null; kit.desk = desk;
+    if (wa) window.CCI_AI.conv(conv, row, X, kit);
     function pane() {
       var s = ERP.show, cl = client(row);
       if (!ERP.on) return '<div class="cci-erp0">' + ic('plug-zap') + '<b>لم يُربط ClickERP بعد</b><p>بعد الربط تظهر هنا بيانات العميل وعقوده وفواتيره، وتُشارك السير الذاتية من المحادثة مباشرة.</p><button type="button" class="cci-btn" data-erp="link">خطوات الربط</button></div>';
-      var acts = '<div class="cci-erpa">' + (s.cv ? '<button type="button" data-erp="cv">' + ic('contact') + 'مشاركة سيرة ذاتية</button>' : '') + (s.requests ? '<button type="button" data-erp="request">' + ic('clipboard-list') + 'تسجيل طلب</button>' : '') + '</div>';
-      if (!cl) return '<div class="cci-erp0">' + ic('user-plus') + '<b>الرقم غير مسجل في ClickERP</b><p>اربطه بعميل موجود أو أضفه كعميل جديد، لتُحفظ الطلبات والسير المرسلة في ملفه.</p><button type="button" class="cci-btn" data-erp="match">ربط بعميل</button></div>' + acts;
+      var acts = '<div class="cci-erpa">' + (s.cv ? '<button type="button" data-erp="cv">' + ic('contact') + 'مشاركة سيرة ذاتية</button>' : '') + (s.requests ? '<button type="button" data-erp="request">' + ic('clipboard-list') + 'تسجيل طلب</button><button type="button" data-erp="complaint">' + ic('circle-alert') + 'تسجيل شكوى</button>' : '') + '<button type="button" data-erp="notify">' + ic('bell') + 'تنبيه موظف</button></div>';
+      if (!cl) return '<div class="cci-erp0">' + ic('user-plus') + '<b>الرقم غير مسجل في ClickERP</b><p>سجّل طلبه ليُفتح له ملف، أو اربطه بعميل موجود.</p><button type="button" class="cci-btn" data-erp="match">ربط بعميل</button></div>' + acts;
       function card(t, body) { return '<section class="cci-erpc"><h4>' + t + '</h4>' + body + '</section>'; }
-      var out = '<div class="cci-erph"><span><b>' + esc(cl.name) + '</b><small>' + ltr(cl.code) + ' · ' + cl.branch + '</small></span><button type="button" class="cci-link" data-erp="open">فتح الملف' + ic('external-link') + '</button></div>' + acts;
+      var out = '<div class="cci-erph"><span><b>' + esc(cl.name) + '</b><small>' + ltr(cl.code) + ' · ' + cl.branch + '</small></span><button type="button" class="cci-link" data-erp="open">فتح الملف' + ic('external-link') + '</button></div>' + (cl.al.length ? '<div class="cci-als">' + desk.alerts(cl) + '</div>' : '') + acts;
       if (s.cv && cl.sent.length) out += card('السير الذاتية المرسلة', cl.sent.map(function (x) {
         var c = cvById(x.id), st = { sent: 'أُرسلت', picked: 'اختارها العميل', booked: 'محجوزة له' }[x.st];
         return '<div class="cci-erpv"><span class="cci-cv-f">' + c.i + '</span><span><b dir="ltr">' + esc(c.n) + '</b><small>' + c.job + ' · ' + c.nat + '</small></span><em data-k="' + x.st + '">' + st + '</em>' + (x.st === 'picked' ? '<button type="button" class="cci-btn full" data-erp="book" data-id="' + x.id + '">حجز وإنشاء عقد</button>' : '') + '</div>';
@@ -478,6 +473,7 @@
       if (s.money && cl.deals.length) out += card('الفواتير', A.agent() ? '<p class="cci-p cci-none">تظهر المبالغ لمن يملك صلاحية المالية في ClickERP</p>' : cl.deals.map(function (d) {
         return '<div class="cci-bill"><span><b>' + ltr(d.inv) + '</b><small>' + (left(d) ? 'تستحق ' + d.due : 'مسددة بالكامل') + '</small></span><span class="n"><b>' + sar(left(d)) + '</b><small>' + (left(d) ? 'المتبقي من ' + sar(d.total) : 'المتبقي') + '</small></span><button type="button" class="cci-link" data-erp="bill" data-id="' + d.id + '">' + ic('send') + (left(d) ? 'إرسال تذكير بالسداد' : 'إرسال تأكيد السداد') + '</button></div>';
       }).join(''));
+      if (s.requests && cl.cmp.length) out += card('الشكاوى', desk.complaints(cl));
       if (s.requests && cl.reqs.length) out += card('الطلبات', cl.reqs.map(function (q) { return '<div class="cci-bill"><span><b>' + q.t + ' ' + ltr(q.id) + '</b><small>' + esc(q.d) + '</small></span><span class="n"><small>' + q.o + '</small></span></div>'; }).join(''));
       return out;
     }
@@ -493,7 +489,7 @@
       bar.hidden = !c.length || !!after || !canWrite();
       bar.querySelector('div').innerHTML = c.join('');
     }
-    conv.cciErp = function () { var p = $('[data-ip="erp"]'); if (p) p.innerHTML = pane(); hint(); };
+    conv.cciErp = function () { var p = $('[data-ip="erp"]'); if (p) p.innerHTML = pane(); hint(); if (desk) desk.paint(); };
     conv.cciHint = hint;
     if (wa) conv.cciErp();
 
@@ -505,7 +501,7 @@
       else if (b.hasAttribute('data-row-do')) { X.closePop(); A.rowAct(b.getAttribute('data-row-do'), row); }
       else if (b.hasAttribute('data-erp-menu')) {
         var s = ERP.show, it = function (k, i, t) { return '<button type="button" role="menuitem" data-k="' + k + '">' + ic(i) + '<span>' + t + '</span></button>'; };
-        menu(b, 'ClickERP', ERP.on ? '<p class="cci-pop-h">من ClickERP</p>' + (s.cv ? it('cv', 'contact', 'مشاركة سيرة ذاتية') : '') + (s.contracts ? it('deal', 'file-text', 'حالة العقد') : '') + (moneyOk() ? it('bill', 'credit-card', 'الفاتورة والمتبقي') : '') + (s.requests ? it('request', 'clipboard-list', 'تسجيل طلب') : '') + '<hr>' + it('pane', 'user-round', 'ملف العميل') : it('link', 'plug-zap', 'ربط ClickERP'), function (x) {
+        menu(b, 'ClickERP', ERP.on ? '<p class="cci-pop-h">من ClickERP</p>' + (s.cv ? it('cv', 'contact', 'مشاركة سيرة ذاتية') : '') + (s.contracts ? it('deal', 'file-text', 'حالة العقد') : '') + (moneyOk() ? it('bill', 'credit-card', 'الفاتورة والمتبقي') : '') + (s.requests ? it('request', 'clipboard-list', 'تسجيل طلب') + it('complaint', 'circle-alert', 'تسجيل شكوى') : '') + it('notify', 'bell', 'تنبيه موظف') + '<hr>' + it('pane', 'user-round', 'ملف العميل') : it('link', 'plug-zap', 'ربط ClickERP'), function (x) {
           var k = x.getAttribute('data-k'); closePop(true); if (k === 'pane') X.tab('erp'); else erpAct(k);
         });
       }
@@ -602,7 +598,8 @@
       setTimeout(erpPaint, 0);
     },
     inCat: inCat, catMenu: catMenu, compose: newChat, icon: ic, sample: sample, conv: convInit, looks: lookDialog, erp: linkDialog,
-    marks: function (r) { return r.cciAsk ? '<em class="cci-chip ask" title="جهّز المساعد إجراءً ينتظر موافقتك">بانتظار موافقتك</em>' : chips(catsOf(r)); },
+    marks: function (r) { return r.cciAsk ? '<em class="cci-chip ask" title="جهّز المساعد إجراءً ينتظر موافقتك">بانتظار موافقتك</em>' : bell(r) + chips(catsOf(r)); },
+    alerts: alerts,
     format: function (t) { return t.replace(/(^|\s)\*([^*\n]+)\*(?=\s|$|[.,،!?؟])/g, '$1<b>$2</b>').replace(/(^|\s)_([^_\n]+)_(?=\s|$|[.,،!?؟])/g, '$1<i>$2</i>').replace(/(^|\s)~([^~\n]+)~(?=\s|$|[.,،!?؟])/g, '$1<s>$2</s>'); },
     paint: function () {
       var F = A.F, side = document.querySelector('.cci-side .cci-side-cats'), act = document.activeElement, keep = act && act.getAttribute && act.getAttribute('data-cat');

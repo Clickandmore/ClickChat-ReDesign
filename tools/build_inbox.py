@@ -34,14 +34,14 @@ def ver(name):
 
 VIEWS = 'cc-inbox-views.js'
 JS_ICONS = ('x check check-check plus tag square-pen archive chevron-right copy plug-zap file-text reply send search star forward circle-alert '
-            'user-round user-plus contact clipboard-list external-link credit-card bot globe log-out').split()  # used by cc-inbox-plus.js
+            'user-round user-plus contact clipboard-list external-link credit-card bot globe log-out bell play eye calendar hourglass house arrow-left-right').split()  # used by cc-inbox-plus.js
 
 
 def head():
     return (f'<!--cci:head--><link rel="stylesheet" href="{ver("cc-inbox.css")}">'
             # opened at another conversation's address: keep the page's own one hidden until it is swapped
             '<script>if(/[?&]c=\\w/.test(location.search))document.documentElement.classList.add("cci-wait")</script>'
-            f'<script src="{ver(VIEWS)}" defer></script><script src="{ver("cc-inbox-ai.js")}" defer></script><script src="{ver("cc-inbox-plus.js")}" defer></script><script src="{ver("cc-inbox.js")}" defer></script><!--/cci:head-->')
+            f'<script src="{ver(VIEWS)}" defer></script><script src="{ver("cc-inbox-desk.js")}" defer></script><script src="{ver("cc-inbox-ai.js")}" defer></script><script src="{ver("cc-inbox-plus.js")}" defer></script><script src="{ver("cc-inbox.js")}" defer></script><!--/cci:head-->')
 
 
 # Avatar tints from the snapshot (rgb on a black label) -> palette tint + matching ink.
@@ -393,7 +393,7 @@ def side_bar(s):
     views = [('inbox', 'كل المحادثات', 'الكل', True), ('user-round', 'محادثاتي', 'محادثاتي', False),
              ('user-plus', 'غير معيّنة', 'غير معيّنة', False), ('mail', 'غير مقروءة', 'غير مقروءة', True),
              ('message-square', 'بانتظار ردك', 'بانتظار ردك', True), ('clock', 'متأخرة', 'متأخرة', True),
-             ('star', 'المميزة', 'المميزة', False)]
+             ('bell', 'تنبيهات العملاء', 'تنبيهات العملاء', True), ('star', 'المميزة', 'المميزة', False)]
     chans = []
     for title, label, _ in CHANNELS[1:]:
         m = re.search(r'<button type="button" title="' + title + r'"[^>]*>(?:<span[^>]*></span>)?(<svg.*?</svg>)</button>', s, flags=re.S)

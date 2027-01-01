@@ -5,17 +5,19 @@
    of the conversation's own number, never a number or name the customer writes. */
 (function () {
   'use strict';
-  var MODES = { auto: 'يرد مباشرة', ask: 'بعد موافقة موظف', hand: 'يحوّل إلى موظف' };
+  var MODES = { auto: 'يرد مباشرة', ask: 'بعد موافقة موظف', hand: 'يحوّل إلى موظف', log: 'يسجلها ويُسندها' };
   var CAPS = [
     { id: 'contract', show: 'contracts', t: 'حالة العقد ومرحلته', d: 'من عقود العميل نفسه', m: ['auto', 'ask', 'hand'] },
     { id: 'money', show: 'money', t: 'المتبقي والفواتير', d: 'المبلغ وموعد الاستحقاق', m: ['auto', 'ask', 'hand'] },
     { id: 'cv', show: 'cv', t: 'إرسال السير الذاتية المتاحة', d: 'حتى 3 سير في المرة، دون المحجوزة', m: ['auto', 'ask', 'hand'] },
     { id: 'book', show: 'contracts', t: 'الحجز وإنشاء العقد', d: 'يجهزه المساعد، ولا يُحفظ إلا بموافقة موظف', m: ['ask', 'hand'] },
-    { id: 'complaint', t: 'الشكاوى والاسترداد', d: 'لا يرد عليها المساعد', m: ['hand'] }];
+    { id: 'order', show: 'requests', t: 'طلبات الاستقدام والتأجير ونقل الخدمات', d: 'ويفتح ملفاً للعميل الجديد بعد الموافقة', m: ['ask', 'hand'] },
+    { id: 'complaint', t: 'الشكاوى والاسترداد', d: 'لا يحلها المساعد، وتنتقل المحادثة إلى موظف دائماً', m: ['log', 'hand'] }];
   var SAY = [
     ['وين وصل عقدي؟', 'سؤال عن العقد'], ['كم باقي علي من المبلغ؟', 'سؤال عن المتبقي'], ['أبغى سير سائقين', 'طلب سير ذاتية'],
-    ['أبغى أحجز السيرة اللي أرسلتوها', 'طلب حجز'], ['أبغى D-118', 'اختيار سيرة برقمها'], ['عندي شكوى على الخدمة', 'شكوى'], ['هل تقدمون خدمة نقل الأثاث؟', 'سؤال خارج المعرفة']];
-  var set = { contract: 'auto', money: 'auto', cv: 'auto', book: 'ask', complaint: 'hand', notify: true };
+    ['أبغى أحجز السيرة اللي أرسلتوها', 'طلب حجز'], ['أبغى D-118', 'اختيار سيرة برقمها'], ['عندي شكوى على الخدمة', 'شكوى'], ['هل تقدمون خدمة نقل الأثاث؟', 'سؤال خارج المعرفة'],
+    ['أبغى أستقدم عاملة منزلية', 'طلب استقدام'], ['أبغى أستأجر عاملة لمدة شهر', 'طلب تأجير'], ['أبغى نقل خدمات عاملة', 'طلب نقل خدمات']];
+  var set = { contract: 'auto', money: 'auto', cv: 'auto', book: 'ask', order: 'ask', complaint: 'log', notify: true };
   try { var old = JSON.parse(localStorage.getItem('cciAi')) || {}; Object.keys(set).forEach(function (k) { if (k in old) set[k] = old[k]; }); } catch (e) {}
   function keep() { try { localStorage.setItem('cciAi', JSON.stringify(set)); } catch (e) {} }
 
@@ -98,8 +100,26 @@
         });
       }
     };
+    /** A request, from a customer or a new number: prepared as reception would, saved when an employee approves. */
+    function order(kind, t) {
+      var cl = K.client(row), nm = K.rowName(row), job = /سائق/.test(t) ? 'سائق خاص' : /طباخ/.test(t) ? 'طباخة' : 'عاملة منزلية', more = kind === 'rent' && /شهر/.test(t) ? 'لمدة شهر' : '';
+      say('يسعدنا خدمتكم. نجهز طلب ' + window.CCI_DESK.kinds[kind] + ' ونؤكد لكم رقمه قريباً.' + (cl ? '' : ' نرجو تزويدنا بالاسم الكامل والمدينة.'));
+      card({
+        title: 'تسجيل طلب ' + window.CCI_DESK.kinds[kind], ok: 'موافقة وتسجيل',
+        rows: [['العميل', cl ? esc(cl.name) + ' · ' + K.ltr(cl.code) : 'عميل جديد · ' + K.ltr(nm)], ['المهنة', job]].concat(more ? [['المدة', 'شهر']] : [], [['المسؤول', 'قسم ' + (kind === 'rent' ? 'التأجير' : 'المبيعات')]]),
+        run: function () { say('سجّلنا طلب ' + window.CCI_DESK.kinds[kind] + ' برقم ' + K.desk.saveOrder({ kind: kind, job: job, more: more, owner: 'قسم ' + (kind === 'rent' ? 'التأجير' : 'المبيعات') }) + '. سيتواصل معكم المسؤول لاستكمال الإجراءات.', true); },
+        edit: function () { K.desk.order(kind, { job: job, note: t }); }
+      });
+    }
     function answer(t) {
-      if (/شكوى|مشكلة|استرداد|استرجاع|أكلم موظف/.test(t)) return hand('شكوى أو طلب موظف', 'نعتذر عن أي إزعاج. حوّلنا محادثتكم إلى أحد موظفينا، وسيتابع معكم في أقرب وقت.');
+      if (/أكلم موظف/.test(t)) return hand('طلب العميل موظفاً');
+      if (/شكوى|مشكلة|استرداد|استرجاع/.test(t)) {
+        var sorry = 'نعتذر عن أي إزعاج. ', soon = 'وسيتواصل معكم المسؤول في أقرب وقت.';
+        if (set.complaint !== 'log' || !K.erp.on || !K.erp.show.requests) return hand('شكوى', sorry + 'حوّلنا محادثتكم إلى أحد موظفينا، ' + soon);
+        return hand('شكوى', sorry + 'سجّلنا شكواكم برقم ' + K.desk.saveComplaint({ type: /استر/.test(t) ? 'مبالغ أو استرداد' : 'أخرى', pr: 'متوسطة', d: t, o: 'قسم الشكاوى', via: ['جرس النظام'] }) + '، ' + soon);
+      }
+      var kind = /أستقدم|طلب استقدام/.test(t) ? 'recruit' : /أستأجر|طلب تأجير/.test(t) ? 'rent' : /نقل خدمات|نقل كفالة/.test(t) && /أبغى|أريد|أحتاج/.test(t) ? 'move' : '';
+      if (kind) return can('order') ? order(kind, t) : hand('غير متاح للمساعد: تسجيل الطلبات');
       var need = [];
       var ids = t.toUpperCase().match(/[WD]-\d+/), cl0 = K.client(row);
       if (ids && cl0) cl0.sent.forEach(function (s) { if (s.st === 'picked') s.st = 'sent'; if (s.id === ids[0] && s.st === 'sent') s.st = 'picked'; });

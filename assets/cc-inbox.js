@@ -45,7 +45,8 @@
     'بانتظار ردك': function (r) { return r.cciCame || !r.cciReplied && rtags(r).indexOf('منذ') !== -1; },
     'متأخرة': function (r) { return !r.cciReplied && /منذ\s*\d+\s*[يس]/.test(rtags(r)); },
     'المميزة': function (r) { return r.classList.contains('is-starred'); },
-    'غير معيّنة': isFree
+    'غير معيّنة': isFree,
+    'تنبيهات العملاء': function (r) { return PLUS.alerts(r).length > 0; }
   };
   /** Nobody owns it: what the snapshot says, until someone is assigned here (cciOwner). */
   function isFree(r) { return r.cciOwner === undefined ? rtags(r).indexOf('غير مسندة') !== -1 : !r.cciOwner; }
