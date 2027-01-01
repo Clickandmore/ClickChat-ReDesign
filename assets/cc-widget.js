@@ -453,7 +453,7 @@
     var avatars = [['bot', I('bot')], ['spark', I('spark')], ['headset', I('headset')], ['logo', '<b>C</b>']];
     var body = card('تشغيل المساعد', '',
       row('المساعد الذكي في دردشة الموقع', toggle('bot.on', true)) +
-      (b.on ? row('الروبوت', select('bot.bot', BOTS) + '<a class="ccw-lnk" href="ai__chatbots.html">' + I('ext') + 'إدارة الروبوتات</a>') +
+      (b.on ? row('الروبوت', select('bot.bot', BOTS) + '<a class="ccw-lnk" href="ai__chat.html">' + I('ext') + 'إعداد مساعد الدردشة والمزوّد</a>') +
         row('متى يرد؟', select('bot.when', [['always', 'دائماً، ويحوّل إلى موظف عند الحاجة'], ['offline', 'خارج أوقات العمل فقط'], ['busy', 'عند انشغال الموظفين أو خارج أوقات العمل']])) : ''));
     if (!b.on) return body + note('عند إيقاف المساعد تصل كل المحادثات إلى الموظفين مباشرة.');
     return body +

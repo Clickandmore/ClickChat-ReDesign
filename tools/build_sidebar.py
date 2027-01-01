@@ -76,14 +76,14 @@ NAV = [
          ]),
      ]},
     {'key': 'ai', 'label': 'الذكاء والأتمتة', 'short': 'الذكاء', 'icon': 'bot',
-     'desc': 'روبوتات الدردشة وقواعد المعرفة والأتمتة',
+     'desc': 'المزوّدون والمساعدون والأتمتة',
      'sections': [
          ('الذكاء الاصطناعي', [
              ('نظرة عامة', 'ai.html', 'sparkles'),
-             ('روبوتات الدردشة', 'ai__chatbots.html', 'bot'),
+             ('مزوّدو الذكاء', 'ai__providers.html', 'cpu'),
+             ('مساعد الدردشة', 'ai__chat.html', 'bot'),
              ('المساعد الصوتي', 'ai__voice.html', 'mic'),
              ('قواعد المعرفة', 'ai__knowledge-bases.html', 'database'),
-             ('مزوّدو AI', 'ai__providers.html', 'cpu'),
          ]),
          ('الأتمتة', [
              ('الأتمتة', 'automations.html', 'zap'),
@@ -148,6 +148,7 @@ RAIL_LINKS = [
 
 # Pages that are not in the menu: which menu item they belong to.
 PARENT = {
+    'ai__chatbots.html': 'ai__chat.html',
     'billing.html': 'subscription.html',
     'pricing.html': 'subscription.html',
     'broadcasts__campaigns__create.html': 'broadcasts__campaigns.html',

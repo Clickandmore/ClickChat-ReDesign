@@ -77,9 +77,11 @@
   };
 
   var VOICES = [['calm', 'هادئ', 'مناسب لخدمة العملاء'], ['warm', 'ودود', 'مناسب للترحيب والمبيعات'], ['firm', 'رسمي', 'مناسب للجهات الرسمية'], ['clear', 'واضح', 'مناسب لكبار السن']];
+  function service() { var c = window.CCA.chain(window.CCA.load(), 'live')[0]; return '<b>' + window.CCA.PROV[c.p].t + '</b> ' + ltr(c.model) + (c.src === 'platform' ? '، بمفتاح المنصة' : ''); }
   B.persona = function () {
     return card('الهوية', '', row('اسم المساعد', input('persona.name', ' maxlength="24"')) + row('عبارة الترحيب', area('persona.hello', 3), 'يبقى {الاسم} كما هو ليُستبدل باسم المساعد.') + note('يعرّف المساعد بنفسه أنه آلي في بداية كل مكالمة، ولا يمكن إيقاف ذلك.')) +
       card('الصوت', 'العينة هنا بصوت جهازك. الأصوات النهائية تُضاف عند ربط خدمة الصوت.',
+        row('خدمة الصوت', '<div>' + service() + '</div><a class="ccw-lnk" href="ai__providers.html">' + I('ext') + 'تغيير المزوّد</a>', 'تُدار مع بقية مهام الذكاء في صفحة المزوّدين.') +
         row('اختيار الصوت', '<div class="ccv-voices" role="radiogroup" aria-label="الصوت">' + VOICES.map(function (v) { return '<div class="ccv-voice"><button type="button" role="radio" data-k="persona.voice" data-v="' + v[0] + '" aria-checked="' + (S.persona.voice === v[0]) + '">' + v[1] + '<small>' + v[2] + '</small></button><button type="button" class="ccw-ib" data-act="hear" aria-label="استماع إلى العينة" title="استماع">' + I('play') + '</button></div>'; }).join('') + '</div>') +
         row('السرعة', seg('persona.pace', [['slow', 'أبطأ'], ['normal', 'عادية'], ['fast', 'أسرع']]))) +
       card('أسلوب الحديث', '', row('اللهجة', seg('persona.speak', [['formal', 'فصحى مبسطة'], ['saudi', 'سعودية مهذبة']]), 'يفهم المساعد كل اللهجات، وهذا أسلوب رده فقط.') + row('الرد بلغة العميل', toggle('persona.langs'), 'إذا تحدث العميل بالإنجليزية أو الأوردية أو غيرها، أكمل المساعد بلغته.'));

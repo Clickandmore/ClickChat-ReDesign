@@ -27,7 +27,7 @@ def page():
     if n != 1 or t != 1:
         raise SystemExit('build_voice: <main> or <title> not found in the sites page')
     head = (f'<!--ccv:head--><link rel="stylesheet" href="{ver("cc-widget.css")}"><link rel="stylesheet" href="{ver("cc-voice.css")}">'
-            f'<script src="{ver("cc-voice.js")}" defer></script><script src="{ver("cc-voice-page.js")}" defer></script><!--/ccv:head-->')
+            f'<script src="{ver("cc-voice.js")}" defer></script><script src="{ver("cc-ai.js")}" defer></script><script src="{ver("cc-voice-page.js")}" defer></script><!--/ccv:head-->')
     s = s.replace('</head>', head + '</head>', 1)
     open(os.path.join(ROOT, 'ai__voice.html'), 'w', encoding='utf-8').write(s)
 
