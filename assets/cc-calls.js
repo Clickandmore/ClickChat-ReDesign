@@ -982,7 +982,7 @@
   function campBody() {
     const k = CAMPAIGNS.find(x => x.id === DP.camp);
     if (!k) {
-      return '<p class="ccc-dx-intro">قوائم اتصال لكل حملة تسويقية: تتصل بالعملاء واحداً بعد الآخر، وتُسجَّل نتيجة كل مكالمة.</p>'
+      return '<div class="ccc-dx-intro-r"><p class="ccc-dx-intro">قوائم اتصال لكل حملة تسويقية: تتصل بالعملاء واحداً بعد الآخر، وتُسجَّل نتيجة كل مكالمة.</p><button type="button" class="ccc-btn sm" data-act="camp-new">' + I('plus') + 'حملة جديدة</button></div>'
         + CAMPAIGNS.map(x => {
           const left = campQueue(x).length; const d = campDone(x);
           const soon = x.ends - now() < 2 * DAY;
@@ -1623,6 +1623,76 @@
   /* -- calling */
   ACT.call = (el) => startCall(el.dataset.num, el.dataset.cust, el.dataset.camp);
   ACT['dial-tag'] = (el) => { DP.tag = el.dataset.v; dialList(); };
+  /* ---- a new campaign: who is called, by whom, and when */
+  let NC = null;
+  const ncNum = (v) => { const d = v.replace(/[٠-٩]/g, x => x.charCodeAt(0) - 1632).replace(/\D/g, ''); const m = /^(?:00966|966|0)?(5\d{8})$/.exec(d); return m ? '966' + m[1] : ''; };
+  const ncDay = (n) => new Date(now() + n * DAY - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  /** Who ends up on the list, and who was left out and why. */
+  function ncList() {
+    const out = { ok: [], dup: 0, bad: 0, off: 0 };
+    let src = [];
+    if (NC.src === 'tags') src = customers.filter(c => c.phones[0] && (c.tags || []).some(t => NC.tags.includes(t))).map(c => c.phones[0]);
+    else if (NC.src === 'missed') { const l = calls.filter(c => c.status === 'missed' && now() - c.at < NC.days * DAY && cust(c.cust)); src = l.map(c => cust(c.cust).phones[0]); }
+    else src = NC.paste.split(/[\n,،;]+/).map(x => x.trim()).filter(Boolean);
+    const seen = new Set();
+    src.forEach(x => {
+      const n = NC.src === 'paste' ? ncNum(x) : x;
+      if (!n) { out.bad++; return; }
+      if (seen.has(n)) { out.dup++; return; }
+      seen.add(n);
+      if (NC.skip && CAMPAIGNS.some(k => k.ends > now() && campQueue(k).some(id => cust(id).phones.includes(n)))) { out.off++; return; }
+      out.ok.push(n);
+    });
+    return out;
+  }
+  function ncCount() {
+    const l = ncList(); const left = [l.dup ? 'مكرر: ' + l.dup : '', l.bad ? 'رقم غير صحيح: ' + l.bad : '', l.off ? 'في حملة جارية: ' + l.off : ''].filter(Boolean);
+    return '<b>' + l.ok.length + '</b><span>' + (l.ok.length ? 'في القائمة' + (NC.agents.length ? '، نحو ' + Math.ceil(l.ok.length / NC.agents.length) + ' لكل موظف' : '') : 'لا يوجد عملاء في القائمة بعد') + (left.length ? '<small>استُبعد: ' + left.join(' · ') + '</small>' : '') + '</span>';
+  }
+  function ncBody() {
+    const on = (x) => (x ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"');
+    const tags = Object.keys(TAGS).filter(k => customers.some(c => (c.tags || []).includes(k)));
+    const who = NC.src === 'tags' ? '<div class="ccc-nc-pick">' + tags.map(k => '<button type="button" data-act="nc-tag" data-v="' + k + '"' + on(NC.tags.includes(k)) + '>' + esc(TAGS[k].name) + '<em>' + customers.filter(c => (c.tags || []).includes(k)).length + '</em></button>').join('') + '</div>'
+      : NC.src === 'missed' ? '<div class="ccc-nc-pick">' + [[1, 'آخر 24 ساعة'], [3, 'آخر 3 أيام'], [7, 'آخر 7 أيام'], [14, 'آخر 14 يوماً']].map(d => '<button type="button" data-act="nc-days" data-v="' + d[0] + '"' + on(NC.days === d[0]) + '>' + d[1] + '</button>').join('') + '</div>'
+        : '<textarea class="ccc-in" rows="4" dir="ltr" data-in="nc-paste" aria-label="أرقام الجوال" placeholder="0551234567&#10;0509876543">' + esc(NC.paste) + '</textarea><div class="ccc-row"><label class="ccc-btn sm">' + I('upload') + 'رفع ملف CSV<input type="file" accept=".csv,text/csv,text/plain" data-in="nc-file" hidden></label><span class="mut">رقم في كل سطر، ويُقرأ العمود الأول من الملف</span></div>';
+    const staff = EMPLOYEES.filter(e => e.user);
+    return '<label class="ccc-f">اسم الحملة<input class="ccc-in" data-in="nc-name" maxlength="80" value="' + esc(NC.name) + '" placeholder="مثال: تجديد عقود يناير"></label>'
+      + '<label class="ccc-f">الهدف من المكالمة<input class="ccc-in" data-in="nc-goal" maxlength="120" value="' + esc(NC.goal) + '" placeholder="يظهر للموظف أثناء الاتصال"></label>'
+      + '<div class="ccc-f">العملاء<div class="ccc-seg">' + [['tags', 'حسب الوسم'], ['missed', 'مكالمات فائتة'], ['paste', 'أرقام أو ملف']].map(t => '<button type="button" data-act="nc-src" data-v="' + t[0] + '"' + on(NC.src === t[0]) + '>' + t[1] + '</button>').join('') + '</div>' + who + '</div>'
+      + '<label class="ccc-nc-ck"><input type="checkbox" data-in="nc-skip"' + (NC.skip ? ' checked' : '') + '>استبعاد من هم في حملة جارية</label>'
+      + '<div class="ccc-nc-n" role="status" data-nc-n>' + ncCount() + '</div>'
+      + '<div class="ccc-f">الموظفون<div class="ccc-nc-pick">' + staff.map(e => '<button type="button" data-act="nc-agent" data-v="' + e.ext + '"' + on(NC.agents.includes(e.ext)) + '>' + esc(e.name) + '<em>' + e.ext + '</em></button>').join('') + '</div><small>يأخذ كل موظف العميل التالي من القائمة، فلا يتصل اثنان بالعميل نفسه.</small></div>'
+      + '<div class="ccc-grid2"><label class="ccc-f">تبدأ<input type="date" class="ccc-in" data-in="nc-from" value="' + NC.from + '"></label><label class="ccc-f">تنتهي<input type="date" class="ccc-in" data-in="nc-to" min="' + NC.from + '" value="' + NC.to + '"></label>'
+      + '<label class="ccc-f">الاتصال من الساعة<input type="time" class="ccc-in" data-in="nc-h1" value="' + NC.h1 + '"></label><label class="ccc-f">حتى الساعة<input type="time" class="ccc-in" data-in="nc-h2" value="' + NC.h2 + '"></label></div>'
+      + '<label class="ccc-f">إذا لم يرد العميل<select class="ccc-sel" data-in="nc-tries">' + [['1', 'لا يُعاد الاتصال'], ['2', 'محاولة ثانية بعد ساعتين'], ['3', 'حتى 3 محاولات، بينها ساعتان']].map(o => '<option value="' + o[0] + '"' + (NC.tries === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>'
+      + '<p class="ccc-nc-err" role="alert" data-nc-err hidden></p>';
+  }
+  function ncPaint() { const b = slot('modal').querySelector('.ccc-modal-b'); const y = b.scrollTop; b.innerHTML = ncBody(); b.scrollTop = y; }
+  ACT['camp-new'] = () => {
+    NC = { name: '', goal: '', src: 'tags', tags: [], days: 7, paste: '', skip: true, agents: [meExt()], from: ncDay(0), to: ncDay(7), h1: '09:00', h2: '17:00', tries: '2' };
+    modal('حملة اتصال جديدة', ncBody(), '<button type="button" class="ccc-btn" data-act="modal-close">إلغاء</button><button type="button" class="ccc-btn pri" data-act="nc-save">إنشاء الحملة</button>', { wide: true });
+  };
+  const ncFlip = (l, v) => (l.includes(v) ? l.filter(x => x !== v) : l.concat(v));
+  const ncKeep = (act, v) => { ncPaint(); const b = slot('modal').querySelector('[data-act="' + act + '"][data-v="' + v + '"]'); if (b) b.focus(); };
+  ACT['nc-src'] = (el) => { NC.src = el.dataset.v; ncKeep('nc-src', NC.src); };
+  ACT['nc-tag'] = (el) => { NC.tags = ncFlip(NC.tags, el.dataset.v); ncKeep('nc-tag', el.dataset.v); };
+  ACT['nc-days'] = (el) => { NC.days = Number(el.dataset.v); ncKeep('nc-days', el.dataset.v); };
+  ACT['nc-agent'] = (el) => { NC.agents = ncFlip(NC.agents, el.dataset.v); ncKeep('nc-agent', el.dataset.v); };
+  slot('modal').addEventListener('input', (ev) => {
+    const k = (ev.target.dataset.in || '').replace(/^nc-/, ''); if (!NC || !ev.target.matches('[data-in^="nc-"]')) return;
+    ev.stopPropagation();
+    if (k === 'file') { const f = ev.target.files[0]; if (f) f.text().then(t => { NC.paste = t.split(/\r?\n/).map(l => l.split(/[,;\t]/)[0].replace(/"/g, '').trim()).filter((l, i) => l && (i || /\d{6}/.test(l))).join('\n'); ncPaint(); }); return; }
+    NC[k] = k === 'skip' ? ev.target.checked : ev.target.value;
+    slot('modal').querySelector('[data-nc-n]').innerHTML = ncCount();
+  });
+  ACT['nc-save'] = () => {
+    const l = ncList(); const bad = !NC.name.trim() ? ['اكتب اسم الحملة.', 'nc-name'] : !l.ok.length ? ['أضف عميلاً واحداً على الأقل.'] : !NC.agents.length ? ['اختر موظفاً واحداً على الأقل.'] : NC.to < NC.from ? ['تاريخ الانتهاء قبل تاريخ البداية.', 'nc-to'] : NC.h2 <= NC.h1 ? ['وقت نهاية الاتصال قبل بدايته.', 'nc-h2'] : null;
+    if (bad) { const e = slot('modal').querySelector('[data-nc-err]'); e.textContent = bad[0]; e.hidden = false; e.scrollIntoView({ block: 'nearest' }); const f = bad[1] && slot('modal').querySelector('[data-in="' + bad[1] + '"]'); if (f) f.focus(); return; }
+    const ids = l.ok.map((n, i) => { let c = customers.find(x => x.phones.includes(n)); if (!c) { c = { id: 'n' + Date.now() + '-' + i, name: '', kind: 'عميل', phones: [n], since: 0, tags: [], brief: '' }; customers.push(c); E.newCusts = (E.newCusts || []).concat([c]); } return c.id; });
+    const k = { id: 'k' + Date.now(), name: NC.name.trim(), src: { tags: 'حسب الوسم', missed: 'مكالمات فائتة', paste: 'قائمة أرقام' }[NC.src], goal: NC.goal.trim() || 'التواصل مع العميل', ends: new Date(NC.to + 'T' + NC.h2).getTime(), members: ids, agents: NC.agents, res: {} };
+    CAMPAIGNS.unshift(k); E.newCamps = [Object.assign({}, k, { res: undefined })].concat(E.newCamps || []); C.saveEdits();
+    closeModal(); DP.camp = k.id; DP.tab = 'camp'; dialList(); toast('أُنشئت حملة «' + esc(k.name) + '»، وفيها ' + ids.length + ' من العملاء.');
+  };
   ACT['camp-open'] = (el) => { DP.camp = el.dataset.v || null; dialList(); };
   ACT['camp-run'] = (el) => {
     const k = CAMPAIGNS.find(x => x.id === el.dataset.v); const q = campQueue(k);

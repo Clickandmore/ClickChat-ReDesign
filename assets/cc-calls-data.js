@@ -342,6 +342,7 @@
     Object.keys(CAMP_SEED[k.id] || {}).forEach((id, i) => { k.res[id] = { r: CAMP_SEED[k.id][id], at: t0 + i * 3 * HOUR, by: '1003' }; });
     Object.assign(k.res, (E.camp || {})[k.id] || {});
   });
+  (E.newCamps || []).slice().reverse().forEach(k => CAMPAIGNS.unshift(Object.assign({}, k, { res: Object.assign({}, (E.camp || {})[k.id] || {}) })));
   calls.forEach(c => { const e = E.calls[c.id]; if (e) Object.assign(c, e); });
   E.newTickets.forEach(t => tickets.unshift(t));
   tickets.forEach(t => { const e = E.tickets[t.id]; if (e) Object.assign(t, e); });

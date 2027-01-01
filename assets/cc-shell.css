@@ -391,3 +391,25 @@ html.ccs-drawer, html.ccs-drawer body { overflow: hidden; }
 .ccs-rl-badge.live { inset-inline-end: 0; }
 .ccs-rl-badge.live::before { width: 5px; height: 5px; }
 .ccs-foot .ccs-av { background: #35507F; }
+
+/* ---- dark theme (1 Jan 2027) ---- */
+.dark .ccs { --ccs-navy: #EAF0F7; --ccs-ink: #E2E9F3; --ccs-body: #C3CEDD; --ccs-muted: #9AAAC0; --ccs-line: #1F3154; --ccs-mist: #132442; --ccs-mint: #A9C2EC; --ccs-mint-ink: #A9C2EC; --ccs-mint-soft: #1B2C4E; }
+.dark :is(.ccs-panel, .ccs-panel .ccs-item) { --ccs-mint: #A9C2EC; }
+.dark .ccs-rail { background: #0A162C; } .dark .ccs-panel { background: #0D1A33; }
+.dark .ccs-rl { color: #8496B3; } .dark .ccs-rl small { color: #A3B2C9; }
+.dark .ccs-rl:hover { background: #132442; color: #C9D8F0; } .dark .ccs-rl.on { background: #1B2C4E; color: #C9D8F0; } .dark :is(.ccs-rl:hover, .ccs-rl.on) small { color: #E2E9F3; }
+.dark .ccs-rl-badge { box-shadow: 0 0 0 2px #0A162C; } .dark .ccs-rl-badge.live { background: #12312B; color: #7FD0B2; }
+.dark .ccs-rail .ccs-av { background: #1B2C4E; color: #C9D8F0; } .dark .ccs-foot .ccs-av { color: #fff; }
+.dark :is(.ccs-sec, .ccs-item > svg, .ccs-sec small) { color: #8FA0BA; }
+.dark :is(.ccs-badge, .ccs-item.on .ccs-badge) { background: #1B2C4E; color: #C3CEDD; } .dark .ccs-badge.hot { background: #35507F; color: #fff; }
+.dark .ccs-search label:focus-within { background: #0D1A33; } .dark .ccs-item.soon em { background: #2C2614; color: #E7C27A; }
+.dark :is(.ccs-pin:hover, .ccs-dep:hover > svg:first-child) { background: #24375C; }
+.dark .ccs-head img { filter: brightness(0) invert(1); }
+.dark .ccs-tc { --tc-navy: #EAF0F7; --tc-ink: #E2E9F3; --tc-muted: #9AAAC0; --tc-line: #1F3154; --tc-mist: #132442; --tc-mint: #35507F; --tc-mint-ink: #A9C2EC; --tc-mint-soft: #1B2C4E; background: #0D1A33 !important; }
+.dark .ccs-tc :is(.bg-white\/10, .bg-white\/15) { color: #C3CEDD; } .dark .ccs-tc input:focus { background: #0D1A33 !important; } .dark .ccs-tc .text-\[13px\] { color: #8FA0BA !important; } .dark .ccs-tc .ring-sidebar { --tw-ring-color: #0D1A33 !important; }
+/* the app's own accent is mint in the dark; the formal identity keeps it blue */
+html.dark.dark { --brand: #A9C2EC; --brand-rgb: 169 194 236; --brand-strong: #C3D6F5; --accent: #A9C2EC; --accent-rgb: 169 194 236; --accent-ink: #A9C2EC; --accent-soft: #1B2C4E; --brand-50: #1B2C4E; --brand-50-rgb: 27 44 78; }
+
+/* ---------------------------------------------------------------- left to right (English) */
+[dir="ltr"] .ccs-rl { width: 70px; }
+[dir="ltr"] .ccs-rl small { font-size: 10.5px; letter-spacing: -.01em; }

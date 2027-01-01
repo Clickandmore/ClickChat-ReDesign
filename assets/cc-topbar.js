@@ -6,6 +6,27 @@
   var bar = document.querySelector('.cct');
   if (!bar) return;
 
+  /* ------------------------------------------------------------ theme and language, kept in this browser
+     ?theme=dark and ?lang=en open a page that way without changing the saved choice. */
+  var root = document.documentElement, ask = new URLSearchParams(location.search), night = window.matchMedia('(prefers-color-scheme: dark)');
+  function pref(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  var theme = ask.get('theme') || pref('ccTheme') || 'light', lang = ask.get('lang') || pref('ccLang') || 'ar';
+  function paintTheme() { root.classList.toggle('dark', theme === 'dark' || (theme === 'auto' && night.matches)); }
+  night.addEventListener('change', paintTheme);
+  paintTheme();
+  [['المظهر', ['light', 'dark', 'auto'], theme], ['اللغة', ['ar', 'en'], lang]].forEach(function (g, gi) {
+    var box = bar.querySelector('[role="radiogroup"][aria-label="' + g[0] + '"]'); if (!box) return;
+    box.querySelectorAll('[role="radio"]').forEach(function (b, i) {
+      b.setAttribute('aria-checked', String(g[1][i] === g[2]));
+      b.addEventListener('click', function () {
+        if (!gi) { theme = g[1][i]; pref('ccTheme', theme); paintTheme(); return; }
+        if (g[1][i] === lang) return;
+        pref('ccLang', g[1][i]); ask.delete('lang'); location.search = ask.toString(); if (!location.search) location.reload();
+      });
+    });
+  });
+  if (lang === 'en') { var en = document.createElement('script'); en.src = 'assets/cc-en.js'; document.head.appendChild(en); }
+
   /* ------------------------------------------------------------ popovers */
   var pops = [];
   function popover(btn, pop) {

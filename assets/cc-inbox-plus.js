@@ -140,7 +140,7 @@
   }
 
   /* ========================================================== ClickERP: sample records */
-  var ERP = { on: load('cciErp', true), show: load('cciErpShow', { cv: true, contracts: true, money: true, requests: true }) };
+  var ERP = { on: load('cciErp', true), st: 'ok', show: load('cciErpShow', { cv: true, contracts: true, money: true, requests: true }) };
   var STAGES = ['عقد جديد', 'توثيق عقد مساند', 'تحت الإجراء لدى الدولة المصدرة', 'قيد إصدار التأشيرة', 'بانتظار تأكيد الرحلة', 'الرحلة مؤكدة', 'مكتمل'];
   var CVS = [
     { id: 'W-318', n: 'Grace Villanueva', i: 'GV', nat: 'الفلبين', job: 'عاملة منزلية', age: 31, exp: 5, rel: 'مسيحية', lang: 'العربية والإنجليزية', sal: 1500, price: 14500, was: 'الرياض وجدة' },
@@ -211,7 +211,11 @@
       }
     });
   }
-  function erpPaint() { var s = document.querySelector('.cci-side-erp'); if (s) { s.classList.toggle('off', !ERP.on); s.querySelector('em').textContent = ERP.on ? 'متصل' : 'غير مربوط'; } A.rows.forEach(function (r) { if (r.cciConv && r.cciConv.cciErp) r.cciConv.cciErp(); }); }
+  var SAME = [['محمد العتيبي', 'C-1190', 'فرع الرياض', 'عقد استقدام سارٍ'], ['مؤسسة العتيبي للمقاولات', 'C-1264', 'فرع جدة', 'عقد تأجير منتهٍ']];
+  /** Design only: the answer ClickERP gives, picked from the preview strip. */
+  function erpState(k) { ERP.st = k; document.querySelectorAll('[data-erp-st]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-erp-st') === k)); }); erpPaint(); }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-erp-st]'); if (b) erpState(b.getAttribute('data-erp-st')); });
+  function erpPaint() { var s = document.querySelector('.cci-side-erp'); if (s) { var bad = ERP.on && ERP.st === 'down'; s.classList.toggle('off', !ERP.on); s.classList.toggle('down', bad); s.querySelector('em').textContent = !ERP.on ? 'غير مربوط' : bad ? 'لا يستجيب' : 'متصل'; } A.rows.forEach(function (r) { if (r.cciConv && r.cciConv.cciErp) r.cciConv.cciErp(); }); }
 
   /* ---------- a worker's CV as the customer receives it */
   function cvCard(c, price, parts) {
@@ -434,9 +438,26 @@
         }
       });
     }
-    function gate() { if (ERP.on) return true; linkDialog(); return false; }
+    function gate() {
+      if (!ERP.on) { linkDialog(); return false; }
+      if (ERP.st === 'ok') return true;
+      X.toast({ wait: 'جارٍ تحميل بيانات العميل من ClickERP', down: 'ClickERP لا يستجيب الآن. تابع المحادثة وأعد المحاولة بعد قليل', deny: 'حسابك لا يملك هذه الصلاحية في ClickERP', many: 'اختر العميل أولاً من تبويب ClickERP' }[ERP.st]);
+      if (ERP.st === 'many') X.tab('erp');
+      return false;
+    }
+    /** What the tab shows while ClickERP is not answering normally. The conversation itself never waits for it. */
+    function trouble() {
+      function box(i, t, d, b) { return '<div class="cci-erp0" role="status">' + ic(i) + '<b>' + t + '</b><p>' + d + '</p>' + (b || '') + '</div>'; }
+      if (ERP.st === 'wait') return '<div class="cci-skel" role="status" aria-label="جارٍ تحميل بيانات العميل من ClickERP"><i></i><i></i><i class="b"></i><i class="b"></i></div>';
+      if (ERP.st === 'down') return box('plug-zap', 'ClickERP لا يستجيب', 'المحادثة والإرسال يعملان كالمعتاد. آخر اتصال ناجح 10:32 ص.', '<button type="button" class="cci-btn" data-erp="retry">إعادة المحاولة</button>');
+      if (ERP.st === 'deny') return box('user-round', 'لا تملك صلاحية عرض ملف العميل', 'تُمنح الصلاحية من صفحة الصلاحيات في ClickERP، أو يكون العميل تابعاً لفرع آخر.', '<button type="button" class="cci-btn ghost" data-erp="ask">طلب الصلاحية من المدير</button>');
+      return '<div class="cci-pick"><b>الرقم مسجل لأكثر من عميل</b><p>اختر صاحب هذه المحادثة. يُحفظ الاختيار لها، ولا تُعرض أي بيانات قبله.</p>' + SAME.map(function (p, i) { return '<button type="button" class="cci-opt" data-erp="pick" data-id="' + i + '"><span><b>' + p[0] + '</b><small>' + ltr(p[1]) + ' · ' + p[2] + ' · ' + p[3] + '</small></span></button>'; }).join('') + '<button type="button" class="cci-link" data-erp="pick" data-id="none">ليس أياً منهم</button></div>';
+    }
     function erpAct(k, id) {
       if (k === 'link') { linkDialog(); return; }
+      if (k === 'retry') { erpState('wait'); setTimeout(function () { erpState('ok'); X.toast('عاد الاتصال بنظام ClickERP'); }, 1200); return; }
+      if (k === 'ask') { X.toast('أُرسل الطلب إلى مدير الحساب (للعرض فقط)'); return; }
+      if (k === 'pick') { ERP.st = 'ok'; if (id === 'none') row.cciClient = null; else { var p = SAME[+id], c = make(p[0], +id + 1); c.code = p[1]; c.branch = p[2]; row.cciClient = c; X.append('sys', '<span>اختير العميل ' + esc(c.name) + ' (' + c.code + ') لهذه المحادثة</span>'); } erpState('ok'); return; }
       if (!gate()) return;
       var cl = client(row), d = cl && cl.deals.filter(function (x) { return !id || x.id === id; })[0];
       if (k === 'cv') cvDialog(id);
@@ -451,12 +472,13 @@
       else compose(k === 'bill' ? billText(d) : dealText(d));
     }
     conv.cciErpAct = erpAct;
-    var kit = { dialog: dialog, close: closeDialog, rowName: A.rowName, newClient: function (name) { var c = make(name, 0); c.code = 'C-' + (1490 + num(row)); c.branch = 'فرع الرياض'; return c; }, uniq: function (k) { return CVS.map(function (c) { return c[k]; }).filter(function (n, i, a) { return a.indexOf(n) === i; }); }, erp: ERP, stages: STAGES, cvs: CVS, me: A.me, agent: A.agent, esc: esc, ltr: ltr, ic: ic, sar: sar, client: client, cvById: cvById, cvCard: cvCard, dealText: dealText, billText: billText, left: left, moneyOk: moneyOk, compose: compose, book: book, repaint: repaint };
+    var kit = { dialog: dialog, close: closeDialog, rowName: A.rowName, newClient: function (name) { var c = make(name, 0); c.code = 'C-' + (1490 + num(row)); c.branch = 'فرع الرياض'; return c; }, uniq: function (k) { return CVS.map(function (c) { return c[k]; }).filter(function (n, i, a) { return a.indexOf(n) === i; }); }, erp: ERP, stages: STAGES, cvs: CVS, me: A.me, agent: A.agent, esc: esc, ltr: ltr, ic: ic, sar: sar, client: function (r) { return ERP.st === 'ok' ? client(r) : undefined; }, cvById: cvById, cvCard: cvCard, dealText: dealText, billText: billText, left: left, moneyOk: moneyOk, compose: compose, book: book, repaint: repaint };
     var desk = wa ? window.CCI_DESK.conv(conv, row, X, kit) : null; kit.desk = desk;
     if (wa) window.CCI_AI.conv(conv, row, X, kit);
     window.CCI_VOICE.conv(conv, row, X, kit, wa);
     function pane() {
       var s = ERP.show, cl = client(row);
+      if (ERP.on && ERP.st !== 'ok') return trouble();
       if (!ERP.on) return '<div class="cci-erp0">' + ic('plug-zap') + '<b>لم يُربط ClickERP بعد</b><p>بعد الربط تظهر هنا بيانات العميل وعقوده وفواتيره، وتُشارك السير الذاتية من المحادثة مباشرة.</p><button type="button" class="cci-btn" data-erp="link">خطوات الربط</button></div>';
       var acts = '<div class="cci-erpa">' + (s.cv ? '<button type="button" data-erp="cv">' + ic('contact') + 'مشاركة سيرة ذاتية</button>' : '') + (s.requests ? '<button type="button" data-erp="request">' + ic('clipboard-list') + 'تسجيل طلب</button><button type="button" data-erp="complaint">' + ic('circle-alert') + 'تسجيل شكوى</button>' : '') + '<button type="button" data-erp="notify">' + ic('bell') + 'تنبيه موظف</button></div>';
       if (!cl) return '<div class="cci-erp0">' + ic('user-plus') + '<b>الرقم غير مسجل في ClickERP</b><p>سجّل طلبه ليُفتح له ملف، أو اربطه بعميل موجود.</p><button type="button" class="cci-btn" data-erp="match">ربط بعميل</button></div>' + acts;
@@ -481,9 +503,9 @@
     /** What the last customer message asks about, answered from ClickERP above the composer. */
     function hint() {
       var bar = $('.cci-erpbar'); if (!bar) return;
-      var ins = scroll.querySelectorAll('.cci-msg.in'), last = ins[ins.length - 1], t = last ? X.text(last) : '', cl = ERP.on && client(row), d = cl && cl.deals[0], s = ERP.show, c = [];
+      var ins = scroll.querySelectorAll('.cci-msg.in'), last = ins[ins.length - 1], t = last ? X.text(last) : '', cl = ERP.on && ERP.st === 'ok' && client(row), d = cl && cl.deals[0], s = ERP.show, c = [];
       var driver = /سائق/.test(t);
-      if (ERP.on && s.cv && /سير|سيرة|عاملة|سائق|طباخة/.test(t)) { var n = CVS.filter(function (x) { return !x.held && (!driver || x.job === 'سائق خاص'); }).length; c.push('<button type="button" data-erp="cv"' + (driver ? ' data-id="سائق خاص"' : '') + '>' + ic('contact') + (driver ? 'سير السائقين المتاحة' : 'السير الذاتية المتاحة') + '<b>' + n + '</b></button>'); }
+      if (ERP.on && ERP.st === 'ok' && s.cv && /سير|سيرة|عاملة|سائق|طباخة/.test(t)) { var n = CVS.filter(function (x) { return !x.held && (!driver || x.job === 'سائق خاص'); }).length; c.push('<button type="button" data-erp="cv"' + (driver ? ' data-id="سائق خاص"' : '') + '>' + ic('contact') + (driver ? 'سير السائقين المتاحة' : 'السير الذاتية المتاحة') + '<b>' + n + '</b></button>'); }
       if (d && moneyOk() && /باقي|متبقي|مبلغ|فاتور|سداد|دفع/.test(t)) { var o = cl.deals.filter(left)[0] || d; c.push('<button type="button" data-erp="bill" data-id="' + o.id + '">' + ic('credit-card') + 'المتبقي<b>' + sar(left(o)) + '</b></button>'); }
       if (d && s.contracts && /عقد|تأشيرة|مساند/.test(t)) c.push('<button type="button" data-erp="deal" data-id="' + d.id + '">' + ic('file-text') + d.id + '<b>' + dealState(d) + '</b></button>');
       var after = last && [].some.call(scroll.querySelectorAll('.cci-msg.out'), function (m) { return last.compareDocumentPosition(m) & 4; });

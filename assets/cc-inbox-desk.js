@@ -10,6 +10,11 @@
   var KINDS = { recruit: 'استقدام', rent: 'تأجير', move: 'نقل خدمات' };
   var TINT = ['#DCE6F5', '#E3EFE8', '#F3E9DC', '#E9E4F4', '#DDEEF1'], no = 604, cno = 318;
 
+  /* rental packages come from ClickERP (form_options, form=order); these are samples */
+  var PKGS = [['شهر', 2400, 'تجدد شهرياً'], ['3 أشهر', 6900, 'توفير 300 ر.س'], ['6 أشهر', 13200, 'توفير 1,200 ر.س'], ['سنة', 25200, 'توفير 3,600 ر.س']];
+  function digits(v) { return v.replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/\D/g, ''); }
+  function isId(v) { return /^[12]\d{9}$/.test(v); }
+
   /* ---------------------------------------------------------- samples: what ClickERP knows about some customers */
   function seed(cl, i) {
     cl.al = []; cl.cmp = [];
@@ -67,7 +72,7 @@
     var esc = K.esc, ic = K.ic, strip = document.createElement('div'), shut = {}, D = {};
     strip.className = 'cci-desk'; strip.hidden = true;
     el.querySelector('.cci-scrollwrap').before(strip);
-    function cl() { return K.erp.on ? K.client(row) : undefined; }
+    function cl() { return K.erp.on && K.erp.st === 'ok' ? K.client(row) : undefined; }
     function sys(t) { X.append('sys', '<span>' + t + '</span>'); }
     function done(a) { var c = cl(); c.al = c.al.filter(function (x) { return x !== a; }); refresh(); }
     function refresh() { el.cciErp(); K.repaint(); }
@@ -98,25 +103,40 @@
       K.dialog({
         title: 'تسجيل طلب جديد', sub: c ? 'في ملف ' + esc(c.name) + ' · ' + c.code : 'عميل جديد، وسيُفتح له ملف في ClickERP', wide: true,
         body: '<div class="cci-form2">' + seg([['recruit', 'استقدام'], ['rent', 'تأجير'], ['move', 'نقل خدمات']], kind, 'نوع الطلب') +
-          (c ? '' : fld('اسم العميل', '<input type="text" data-name autocomplete="off" value="' + (isNum ? '' : esc(nm)) + '" placeholder="الاسم كما في الهوية">') + fld('رقم الجوال', '<input type="text" value="' + (isNum ? esc(nm) : 'رقم هذه المحادثة') + '"' + (isNum ? ' dir="ltr"' : '') + ' readonly>')) +
-          fld('المهنة', '<select data-job>' + opts(jobs, pre.job) + '</select>') + fld('الجنسية', '<select data-nat><option value="">أي جنسية</option>' + opts(nats, pre.nat) + '</select>') +
-          fld('مدة التأجير', '<select data-dur>' + opts(['شهر', '3 أشهر', '6 أشهر', 'سنة']) + '</select>', 'k-rent') + fld('تاريخ البداية', '<input type="date" data-from value="2027-01-03">', 'k-rent') +
-          fld('مدة التجربة', '<select data-try>' + opts(['7 أيام', '3 أيام', '14 يوماً', 'دون تجربة']) + '</select>', 'k-move') +
-          fld('السيرة الذاتية', '<select data-cv></select>') + fld('المسؤول', '<select data-o>' + opts([K.me].concat(STAFF, TEAMS)) + '</select>') +
-          fld('ملاحظات', '<textarea rows="2" data-note>' + esc(pre.note || '') + '</textarea>', 'full') + '</div>',
+          (c ? '' : fld('اسم العميل', '<input type="text" data-name autocomplete="off" value="' + (isNum ? '' : esc(nm)) + '" placeholder="الاسم كما في الهوية">') + fld('رقم الجوال', '<input type="text" value="' + (isNum ? esc(nm) : 'رقم هذه المحادثة') + '"' + (isNum ? ' dir="ltr"' : '') + ' readonly>') +
+            fld('رقم الهوية أو الإقامة', '<input type="text" data-nid inputmode="numeric" maxlength="10" dir="ltr" autocomplete="off" placeholder="1xxxxxxxxx"><small data-nid-m>يطلبه ClickERP لفتح ملف العميل</small>') +
+            fld('الجنسية', '<select data-cnat>' + opts(['السعودية', 'مصر', 'اليمن', 'الأردن', 'السودان', 'سوريا', 'أخرى']) + '</select>') +
+            fld('تاريخ الميلاد', '<input type="date" data-birth>', 'k-res') + fld('انتهاء الإقامة', '<input type="date" data-resexp>', 'k-res') + '<hr class="full">') +
+          fld('المهنة', '<select data-job>' + opts(jobs, pre.job) + '</select>') + fld('جنسية العاملة', '<select data-nat><option value="">أي جنسية</option>' + opts(nats, pre.nat) + '</select>') +
+          fld('باقة التأجير', '<select data-pkg>' + PKGS.map(function (p, i) { return '<option value="' + i + '">' + p[0] + ' · ' + p[1].toLocaleString('en') + ' ر.س</option>'; }).join('') + '</select><small data-pkg-m></small>', 'k-rent') + fld('تاريخ البداية', '<input type="date" data-from value="2027-01-03">', 'k-rent') +
+          fld('بداية التجربة', '<input type="date" data-trs value="2027-01-03">', 'k-move') + fld('مدة التجربة', '<select data-try>' + opts(['7 أيام', '3 أيام', '14 يوماً', '30 يوماً']) + '</select>', 'k-move') +
+          fld('قيمة النقل (ر.س)', '<input type="text" data-val inputmode="numeric" dir="ltr" placeholder="0">', 'k-move') + fld('المدفوع الآن (ر.س)', '<input type="text" data-paid inputmode="numeric" dir="ltr" value="0"><small data-paid-m></small>', 'k-move') +
+          fld('طريقة الدفع', '<select data-pay>' + opts(['تُسدد لاحقاً', 'نقداً', 'مدى', 'تحويل بنكي', 'تابي', 'تمارا']) + '</select>', 'k-move') + fld('صاحب العمل الحالي (اختياري)', '<input type="text" data-from-n autocomplete="off">', 'k-move') +
+          '<label class="cci-fld"><span data-cv-l>السيرة الذاتية</span><select data-cv></select><small data-cv-m></small></label>' + fld('المسؤول', '<select data-o>' + opts([K.me].concat(STAFF, TEAMS)) + '</select>') +
+          fld('ملاحظات', '<textarea rows="2" data-note>' + esc(pre.note || '') + '</textarea>', 'full') + '</div><p class="cci-err" data-err role="alert" hidden></p>',
         foot: '<label class="cci-tg in cci-hint"><input type="checkbox" role="switch" data-tell checked><span>تجهيز رسالة للعميل برقم الطلب</span></label><button type="button" class="cci-btn" data-go>تسجيل الطلب</button>',
         on: function (m) {
           function paint() {
             m.querySelectorAll('.k-rent').forEach(function (f) { f.hidden = kind !== 'rent'; }); m.querySelectorAll('.k-move').forEach(function (f) { f.hidden = kind !== 'move'; });
+            var cn = m.querySelector('[data-cnat]'); m.querySelectorAll('.k-res').forEach(function (f) { f.hidden = !cn || cn.value === 'السعودية'; });
+            var pk = PKGS[+val(m, '[data-pkg]')]; m.querySelector('[data-pkg-m]').textContent = pk[2];
+            m.querySelector('[data-cv-m]').textContent = kind === 'recruit' ? 'دون سيرة يُحفظ كطلب مبدئي، ولا تُحجز عاملة' : '';
+            m.querySelector('[data-cv-l]').textContent = kind === 'recruit' ? 'السيرة الذاتية' : 'العاملة';
             var j = val(m, '[data-job]'), n = val(m, '[data-nat]'), s = m.querySelector('[data-cv]'), old = s.value || pre.cv;
             s.innerHTML = '<option value="">تُحدد لاحقاً</option>' + K.cvs.filter(function (v) { return !v.held && v.job === j && (!n || v.nat === n); }).map(function (v) { return '<option value="' + v.id + '"' + (v.id === old ? ' selected' : '') + '>' + v.id + ' · ' + esc(v.n) + '</option>'; }).join('');
           }
           segOn(m, function (v) { kind = v; paint(); });
-          m.addEventListener('change', function (e) { if (e.target.matches('[data-job], [data-nat]')) paint(); });
+          m.addEventListener('change', function (e) { if (e.target.matches('[data-job], [data-nat], [data-pkg], [data-cnat]')) paint(); });
+          m.addEventListener('input', function (e) { e.target.classList.remove('bad'); if (e.target.matches('[data-nid], [data-val], [data-paid]')) e.target.value = digits(e.target.value);
+            var l = +val(m, '[data-val]') - +val(m, '[data-paid]'); m.querySelector('[data-paid-m]').textContent = l > 0 ? 'المتبقي ' + l.toLocaleString('en') + ' ر.س' : l < 0 ? 'أكبر من قيمة النقل' : ''; });
           m.querySelector('[data-go]').addEventListener('click', function () {
-            var ni = m.querySelector('[data-name]'); if (ni && !ni.value.trim()) { ni.classList.add('bad'); ni.focus(); return; }
+            var ni = m.querySelector('[data-name]'), bad = [];
+            function need(s, ok) { var x = m.querySelector(s); if (!x || x.closest('.cci-fld').hidden) return; var good = ok ? ok(x.value.trim()) : !!x.value.trim(); x.classList.toggle('bad', !good); x.setAttribute('aria-invalid', String(!good)); if (!good) bad.push(x); }
+            need('[data-name]'); need('[data-nid]', isId); need('[data-birth]'); need('[data-resexp]'); need('[data-trs]'); need('[data-val]', function (v) { return +v > 0; }); need('[data-paid]', function (v) { return v !== '' && +v <= +val(m, '[data-val]'); });
+            if (kind !== 'recruit') need('[data-cv]');
+            var er = m.querySelector('[data-err]'); er.hidden = !bad.length; if (bad.length) { er.textContent = bad.length === 1 ? 'أكمل الحقل المحدد ليُقبل الطلب في ClickERP.' : 'أكمل الحقول المحددة (' + bad.length + ') ليُقبل الطلب في ClickERP.'; bad[0].focus(); return; }
             var tell = m.querySelector('[data-tell]').checked, o = { kind: kind, name: ni && ni.value.trim(), job: val(m, '[data-job]'), nat: val(m, '[data-nat]'), cv: val(m, '[data-cv]'), owner: val(m, '[data-o]'), note: val(m, '[data-note]'),
-              more: kind === 'rent' ? 'لمدة ' + val(m, '[data-dur]') : kind === 'move' && val(m, '[data-try]') !== 'دون تجربة' ? 'تجربة ' + val(m, '[data-try]') : '' };
+              more: kind === 'rent' ? 'باقة ' + PKGS[+val(m, '[data-pkg]')][0] : kind === 'move' ? 'تجربة ' + val(m, '[data-try]') + ' · قيمة النقل ' + (+val(m, '[data-val]')).toLocaleString('en') + ' ر.س' : '' };
             K.close(); var id = saveOrder(o); if (pre.done) pre.done();
             if (tell) K.compose('سجّلنا طلب ' + KINDS[kind] + ' برقم ' + id + '. سيتواصل معكم المسؤول لاستكمال الإجراءات.'); else X.toast('سُجل الطلب في ClickERP');
           });

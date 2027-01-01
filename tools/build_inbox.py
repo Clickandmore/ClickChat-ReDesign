@@ -367,7 +367,7 @@ def list_extras():
             + it('image', 'مظهر الدردشة', 'data-list-act="look"')
             + it('eye', 'حالات المعاينة', 'data-list-act="demo"')
             + link('zap', 'الردود السريعة', 'inbox__canned-replies.html')
-            + link('tag', 'إدارة الوسوم', 'inbox__labels.html')
+            + link('tag', 'إدارة التصنيفات', 'inbox__labels.html')
             + link('users', 'الأقسام والتوجيه', 'inbox__routing.html') + '</div>'
             '<div class="cci-rmenu cci-lmenu" data-lmenu="filter" role="menu" aria-label="فلترة" hidden><p class="cci-pop-h">التصنيفات</p><div data-cat-list></div>'  # filled by cc-inbox-plus.js
             '<hr><p class="cci-pop-h">الأقسام</p>'
@@ -398,7 +398,7 @@ def side_bar(s):
     for title, label, _ in CHANNELS[1:]:
         m = re.search(r'<button type="button" title="' + title + r'"[^>]*>(?:<span[^>]*></span>)?(<svg.*?</svg>)</button>', s, flags=re.S)
         chans.append(item(m.group(1), label, f'data-side-ch="{label}"'))
-    tools = [('zap', 'الردود السريعة', 'الردود', 'inbox__canned-replies.html'), ('tag', 'إدارة الوسوم', 'الوسوم', 'inbox__labels.html'),
+    tools = [('zap', 'الردود السريعة', 'الردود', 'inbox__canned-replies.html'), ('tag', 'إدارة التصنيفات', 'التصنيفات', 'inbox__labels.html'),
              ('users', 'الأقسام والتوجيه', 'الأقسام', 'inbox__routing.html')]
     return ('<!--cci:side--><nav class="cci-side" aria-label="شريط المحادثات">'
             '<div class="cci-side-h"><b>العرض</b>'
@@ -418,11 +418,16 @@ SCENES = [('admin', 'مدير · 3 أرقام'), ('many', 'مدير · 8 أرق�
 
 
 
+ERP_STATES = [('ok', 'يعمل'), ('wait', 'جارٍ التحميل'), ('down', 'لا يستجيب'), ('deny', 'دون صلاحية'), ('many', 'أكثر من عميل')]
+
+
 def scenes(s):
     """Design-only strip: the same inbox for a manager, a one-number account and an employee limited to one number."""
     s = re.sub(r'<!--cci:scene-->.*?<!--/cci:scene-->', '', s, flags=re.S)
     strip = ('<!--cci:scene--><div class="cci-scene" role="group" aria-label="معاينة الأرقام والصلاحيات"><span>معاينة (للعرض فقط):</span>'
-             + ''.join(f'<button type="button" data-scene="{k}" aria-pressed="false">{t}</button>' for k, t in SCENES) + '</div><!--/cci:scene-->')
+             + ''.join(f'<button type="button" data-scene="{k}" aria-pressed="false">{t}</button>' for k, t in SCENES)
+             + '<span class="sep">ClickERP:</span>'
+             + ''.join(f'<button type="button" data-erp-st="{k}" aria-pressed="{"true" if k == "ok" else "false"}">{t}</button>' for k, t in ERP_STATES) + '</div><!--/cci:scene-->')
     j = s.index('<div class="cci wa flex')
     return s[:j] + strip + s[j:]
 
@@ -1222,5 +1227,5 @@ if __name__ == '__main__':
                 'window.CCI_VIEWS = ' + json.dumps(views, ensure_ascii=False) + ';\n')
     h = head()
     for path, page in ((SRC, s), (OUT, conv), (os.path.join(ROOT, WEB_HREF), web)):
-        open(path, 'w', encoding='utf-8').write(page.replace('</head>', h + '</head>', 1))
+        open(path, 'w', encoding='utf-8').write(page.replace('إدارة الوسوم', 'إدارة التصنيفات').replace('</head>', h + '</head>', 1))
     print('ok: inbox.html, inbox__conversation.html, inbox__webchat.html, assets/' + VIEWS)

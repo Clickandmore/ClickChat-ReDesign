@@ -539,3 +539,9 @@ button.pv-card { cursor: pointer; }
 .ccw-act .ccw-code { align-items: flex-start; }
 .ccw-act .ccw-code code { white-space: pre; overflow-x: auto; text-align: left; }
 .pv-actbtn { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 3; padding: 10px 20px; border: 0; border-radius: 10px; background: #0B1B3A; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 0 0 4px rgba(18,201,155,.35); }
+/* The previews show the customer's own site, which stays light whatever the theme of the app. A chat panel set to dark keeps its own colours (.pv-dark). */
+.dark .pv-site, .dark .pv-chat, .dark .pv-bubble { --w-ink: #1f2a40; --w-body: #3a465c; --w-muted: #5D6C85; --w-line: #E3E8EF; --w-line-2: #EEF2F6; --w-mist: #F5F8FB; }
+.dark .pv-chat .pv-body { background: #F5F8FB; }
+.dark .pv-dark .pv-chat .pv-body, .dark .pv-dark .pv-body { background: #0b1222; }
+.dark .ccv-tabs a[aria-current] { color: #fff; border-color: #7DA2E0; }
+.dark .ccw-note a { color: #A9C4F0; }
