@@ -21,7 +21,7 @@
   function I(n) { return P[n] ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ccw-i" aria-hidden="true">' + P[n] + '</svg>' : V.icon(n, 'ccw-i'); }
 
   function get(k) { return k.split('.').reduce(function (o, x) { return o[x]; }, S); }
-  function put(k, v) { var a = k.split('.'), l = a.pop(), o = a.reduce(function (o, x) { return o[x]; }, S); o[l] = typeof o[l] === 'number' ? +v : v; }
+  function put(k, v) { var a = k.split('.'), l = a.pop(), o = a.reduce(function (o, x) { return o[x]; }, S); o[l] = typeof o[l] === 'number' ? +v : typeof o[l] === 'boolean' ? String(v) === 'true' : v; }
   var H = {
     card: function (t, d, b) { return '<section class="ccw-card"><header><h3>' + t + '</h3>' + (d ? '<p>' + d + '</p>' : '') + '</header>' + b + '</section>'; },
     row: function (l, c, h) { return '<div class="ccw-row"><div class="ccw-row-l"><span>' + l + '</span>' + (h ? '<small>' + h + '</small>' : '') + '</div><div class="ccw-row-c">' + c + '</div></div>'; },
@@ -57,7 +57,7 @@
   function fresh() { return BACKS.filter(function (b) { return b.st === 'new'; }).length; }
 
   /* ------------------------------------------------------------------ tabs */
-  var TABS = [['places', 'أماكن الظهور'], ['persona', 'الصوت والأسلوب'], ['erp', 'المعلومات وClickERP'], ['human', 'التحويل والخصوصية'], ['limits', 'الحدود والاستهلاك'], ['calls', 'المكالمات'], ['callbacks', 'طلبات الاتصال']];
+  var TABS = [['places', 'أماكن الظهور'], ['invite', 'دعوة العميل'], ['persona', 'الصوت والأسلوب'], ['erp', 'المعلومات وClickERP'], ['human', 'التحويل والخصوصية'], ['limits', 'الحدود والاستهلاك'], ['calls', 'المكالمات'], ['callbacks', 'طلبات الاتصال']];
   var VIEWS = [['site', 'الموقع'], ['chat', 'الدردشة'], ['wa', 'واتساب'], ['page', 'المكالمة']];
   var B = {};
 
@@ -68,13 +68,25 @@
         row('إتاحته في الدردشة', toggle('places.chat.on')) + (c.on ? '<div class="ccv-tools">' + item('places.chat.home', 'في الصفحة الرئيسية للدردشة', 'بطاقة «تحدث مع المساعد» تحت بطاقة بدء المحادثة.') +
           item('places.chat.composer', 'زر بجانب خانة الكتابة', 'يبدأ المكالمة في أي وقت من المحادثة.') + item('places.chat.offer', 'دعوة من الموظف', 'يرسل الموظف دعوة من صندوق الوارد، فتظهر للعميل بطاقة يضغطها ليتحدث.') + '</div>' : '')) +
       card('في واتساب', 'تصل العميل رسالة فيها زر يفتح صفحة المكالمة في المتصفح، دون تثبيت أي تطبيق.',
-        row('إرسال رابط المكالمة', toggle('places.wa.on')) + (w.on ? row('نص الرسالة', area('places.wa.msg', 3)) +
-          row('صلاحية الرابط', select('places.wa.hours', [['1', 'ساعة'], ['24', '24 ساعة'], ['72', '3 أيام']]), 'الرابط خاص بالمحادثة، ولا يكشف بيانات العميل. تُعرض بيانات العقد بعد رمز التحقق فقط.') +
-          row('لمكالمة واحدة', toggle('places.wa.once'), 'يتوقف الرابط بعد انتهاء المكالمة.') +
-          row('عندما يطلب العميل مكالمة', toggle('places.wa.ask'), 'إذا كتب «أبغى مكالمة»، أرسل له مساعد الدردشة الرابط مباشرة.') +
-          row('إرسال تلقائي خارج أوقات العمل', toggle('places.wa.auto'), 'يعرض الرد الآلي الرابط على من يراسلكم خارج الدوام.') +
-          note('خلال 24 ساعة من آخر رسالة للعميل تُرسل الدعوة رسالة عادية، وبعدها بقالب معتمد. والأرقام المربوطة برمز QR ترسلها في أي وقت دون قالب.') : '')) +
+        row('إرسال رابط المكالمة', toggle('places.wa.on')) + (w.on ? '<div class="ccw-mi"><div><b>تفاصيل الدعوة</b><small>نص الرسالة والرابط والتذكير وما يحدث بعد المكالمة.</small></div><button type="button" class="ccw-btn sm" data-go="invite">فتح</button></div>' : '')) +
       card('مكالمة من داخل واتساب نفسه', 'يتصل العميل من زر الاتصال في واتساب ويرد المساعد مباشرة.', note('مرحلة لاحقة. تتطلب خدمة الاتصال من واتساب للأعمال، وهي للأرقام الرسمية من ميتا ولا تعمل مع أرقام QR.'));
+  };
+
+  B.invite = function () {
+    var v = S.inv, w = S.places.wa;
+    function fixed(t, d) { return '<div class="ccw-mi"><div><b>' + t + '</b><small>' + d + '</small></div><span class="ccv-res">دائماً</span></div>'; }
+    function tpl(t, d) { return '<div class="ccw-mi"><div><b>' + t + '</b><small>' + d + '</small></div><span class="ccv-res">يحتاج إلى اعتماد ميتا</span></div>'; }
+    return card('أين تصل الدعوة؟', '', '<div class="ccv-tools">' + item('places.wa.on', 'في واتساب', 'رسالة فيها زر يفتح المكالمة في المتصفح.') + item('places.chat.offer', 'في دردشة الموقع', 'بطاقة يضغطها الزائر فيتحدث من مكانه.') + '</div>' + (S.places.chat.offer && !S.places.chat.on ? note('المساعد الصوتي متوقف في دردشة الموقع، فلن تظهر الدعوة فيها.', true) : '')) +
+      card('متى تُرسل؟', '', row('من يرسلها من الفريق', select('inv.who', [['all', 'كل الموظفين'], ['own', 'الموظف المسندة إليه المحادثة'], ['admin', 'المديرون فقط']]), 'من زر + في المحادثة، ثم «دعوة المساعد».') +
+        '<div class="ccv-tools">' + item('places.wa.ask', 'عندما يطلب العميل مكالمة', 'إذا كتب «أبغى مكالمة»، أرسلها مساعد الدردشة مباشرة.') + item('places.wa.auto', 'تلقائياً خارج أوقات العمل', 'لمن يراسلكم خارج الدوام.') + '</div>' + (w.ask ? row('رد المساعد على طلب المكالمة', area('inv.ask', 2)) : '')) +
+      card('محتوى الدعوة', 'تتغير المعاينة أثناء الكتابة.', row('العنوان', input('inv.title', ' maxlength="40"')) + row('النص', area('places.wa.msg', 3)) + row('نص الزر', input('inv.btn', ' maxlength="20"'), 'حتى 20 حرفاً، وهو حد أزرار واتساب.') +
+        row('المواضيع', area('inv.topics', 2), 'يختار الموظف أحدها عند الإرسال. افصل بينها بفاصلة.') + row('إظهار التفاصيل للعميل', toggle('inv.details'), 'الموضوع والمدة وصلاحية الرابط.')) +
+      card('الرابط والتذكير', '', row('صلاحية الرابط', select('places.wa.hours', [['1', 'ساعة'], ['24', '24 ساعة'], ['72', '3 أيام']]), 'خاص بالمحادثة، ولا يكشف بيانات العميل.') + row('لمكالمة واحدة', toggle('places.wa.once'), 'يتوقف الرابط بعد انتهاء المكالمة.') +
+        row('إذا فتح رابطاً منتهياً', select('inv.renew', [['true', 'يطلب رابطاً جديداً بضغطة'], ['false', 'تظهر له رسالة انتهاء فقط']]) + '<a class="ccw-lnk" href="voice-call.html?old=1" target="_blank" rel="noopener">' + I('ext') + 'عرض الصفحة التي يراها</a>') + row('تذكير إذا لم يفتحه', select('inv.remind', [['0', 'بدون تذكير'], ['1', 'بعد ساعة'], ['3', 'بعد 3 ساعات']]), 'مرة واحدة فقط.') + (v.remind !== '0' ? row('نص التذكير', area('inv.remindMsg', 2)) : '')) +
+      card('بعد المكالمة', '', '<div class="ccv-tools">' + item('inv.after', 'رسالة شكر للعميل', 'إذا طلب اتصالاً من موظف، ذُكر فيها الموعد الذي اختاره.') + '</div>' + (v.after ? row('نص الرسالة', area('inv.afterMsg', 2)) : '') +
+        '<div class="ccv-tools">' + fixed('بطاقة للفريق داخل المحادثة', 'الحالة والمدة والملخص والتحقق وبيانات ClickERP وطلب الاتصال.') + '</div>') +
+      card('بعد 24 ساعة من آخر رسالة للعميل', 'الرقم الرسمي لا يرسل حينها إلا قالباً معتمداً. وأرقام QR ترسل في أي وقت دون قالب.', '<div class="ccv-tools">' + tpl('دعوة إلى مكالمة', 'العنوان والنص والزر كما في الأعلى.') + tpl('متابعة المحادثة', 'عند تسليمها إلى المساعد الكتابي.') + '</div><a class="ccw-lnk" href="whatsapp__templates.html">' + I('ext') + 'قوالب واتساب</a>') +
+      card('عند تسليم المحادثة إلى المساعد الكتابي', 'الخيار الثاني في «دعوة المساعد».', row('ما يصل العميل', area('inv.hand', 3)) + '<a class="ccw-lnk" href="ai__chat.html">' + I('ext') + 'إعداد مساعد الدردشة</a>');
   };
 
   var VOICES = [['calm', 'هادئ', 'مناسب لخدمة العملاء'], ['warm', 'ودود', 'مناسب للترحيب والمبيعات'], ['firm', 'رسمي', 'مناسب للجهات الرسمية'], ['clear', 'واضح', 'مناسب لكبار السن']];
@@ -151,14 +163,14 @@
     return '<div class="pv-chat ccv-chat"><div class="pv-head" style="background:' + PAINT + '"><span class="pv-av logo">C</span><div class="pv-ht"><b>كليك آند مور</b><small><i class="on"></i>متصل الآن</small></div><button type="button" class="pv-hb" data-act="shut" aria-label="إغلاق">' + I('x') + '</button></div><div class="pv-body">' +
       (on && c.home ? '<button type="button" class="pv-card pv-start" data-vc-open><div><b>تحدث مع المساعد</b><small>مكالمة صوتية، يجيب فوراً</small></div><span class="pv-go" style="background:' + COL + '">' + V.icon('voice') + '</span></button>' : '') +
       '<div class="pv-m me" style="background:' + COL + '">أبغى أعرف وين وصل عقدي</div><div class="pv-m">أهلاً بكم. يمكنكم معرفة مرحلة العقد الآن بالتحدث مع المساعد الصوتي.</div>' +
-      (on && c.offer ? '<div class="ccv-inv">دعاكم عبدالمنعم إلى مكالمة مع ' + esc(S.persona.name) + '<button type="button" data-vc-open style="background:' + PAINT + '">' + V.icon('voice') + 'ابدأ المكالمة</button></div>' : '') + ended() +
+      (on && c.offer ? '<div class="ccv-inv">' + V.invite(S, { text: S.places.wa.msg, topic: V.topics(S)[0] }) + '</div>' : '') + ended() +
       '</div><div class="pv-comp"><input placeholder="اكتب رسالتك…" aria-label="رسالة" disabled>' + (on && c.composer ? '<button type="button" class="ccv-mic" data-vc-open aria-label="التحدث مع المساعد" title="التحدث مع المساعد">' + V.icon('voice') + '</button>' : '') + '<span class="pv-send" style="background:' + COL + '">' + I('send') + '</span></div></div>';
   }
   function wa() {
     var on = S.on && S.places.wa.on;
     return '<div class="ccv-wa"><header><span>C</span><div><b>كليك آند مور</b><small>حساب أعمال</small></div></header><div><div class="m me">السلام عليكم، أبغى أستفسر عن عقدي<small>10:38 ص</small></div>' +
-      (on ? '<div class="m">' + esc(S.places.wa.msg) + '<small>10:39 ص</small><button type="button" data-vc-open>' + V.icon('voice') + 'التحدث مع المساعد</button></div>' : '<div class="m">وعليكم السلام، أهلاً بكم. سيرد عليكم أحد موظفينا قريباً.<small>10:39 ص</small></div>') +
-      (last ? '<div class="m">شكراً لتواصلكم. ملخص المكالمة: ' + esc(last.callback ? 'سيتصل بكم أحد موظفينا، ' + last.callback.when + '.' : 'أجاب المساعد عن أسئلتكم. راسلونا هنا لأي استفسار.') + '<small>الآن</small></div>' : '') + '</div><footer>مراسلة</footer></div>';
+      (on ? '<div class="m">' + V.invite(S, { text: S.places.wa.msg, topic: V.topics(S)[0], wa: true }) + '<small>10:39 ص</small></div>' : '<div class="m">وعليكم السلام، أهلاً بكم. سيرد عليكم أحد موظفينا قريباً.<small>10:39 ص</small></div>') +
+      (last && S.inv.after ? '<div class="m">' + esc(V.after(S, last)) + '<small>الآن</small></div>' : '') + '</div><footer>مراسلة</footer></div>';
   }
   function preview() {
     var box = root.querySelector('[data-stage]'); if (!box) return;
@@ -194,7 +206,7 @@
   var tt; function toast(m) { var t = root.querySelector('[data-toast]'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, 2800); }
   function go(p) {
     if (!B[p]) return; page = p; history.replaceState(null, '', '#' + p);
-    var v = { persona: 'page', erp: 'page', human: 'page', places: 'site' }[p]; if (v && v !== view) { drop(); view = v; open = false; }
+    var v = { persona: 'page', erp: 'page', human: 'page', places: 'site', invite: 'wa' }[p]; if (v && v !== view) { drop(); view = v; open = false; }
     tabs(); body(); preview();
   }
   root.innerHTML = '<div class="ccw-top"><nav class="ccw-crumb" aria-label="مسار التنقل"><a href="ai.html">الذكاء الاصطناعي</a><span>›</span><b>المساعد الصوتي</b></nav><label class="ccv-state"><span data-state></span><span class="ccw-sw"><input type="checkbox" role="switch" data-k="on" aria-label="تشغيل المساعد الصوتي"><i></i></span></label>' +
@@ -202,7 +214,7 @@
     '<aside class="ccw-pv" aria-label="معاينة حية"><div class="ccw-pv-bar"><div class="ccw-pv-views" role="tablist">' + VIEWS.map(function (v) { return '<button type="button" role="tab" data-view="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div></div>' +
     '<div class="ccw-pv-opts"><select class="ccw-in" data-mode aria-label="حالة المكالمة" style="width:auto;height:32px;padding-block:0"><option value="">الحالة العادية</option><option value="denied">الميكروفون مرفوض</option><option value="full">انتهى الرصيد</option></select><button type="button" class="ccw-ib" data-act="reset" title="بدء المعاينة من جديد" aria-label="بدء المعاينة من جديد">' + I('refresh') + '</button></div>' +
     '<div data-stage></div><p class="ccw-pv-note" data-pnote></p></aside></div><div class="ccw-save" role="region" aria-label="حفظ التغييرات" data-save hidden><p>لديك تغييرات غير محفوظة</p><button type="button" class="ccw-btn" data-act="discard">تجاهل</button><button type="button" class="ccw-btn pri" data-act="save">حفظ التغييرات</button></div><div class="ccw-toast" role="status" aria-live="polite" data-toast hidden></div>';
-  tabs(); body(); if (/persona|erp|human/.test(page)) view = 'page'; preview(); bar();
+  tabs(); body(); if (/persona|erp|human/.test(page)) view = 'page'; if (page === 'invite') view = 'wa'; preview(); bar();
 
   /** Redraws the controls without losing the one in use. */
   function changed(again) {

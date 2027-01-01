@@ -277,12 +277,13 @@
 
     /* ---------- double click answers a message; files by drop or paste get a preview first */
     scroll.addEventListener('dblclick', function (e) {
-      var m = e.target.closest('.cci-msg'); if (!m || e.target.closest('button, a, audio') || picking) return;
+      var m = e.target.closest('.cci-msg'); if (!m || e.target.closest('button, a, audio') || picking || conv.classList.contains('is-watch')) return;
       var s = getSelection(); if (s) s.removeAllRanges(); X.reply(m);
     });
     function canWrite() { var c = $('.cci-composer'); return !!c && !c.hidden && !c.classList.contains('is-gone'); }
     conv.cciFiles = function (files) {
       var f = files[0]; if (!f) return;
+      if (conv.classList.contains('is-watch')) { X.toast('صلاحيتك على هذا الرقم متابعة فقط'); return; }
       if (!canWrite()) { X.toast('لا يمكن إرسال ملفات الآن. أرسل قالباً معتمداً أولاً'); return; }
       var img = /^image\//.test(f.type), url = img ? URL.createObjectURL(f) : '', kb = Math.max(1, Math.round(f.size / 1024));
       var file = '<span class="cci-file" data-brief="ملف · ' + esc(f.name) + '"><span>' + esc((f.name.split('.').pop() || 'FILE').slice(0, 4).toUpperCase()) + '</span><span><b>' + esc(f.name) + '</b><small>' + ltr(kb + ' KB') + '</small></span></span>';
@@ -537,8 +538,8 @@
   var TPL = [['ترحيب', 'أهلاً {1}، معك فريق {2}. يسعدنا خدمتك، كيف يمكننا مساعدتك؟'], ['متابعة عرض السعر', 'أهلاً {1}، نود متابعة عرض السعر المرسل إليك. هل لديك أي استفسار؟'],
     ['تذكير بموعد', 'أهلاً {1}، نذكرك بموعدك معنا غداً الساعة 11:00 صباحاً. للتأكيد يرجى الرد على هذه الرسالة.'], ['إشعار فاتورة', 'أهلاً {1}، صدرت فاتورتك الجديدة. يمكنك الرد هنا لأي استفسار بخصوصها.']];
   function newChat() {
-    var nums = A.agent() ? A.nums().slice(0, 1) : A.nums(), pick = null, t = 0;
-    var people = A.rows.filter(function (r) { return r.cciWa && A.mayOpen(r) && r.cciFolder !== 'deleted'; });
+    var nums = (A.agent() ? A.nums().slice(0, 1) : A.nums()).filter(function (n) { return A.mayReply(n.id); }), pick = null, t = 0;
+    var people = A.rows.filter(function (r) { return r.cciWa && A.mayOpen(r) && !A.watching(r) && r.cciFolder !== 'deleted'; });
     dialog({
       title: 'رسالة جديدة', sub: 'ابدأ محادثة واتساب مع عميل أو رقم جديد', wide: true,
       body: '<div class="cci-new"><div class="a"><label class="cci-fld"><span>إلى</span><input type="text" data-to autofocus autocomplete="off" placeholder="اسم العميل أو رقم الجوال" aria-label="اسم العميل أو رقم الجوال"></label><div class="cci-newl" role="listbox" aria-label="العملاء"></div></div>' +

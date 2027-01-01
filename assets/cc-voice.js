@@ -19,6 +19,11 @@
       chat: { on: true, home: true, composer: true, offer: true },
       wa: { on: true, hours: '24', once: true, ask: true, auto: false, msg: 'يسعدنا خدمتكم. يمكنكم التحدث الآن مع المساعد الصوتي، والسؤال عن الخدمات والأسعار وحالة العقد.' }
     },
+    inv: {
+      who: 'all', title: 'مكالمة مع المساعد الصوتي', btn: 'ابدأ المكالمة', topics: 'استفسار عام، حالة العقد، اختيار سيرة ذاتية، الأسعار والمستندات المطلوبة', details: true,
+      ask: 'بكل سرور. يمكنكم التحدث مع مساعدنا الصوتي الآن، دون تثبيت أي تطبيق.', remind: '3', remindMsg: 'نذكركم بأن مساعدنا الصوتي جاهز للتحدث معكم متى شئتم.', renew: true,
+      after: true, afterMsg: 'شكراً لتحدثكم معنا. يسعدنا الرد على أي استفسار آخر هنا.', hand: 'سيتابع معكم مساعدنا الآلي الآن، ويمكنكم طلب موظف في أي وقت. كيف يمكننا خدمتكم؟'
+    },
     persona: { name: 'مساعد كليك', voice: 'calm', speak: 'formal', langs: true, pace: 'normal', hello: 'أهلاً بكم، أنا {الاسم}، مساعد آلي. كيف يمكنني خدمتكم؟' },
     know: { base: 'support', faqs: true, extra: '' },
     erp: { on: true, workers: true, prices: true, company: true, contract: true, requests: true },
@@ -272,6 +277,20 @@
         }).join('') + '</div>' + (p.look === 'inside' ? '' : H.row('النص على الزر', H.input(k + 'label', ' maxlength="18"')) + H.row('إبقاؤه خارج أوقات العمل', H.toggle(k + 'offline'), 'يجيب المساعد على مدار الساعة، ويسجل طلبات الاتصال لليوم التالي.')) : ''));
   }
 
-  window.CCV = { D: D, load: load, save: save, clone: clone, call: call, dock: dock, shows: shows, sitePlace: sitePlace, icon: I, esc: esc, ltr: ltr, clock: clock, ask: ASK, summary: summary,
+  /* ------------------------------------------------------------------ the invitation, the same in every place
+     o: { text, topic, wa, href } — with no href the button carries data-vc-open (the settings preview) */
+  var HOURS = { 1: 'ساعة واحدة', 24: '24 ساعة', 72: '3 أيام' };
+  function topics(S) { var t = S.inv.topics.split(/[,،\n]/).map(function (x) { return x.trim(); }).filter(Boolean); return t.length ? t : ['استفسار عام']; }
+  function valid(S) { return HOURS[S.places.wa.hours] + (S.places.wa.once ? '، ولمكالمة واحدة' : ''); }
+  function invite(S, o) {
+    function r(a, b) { return '<span><i>' + a + '</i>' + esc(b) + '</span>'; }
+    var b = I('voice') + esc(S.inv.btn);
+    return '<span class="vci"><span class="vci-t"><span>' + I('voice') + '</span>' + esc(S.inv.title) + '</span> <span class="vci-m">' + esc(o.text) + '</span>' +
+      (S.inv.details ? '<span class="vci-d">' + (o.topic ? r('الموضوع', o.topic) : '') + r('المدة', 'حتى ' + S.limits.max + (S.limits.max > 2 && S.limits.max < 11 ? ' دقائق' : ' دقيقة')) + (o.wa ? r('الرابط', 'صالح ' + valid(S)) : '') + '</span>' : '') +
+      (o.href ? '<a class="vci-b" href="' + esc(o.href) + '" target="_blank" rel="noopener">' + b + '</a>' : '<button type="button" class="vci-b" data-vc-open>' + b + '</button>') + '</span>';
+  }
+  function after(S, r) { return r.callback ? 'شكراً لتحدثكم معنا. سجّلنا طلبكم، وسيتصل بكم أحد موظفينا. الموعد: ' + r.callback.when + '.' : S.inv.afterMsg; }
+
+  window.CCV = { invite: invite, topics: topics, valid: valid, after: after, D: D, load: load, save: save, clone: clone, call: call, dock: dock, shows: shows, sitePlace: sitePlace, icon: I, esc: esc, ltr: ltr, clock: clock, ask: ASK, summary: summary,
     keepLast: function (r) { try { localStorage.setItem(LAST, JSON.stringify(r)); } catch (e) { /* private mode */ } }, LAST: LAST };
 })();

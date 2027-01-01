@@ -12,6 +12,11 @@
     });
   }
   if (window.speechSynthesis) speechSynthesis.getVoices();
+  if (q.get('old')) { // the link's time is over (settings: «إذا فتح رابطاً منتهياً»)
+    box.innerHTML = '<div class="vc"><div class="vc-c"><h2>انتهت صلاحية الرابط</h2><p>' + (S.inv.renew ? 'اطلبوا رابطاً جديداً، وسيصلكم في محادثة واتساب خلال لحظات.' : 'راسلونا في واتساب لنرسل لكم رابطاً جديداً.') + '</p>' + (S.inv.renew ? '<button type="button" class="vc-b" data-nw>طلب رابط جديد</button>' : '') + '</div></div>';
+    var nw = box.querySelector('[data-nw]'); if (nw) nw.addEventListener('click', function () { box.querySelector('.vc-c').innerHTML = '<h2>أُرسل الطلب</h2><p>سيصلكم الرابط الجديد في محادثتنا على واتساب.</p>'; });
+    return;
+  }
   try { localStorage.setItem('ccVoiceOpened', key + '|' + Date.now()); } catch (e) { /* private mode */ }
   open();
 })();

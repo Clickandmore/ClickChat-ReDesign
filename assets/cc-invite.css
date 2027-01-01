@@ -1,0 +1,14 @@
+/* The invitation to a voice call as the customer gets it (CCV.invite in cc-voice.js): inbox, settings preview, try-out. */
+.vci { display: block; width: 290px; max-width: 100%; font-size: 13.5px; line-height: 1.75; color: #1f2a40; }
+.vci > * { display: block; }
+.vci-t { display: flex; align-items: center; gap: 9px; padding-bottom: 8px; font-size: 14px; font-weight: 700; line-height: 1.5; }
+.vci-t > span { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: #2C4473; color: #fff; } .vci-t svg { width: 16px; height: 16px; }
+.vci-m { white-space: pre-line; }
+.vci-d { margin-top: 8px; padding: 7px 10px; border-radius: 9px; background: rgba(31, 42, 64, .055); font-size: 12.5px; }
+.vci-d > span { display: flex; gap: 8px; } .vci-d i { flex: none; width: 52px; font-style: normal; color: #5b6a82; }
+.vci .vci-b { display: flex; align-items: center; justify-content: center; gap: 7px; box-sizing: border-box; width: 100%; min-height: 40px; margin: 10px 0 2px; padding: 0 12px; border: 0; border-radius: 10px; background: #2C4473; color: #fff; font: inherit; font-size: 13.5px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.vci .vci-b:hover { background: #24395f; } .vci .vci-b svg { width: 16px; height: 16px; } .vci .vci-b:focus-visible { outline: 2px solid #2C4473; outline-offset: 2px; }
+.vci .vci-b[aria-disabled] { background: rgba(31, 42, 64, .1); color: #5b6a82; cursor: default; }
+/* the inbox bubble turns dark with the page; the phone previews stay light */
+.dark .cci-conv .vci { color: #eaf1f8; } .dark .cci-conv .vci-d { background: rgba(255, 255, 255, .09); } .dark .cci-conv .vci-d i { color: #b9c9d8; }
+.dark .cci-conv .vci-b[aria-disabled] { background: rgba(255, 255, 255, .1); color: #c3d0dd; }

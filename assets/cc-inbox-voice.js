@@ -7,29 +7,61 @@
 (function () {
   'use strict';
   var V = window.CCV, WHO = { me: 'العميل', bot: 'المساعد' };
-  var ABOUT = ['استفسار عام', 'حالة العقد', 'اختيار سيرة ذاتية', 'الأسعار والمستندات المطلوبة'];
   var SAMPLE = { secs: 134, verified: true, tools: ['مرحلة العقد'], callback: null, summary: 'تحقق من هويته، وعرف أن عقده في مرحلة إصدار التأشيرة.',
     lines: [['bot', 'أهلاً بكم، أنا مساعد كليك، مساعد آلي. كيف يمكنني خدمتكم؟'], ['me', 'وين وصل عقدي؟'], ['bot', 'لعرض بيانات العقد أحتاج إلى التحقق من هويتكم. اكتبوا رقم الجوال المسجل على الشاشة.'], ['bot', 'شكراً لكم، تم التحقق. عقد الاستقدام في مرحلة إصدار التأشيرة، وهي المرحلة الرابعة من سبع.']] };
 
   function conv(el, row, X, K, wa) {
-    var key = String(row.cciKey || 'web'), seen = 0;
+    var key = String(row.cciKey || 'web'), seen = 0, last = null; // last: the newest invitation, { bub, by, topic, st, at, r }
     function sys(t) { X.append('sys', '<span>' + t + '</span>'); }
 
     /** Who may be invited: the chat assistant takes over writing, the voice assistant gets a call link. */
     function radio(l) { return [].filter.call(el.querySelectorAll('.cci-pop [role="menuitemradio"]'), function (b) { return b.getAttribute('data-label') === l; })[0]; }
     function callOn(S) { return S.on && (wa ? S.places.wa.on : S.places.chat.on && S.places.chat.offer); }
-    /** The invitation in the conversation, with what the customer did with it. by: the assistant, when it sends the link itself. */
-    function send(text, o) {
-      o = o || {};
-      X.append('out', (o.tpl ? '<span class="cci-tplb">قالب · دعوة إلى مكالمة</span>' : o.bot ? '<span class="cci-from bot">المساعد الذكي</span>' : '') + '<span class="cci-vinv">' + K.esc(text) + '<a href="voice-call.html?from=' + (wa ? 'wa' : 'chat') + '&c=' + encodeURIComponent(key) + '" target="_blank" rel="noopener">' + K.ic('mic') + 'التحدث مع المساعد</a><small data-vst>لم يفتحها العميل بعد</small></span>');
+    function now() { return new Date().toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' }); }
+    function place(n) { var sc = el.querySelector('.cci-scroll'), ty = sc.querySelector('.cci-typing'); while (ty && ty.parentNode !== sc) ty = ty.parentNode; sc.insertBefore(n, ty); sc.scrollTop = sc.scrollHeight; } // above «typing…»
+    function close(v, t) { var b = v.bub && v.bub.querySelector('a.vci-b'); if (b) { b.removeAttribute('href'); b.setAttribute('aria-disabled', 'true'); b.textContent = t; } }
+    /** What the customer gets, and under it the team's own card that follows the call to its end. */
+    function bubble(text, o) {
+      var S = V.load();
+      X.append('out', (o.tpl ? '<span class="cci-tplb">قالب · دعوة إلى مكالمة</span>' : o.bot ? '<span class="cci-from bot">المساعد الذكي</span>' : '') + V.invite(S, { text: text, topic: o.topic, wa: wa, href: 'voice-call.html?from=' + (wa ? 'wa' : 'chat') + '&c=' + encodeURIComponent(key) }));
+      var all = el.querySelectorAll('.vci'); return all[all.length - 1];
     }
-    function status(t) { var all = el.querySelectorAll('[data-vst]'), x = all[all.length - 1]; if (x) { x.textContent = t; x.classList.add('ok'); } }
-    el.cciVoiceLink = function () { var S = V.load(); if (!callOn(S) || !S.places.wa.ask) return false; send('بكل سرور. اضغطوا الزر للتحدث مع مساعدنا الصوتي الآن، دون تثبيت أي تطبيق.', { bot: true }); return true; };
+    function send(text, o) {
+      var S = V.load(); if (last && last.st !== 'end') { close(last, 'حلّت محلها دعوة أحدث'); last.st = 'off'; panel(last); }
+      last = { bub: bubble(text, o), by: o.bot ? 'المساعد الذكي' : K.me, topic: o.topic || '', st: 'sent', at: { sent: now() }, valid: wa ? V.valid(S) : '', remind: wa ? S.inv.remind : '0' };
+      panel(last); place(last.el);
+    }
+    el.cciVoiceLink = function () { var S = V.load(); if (!callOn(S) || !S.places.wa.ask) return false; send(S.inv.ask, { bot: true }); return true; };
+
+    var ST = { sent: 'بانتظار العميل', open: 'فتحها العميل', end: 'انتهت', off: 'ملغاة' };
+    function panel(v) {
+      var r = v.r, cb = r && r.callback, d = v.el, rows = [];
+      if (!d) { d = v.el = document.createElement('div'); d.className = 'cci-ask cci-vdone'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'مكالمة مع المساعد الصوتي'); d.addEventListener('click', function (e) { act(v, e); }); }
+      function add(a, b) { if (b) rows.push('<div><dt>' + a + '</dt><dd>' + b + '</dd></div>'); }
+      function step(k, t, s) { return '<li' + (s ? ' class="ok"' : '') + '><b>' + t + '</b><small>' + (s || 'لم يحدث بعد') + '</small></li>'; }
+      if (r) { add('النتيجة', cb ? 'طلب اتصالاً من موظف' : r.lines.some(function (l) { return l[0] === 'me'; }) ? 'أجاب المساعد' : 'انتهت دون سؤال'); add('المدة', K.ltr(V.clock(r.secs))); }
+      add('الموضوع', K.esc(v.topic)); add('أرسل الدعوة', K.esc(v.by));
+      if (r) { add('التحقق من الهوية', r.verified ? 'تم برمز التحقق' : 'لم يتم'); add('من ClickERP', r.tools.length ? K.esc(r.tools.join('، ')) : 'لم تُستخدم بيانات'); }
+      else if (v.st !== 'off') { add('صلاحية الرابط', v.valid); add('التذكير', v.at.remind ? 'أُرسل ' + v.at.remind : v.remind !== '0' ? (v.remind === '1' ? 'بعد ساعة' : 'بعد 3 ساعات') + ' إن لم يفتحها' : ''); }
+      d.innerHTML = '<header>' + K.ic('mic') + '<span><b>مكالمة مع المساعد الصوتي</b><small>يراها فريقك فقط</small></span><em class="' + v.st + '">' + ST[v.st] + '</em></header>' +
+        (v.at ? '<ol class="cci-vsteps">' + step('sent', 'أُرسلت', v.at.sent) + step('open', 'فتحها العميل', v.at.open) + step('end', 'انتهت المكالمة', v.at.end) + '</ol>' : '') +
+        (r ? '<p>' + K.esc(r.summary) + '</p>' : '') + (cb ? '<div class="cci-vcb">' + K.ic('phone') + '<span><b>' + K.esc(cb.name) + ' · ' + K.ltr(cb.phone) + '</b><small>الموعد المطلوب: ' + K.esc(cb.when) + '</small></span>' + (v.called ? '<small>تم الاتصال</small>' : '<button type="button" class="cci-btn" data-v="called">تم الاتصال</button>') + '</div>' : '') +
+        '<dl>' + rows.join('') + '</dl>' + (v.st === 'off' ? '' : '<footer>' + (r ? '<button type="button" class="cci-btn ghost" data-v="text">نص المكالمة</button><button type="button" class="cci-btn ghost" data-v="new">دعوة جديدة</button>' :
+          (v.st === 'sent' && !v.at.remind ? '<button type="button" class="cci-btn ghost" data-v="remind">تذكير الآن</button>' : '') + '<button type="button" class="cci-btn ghost" data-v="cancel">إلغاء الدعوة</button>') + '</footer>');
+    }
+    function act(v, e) {
+      var b = e.target.closest('[data-v]'), k = b && b.getAttribute('data-v'), r = v.r; if (!b) return; e.stopPropagation();
+      if (k === 'called') { v.called = true; panel(v); sys('سجّل ' + K.me + ' أنه اتصل بالعميل'); }
+      else if (k === 'new') invite();
+      else if (k === 'cancel') { v.st = 'off'; close(v, 'أُلغيت الدعوة'); panel(v); sys('ألغى ' + K.me + ' دعوة المكالمة'); }
+      else if (k === 'remind') { close(v, 'أُرسل تذكير أحدث'); v.bub = bubble(V.load().inv.remindMsg, { topic: v.topic, tpl: wa && X.state() === 'expired' }); v.at.remind = now(); panel(v); place(v.el); }
+      else if (k === 'text') K.dialog({ title: 'نص المكالمة', sub: 'المدة ' + K.ltr(V.clock(r.secs)), body: r.lines.map(function (l) { return '<p class="cci-p"><b>' + WHO[l[0]] + ':</b> ' + K.esc(l[1]) + '</p>'; }).join('') || '<p class="cci-p">لا يوجد نص.</p>' });
+    }
 
     function invite() {
       X.closePop();
       var S = V.load(), on = callOn(S), bot = radio('المساعد الذكي'), his = bot && bot.getAttribute('aria-checked') === 'true', old = wa && X.state() === 'expired', way = bot && !his ? 'text' : 'call';
-      var hrs = { 1: 'ساعة', 24: '24 ساعة', 72: '3 أيام' }[S.places.wa.hours], TXT = 'سيتابع معكم مساعدنا الآلي الآن، ويمكنكم طلب موظف في أي وقت. كيف يمكننا خدمتكم؟';
+      var TXT = S.inv.hand;
       function opt(v, ic, t, d, off) { return '<label class="cci-vway' + (off ? ' off' : '') + '"><input type="radio" name="vway" value="' + v + '"' + (off ? ' disabled' : '') + (way === v ? ' checked' : '') + '>' + K.ic(ic) + '<span><b>' + t + '</b><small>' + d + '</small></span></label>'; }
       if (!on && way === 'call') way = '';
       K.dialog({
@@ -42,43 +74,37 @@
           function draw() {
             var call = way === 'call';
             go.disabled = !way; go.innerHTML = K.ic(call ? 'send' : 'bot') + (call ? 'إرسال الدعوة' : 'تسليم المحادثة');
-            form.innerHTML = !way ? '' : (call ? '<label class="cci-fld"><span>موضوع المكالمة</span><select data-about>' + ABOUT.map(function (a) { return '<option>' + a + '</option>'; }).join('') + '</select></label>' : '') +
+            form.innerHTML = !way ? '' : (call ? '<label class="cci-fld"><span>موضوع المكالمة</span><select data-about>' + V.topics(S).map(function (a) { return '<option>' + K.esc(a) + '</option>'; }).join('') + '</select></label>' : '') +
               '<label class="cci-fld"><span>الرسالة التي تصل العميل</span><textarea rows="3" data-msg' + (old ? ' readonly' : '') + '>' + K.esc(call ? S.places.wa.msg : TXT) + '</textarea></label>' +
               (old ? '<p class="cci-hint cci-vold">مضى أكثر من 24 ساعة على آخر رسالة للعميل، فتُرسل بقالب معتمد لا يُعدّل نصه.' + (call ? '' : ' ويبدأ المساعد الرد عندما يجيب العميل.') + '</p>' : '') +
-              '<p class="cci-hint">' + (call ? (wa ? 'الرابط صالح لمدة ' + hrs + (S.places.wa.once ? '، ولمكالمة واحدة' : '') + '. ' : '') + 'لا تُعرض بيانات العقد إلا بعد رمز التحقق. ويصلك ملخص المكالمة هنا.' : 'يمكنك استعادة المحادثة في أي وقت من قائمة خيارات المحادثة: «من يرد على المحادثة».') + '</p>';
+              '<p class="cci-hint">' + (call ? (wa ? 'الرابط صالح ' + V.valid(S) + '. ' : '') + 'لا تُعرض بيانات العقد إلا بعد رمز التحقق. ويصلك ملخص المكالمة هنا.' : 'يمكنك استعادة المحادثة في أي وقت من قائمة خيارات المحادثة: «من يرد على المحادثة».') + '</p>';
           }
           draw();
           m.addEventListener('change', function (e) { if (e.target.name === 'vway') { way = e.target.value; draw(); } });
           m.addEventListener('input', function (e) { if (e.target.hasAttribute('data-msg')) go.disabled = !e.target.value.trim(); });
           go.addEventListener('click', function () {
             var t = form.querySelector('[data-msg]').value.trim(), about = way === 'call' && form.querySelector('[data-about]').value; K.close();
-            if (about) { send(t, { tpl: old }); sys('دعا ' + K.me + ' العميل إلى مكالمة مع المساعد الصوتي · ' + about); return; }
+            if (about) { send(t, { tpl: old, topic: about }); return; }
             X.append('out', (old ? '<span class="cci-tplb">قالب · متابعة المحادثة</span>' : '') + K.esc(t)); bot.click();
           });
         }
       });
     }
 
-    /** The finished call, seen by the team only. */
+    /** The call ended: the customer is thanked, and the team's card comes down with the result. */
     function done(r) {
-      var cb = r.callback, d = document.createElement('div'); d.className = 'cci-ask cci-vdone'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'مكالمة مع المساعد الصوتي');
-      d.innerHTML = '<header>' + K.ic('mic') + '<b>مكالمة مع المساعد الصوتي</b><small>' + K.ltr(V.clock(r.secs)) + ' · يراها فريقك فقط</small></header><p>' + K.esc(r.summary) + '</p><dl><div><dt>التحقق من الهوية</dt><dd>' + (r.verified ? 'تم برمز التحقق' : 'لم يتم') + '</dd></div>' +
-        (r.tools.length ? '<div><dt>من ClickERP</dt><dd>' + K.esc(r.tools.join('، ')) + '</dd></div>' : '') + (cb ? '<div><dt>طلب اتصال</dt><dd>' + K.esc(cb.name) + ' · ' + K.ltr(cb.phone) + '<br>' + K.esc(cb.when) + '</dd></div>' : '') + '</dl>' +
-        '<footer>' + (cb ? '<button type="button" class="cci-btn" data-v="called">تم الاتصال</button>' : '') + '<button type="button" class="cci-btn ghost" data-v="text">نص المكالمة</button></footer>';
-      d.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-v]'); if (!b) return; e.stopPropagation();
-        if (b.getAttribute('data-v') === 'called') { b.remove(); sys('سجّل ' + K.me + ' أنه اتصل بالعميل'); return; }
-        K.dialog({ title: 'نص المكالمة', sub: 'المدة ' + K.ltr(V.clock(r.secs)), body: r.lines.map(function (l) { return '<p class="cci-p"><b>' + WHO[l[0]] + ':</b> ' + K.esc(l[1]) + '</p>'; }).join('') || '<p class="cci-p">لا يوجد نص.</p>' });
-      });
-      var sc = el.querySelector('.cci-scroll'), ty = sc.querySelector('.cci-typing'); while (ty && ty.parentNode !== sc) ty = ty.parentNode; sc.insertBefore(d, ty); // later messages also go above «typing…»
-      sc.scrollTop = sc.scrollHeight;
+      var S = V.load(), v = last && last.st !== 'end' && last.st !== 'off' ? last : { by: '', topic: '' };
+      v.r = r; v.st = 'end'; if (v.at) v.at.end = now(); if (v.at && !v.at.open) v.at.open = now();
+      if (!wa || S.places.wa.once) close(v, 'انتهت المكالمة');
+      if (S.inv.after && !(wa && X.state() === 'expired')) X.append('out', '<span class="cci-from bot">المساعد الصوتي</span>' + K.esc(V.after(S, r)));
+      panel(v); place(v.el);
     }
 
     el.addEventListener('click', function (e) { var b = e.target.closest('[data-voice]'); if (!b) return; e.stopPropagation(); invite(); });
     window.addEventListener('storage', function (e) {
-      if (e.key === 'ccVoiceOpened' && e.newValue && e.newValue.split('|')[0] === key) { status('فتح العميل صفحة المكالمة'); return; }
+      if (e.key === 'ccVoiceOpened' && e.newValue && e.newValue.split('|')[0] === key) { if (last && last.st === 'sent') { last.st = 'open'; last.at.open = now(); panel(last); } return; }
       if (e.key !== V.LAST || !e.newValue) return; var r; try { r = JSON.parse(e.newValue); } catch (x) { return; }
-      if (r.key !== key || r.id === seen || !Array.isArray(r.lines)) return; seen = r.id; status('انتهت المكالمة · ' + V.clock(r.secs)); done(r);
+      if (r.key !== key || r.id === seen || !Array.isArray(r.lines)) return; seen = r.id; done(r);
     });
     if (el.cciPick) { // preview strip (design only)
       var t = document.createElement('button'); t.type = 'button'; t.className = 'cci-say cci-vsim'; t.textContent = 'محاكاة مكالمة صوتية منتهية';

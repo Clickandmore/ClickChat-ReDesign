@@ -26,7 +26,7 @@ def build(src, out, kind, title, script, cls=''):
     s, t = re.subn(r'<title inertia="">[^<]*</title>', f'<title inertia="">{title} - ClickChat</title>', s, count=1)
     if n != 1 or t != 1:
         raise SystemExit(f'build_ai: <main> or <title> not found in {src}')
-    css = ''.join(f'<link rel="stylesheet" href="{ver(c)}">' for c in ('cc-widget.css', 'cc-voice.css', 'cc-ai.css'))
+    css = ''.join(f'<link rel="stylesheet" href="{ver(c)}">' for c in ('cc-widget.css', 'cc-voice.css', 'cc-invite.css', 'cc-ai.css'))
     js = ''.join(f'<script src="{ver(j)}" defer></script>' for j in ('cc-voice.js', 'cc-ai.js', script))
     s = s.replace('</head>', f'<!--cca:head-->{css}{js}<!--/cca:head--></head>', 1)
     open(os.path.join(ROOT, out), 'w', encoding='utf-8').write(s)

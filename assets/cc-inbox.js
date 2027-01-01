@@ -69,7 +69,8 @@
     { id: 'store', name: 'المتجر', code: 'جر', phone: '+966 55 214 0070', c: '#64748B' },
     { id: 'billing', name: 'الحسابات', code: 'حس', phone: '+966 55 214 0080', c: '#9A6FB5' }
   ];
-  var SCENES = { admin: { n: 3 }, many: { n: 8 }, single: { n: 1 }, agent: { n: 3, only: 'sales' } };
+  var SCENES = { admin: { n: 3 }, many: { n: 8 }, single: { n: 1 }, agent: { n: 3, only: 'sales' }, watch: { n: 3, lv: { sales: 'reply', follow: 'watch' } } };
+  /* lv: the signed-in employee's level on each number, set in the team page (reply, or watch = reads and writes internal notes only). A number without a level does not exist for them. */
   var scene = new URLSearchParams(location.search).get('as');
   try { scene = scene || sessionStorage.getItem('cciScene'); } catch (e) {}
   if (!SCENES[scene]) scene = 'admin';
@@ -102,12 +103,14 @@
     if (r.cciLh !== s[1]) r.cciL.innerHTML = r.cciLh = s[1];
     r.cciT.textContent = late ? 'بانتظار ردك ' + r.cciLate : '';
   }
-  function nums() { return NUMS.slice(0, SCENES[scene].n); }
+  function nums() { var lv = SCENES[scene].lv; return NUMS.slice(0, SCENES[scene].n).filter(function (n) { return !lv || lv[n.id]; }); }
+  function watching(r) { var lv = SCENES[scene].lv, n = lv && rowNum(r); return !!n && lv[n.id] === 'watch'; }
+  function limited() { return !!(SCENES[scene].only || SCENES[scene].lv); }
   function numById(id) { return NUMS.filter(function (n) { return n.id === id; })[0]; }
   function rowNum(r) { return r.cciWa ? NUMS[r.cciSeq % SCENES[scene].n] : null; }
   function manyNums() { return nums().length > 1 && !SCENES[scene].only; }
-  function mayOpen(r) { var o = SCENES[scene].only; return !o || !!(rowNum(r) && rowNum(r).id === o); }
-  function narrowed() { return !!(F.channel || F.num || SCENES[scene].only); }
+  function mayOpen(r) { var o = SCENES[scene].only, lv = SCENES[scene].lv; if (lv) return !!(rowNum(r) && lv[rowNum(r).id]); return !o || !!(rowNum(r) && rowNum(r).id === o); }
+  function narrowed() { return !!(F.channel || F.num || limited()); }
   function inChannel(r) {
     return mayOpen(r) && (!F.channel || !!r.querySelector('[title="' + CH_TITLE[F.channel] + '"]')) && (!F.num || (rowNum(r) || {}).id === F.num);
   }
@@ -119,7 +122,7 @@
   var noneEl = null;
   if (allRows.length) PLUS.boot({
     rows: allRows, openRow: function (r) { openRow(r); }, addRow: addRow, rowNum: rowNum, F: F, me: ME, applyList: applyList, ltoast: ltoastShow, rowName: rowName, rowAct: rowAct, preview: preview, mayOpen: mayOpen,
-    visible: function (r) { return inFolder(r, F.folder) && inChannel(r); }, nums: nums, agent: function () { return !!SCENES[scene].only; }
+    visible: function (r) { return inFolder(r, F.folder) && inChannel(r); }, nums: nums, agent: function () { return !!SCENES[scene].only; }, watching: watching, mayReply: function (id) { var lv = SCENES[scene].lv; return !lv || lv[id] !== 'watch'; }
   });
 
   /* the bar beside the list: same state as the chips and the channel menu, kept while moving between inbox pages */
@@ -152,7 +155,7 @@
     box.innerHTML = '<button type="button" class="cci-si cci-num" data-side-num="" title="كل الأرقام (Alt+0)"><i class="cci-nd all">الكل</i><span>كل الأرقام</span></button>' + (cut ? all.slice(0, 4) : all).map(function (n, i) {
       var w = waitingOn(n.id);
       return '<button type="button" class="cci-si cci-num" data-side-num="' + n.id + '" aria-pressed="false" title="' + n.name + ' \u2066' + n.phone + '\u2069 · ' + (n.qr ? 'مربوط برمز QR' : 'رقم رسمي من ميتا') +
-        (n.off ? ' · غير متصل' : w ? ' · ' + w + ' بانتظار ردك' : '') + ' (Alt+' + (i + 1) + ')">' + dot(n) + '<span>' + n.name + '</span>' +
+        (n.off ? ' · غير متصل' : w ? ' · ' + w + ' بانتظار ردك' : '') + ' (Alt+' + (i + 1) + ')">' + dot(n) + '<span>' + n.name + '</span>' + (SCENES[scene].lv && SCENES[scene].lv[n.id] === 'watch' ? '<em class="see">متابعة</em>' : '') +
         (n.off ? '<em>غير متصل</em>' : w ? '<b>' + w + '</b>' : '') + '</button>';
     }).join('') + (all.length > 5 ? '<button type="button" class="cci-num-more" aria-expanded="' + !cut + '">' + (cut ? 'عرض ' + (all.length - 4) + ' أرقام أخرى' : 'عرض أقل') + '</button>' : '');
     /* phones have no bar: the numbers are a row of their own above the filters */
@@ -164,8 +167,8 @@
     }
     row.hidden = !manyNums();
     row.innerHTML = '<button type="button" data-row-num="">كل الأرقام</button>' + all.map(function (n) { return '<button type="button" data-row-num="' + n.id + '">' + dot(n) + n.name + '</button>'; }).join('');
-    side.querySelector('.cci-side-chs').hidden = !!my;
-    side.querySelectorAll('[data-manager]').forEach(function (a) { a.hidden = !!my; });
+    side.querySelector('.cci-side-chs').hidden = limited();
+    side.querySelectorAll('[data-manager]').forEach(function (a) { a.hidden = limited(); });
     document.querySelectorAll('.cci-mynum').forEach(function (m) { m.remove(); });
     if (my) {
       var card = '<div class="cci-mynum" title="صلاحيتك تقتصر على محادثات هذا الرقم">' + dot(my) + '<span><b>' + my.name + '</b><small dir="ltr">' + my.phone + '</small></span></div>';
@@ -180,7 +183,7 @@
         b.querySelector('.cci-mi').innerHTML = dot(n); b.querySelector('.cci-mi + span').textContent = n.name;
         allB.after(b);
       });
-      menu.parentNode.classList.toggle('is-off', !!my);
+      menu.parentNode.classList.toggle('is-off', limited());
     }
     document.querySelectorAll('[data-scene]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-scene') === scene ? 'true' : 'false'); });
     paintChan();
@@ -409,7 +412,7 @@
     applyList(); // totals are read before any kept channel narrows the rows
     try {
       var kept = JSON.parse(sessionStorage.getItem('cciView') || 'null');
-      if (kept) { if (CHIPS[kept[0]]) F.chip = kept[0]; if (CH_TITLE[kept[1]] && !SCENES[scene].only) setChannel(kept[1]); if (kept[2] && manyNums() && nums().indexOf(numById(kept[2])) !== -1) { setNum(kept[2]); buildNums(); } }
+      if (kept) { if (CHIPS[kept[0]]) F.chip = kept[0]; if (CH_TITLE[kept[1]] && !limited()) setChannel(kept[1]); if (kept[2] && manyNums() && nums().indexOf(numById(kept[2])) !== -1) { setNum(kept[2]); buildNums(); } }
     } catch (e) {}
     sideReady = true;
     document.querySelectorAll('[data-scene]').forEach(function (b) {
@@ -457,6 +460,8 @@
   }
   /** Move rows to another folder (closed, archived, …), with an undo unless they were deleted. */
   function moveRows(rows, folder, msg, undo) {
+    var held = rows.filter(watching); // follow only: nothing that changes the conversation
+    if (held.length) { rows = rows.filter(function (r) { return !watching(r); }); if (!rows.length) { ltoastShow('صلاحيتك على هذا الرقم متابعة فقط'); return; } }
     var was = rows.map(function (r) { return [r.cciFolder, r.cciIgnored]; });
     rows.forEach(function (r) { r.cciFolder = folder; });
     applyList(); rows.forEach(syncConv);
@@ -466,7 +471,9 @@
     });
   }
   function rowName(row) { var b = row.querySelector('bdi'); return b ? b.textContent : ''; }
+  var WATCH_NO = ['ignore', 'undismiss', 'close', 'archive', 'delete', 'cats', 'block', 'transfer', 'snooze', 'handoff'];
   function rowAct(act, row) {
+    if (watching(row) && WATCH_NO.indexOf(act) !== -1) { ltoastShow('صلاحيتك على هذا الرقم متابعة فقط'); return; }
     var vis = row.getAttribute('data-visitor');
     var ico = function (n) { var b = rmenu && rmenu.querySelector('[data-row-act="' + n + '"] svg'); return b ? b.outerHTML : ''; };
     switch (act) {
@@ -520,6 +527,7 @@
           if (!b.hasAttribute('data-off')) b.setAttribute('data-off', b.querySelector('span').textContent);
           b.querySelector('span').textContent = on ? b.getAttribute('data-on') : b.getAttribute('data-off');
         });
+        rmenu.classList.toggle('is-watch', watching(row));
         var snz = rmenu.querySelector('[data-row-act="snooze"]'); if (snz) snz.hidden = !!vis;
         rmenu.hidden = false;
         var r = ob.getBoundingClientRect(), w = rmenu.offsetWidth, h = rmenu.offsetHeight;
@@ -1923,6 +1931,17 @@
     if (st !== state) { if (state === 'ignored') before = home; setState(st); }
   };
   if (row.cciFolder !== 'open') conv.cciFromList();
+  /* follow only: the composer becomes a notice, and the one thing left to write is an internal note */
+  function watchOnly(on) {
+    var bar = conv.querySelector('.cci-watch'), comp = conv.querySelector('.cci-composer'), box = comp.querySelector('.cci-cbox');
+    conv.classList.toggle('is-watch', on);
+    if (!on) { if (bar) { bar.remove(); if (box.classList.contains('is-note')) conv.querySelector('[data-mode="reply"]').click(); } conv.classList.remove('is-noting'); return; }
+    if (bar) return;
+    comp.insertAdjacentHTML('beforebegin', '<div class="cci-off cci-watch" role="status">' + PLUS.icon('eye') + '<p><b>متابعة فقط</b><span>تقرأ محادثات رقم «' + rowNum(row).name + '» وتكتب ملاحظات داخلية، ولا ترسل إلى العميل.</span></p><button type="button" class="cci-btn ghost" data-watch-note>' + PLUS.icon('sticky-note') + 'ملاحظة داخلية</button></div>');
+    conv.querySelector('[data-watch-note]').addEventListener('click', function () {
+      conv.classList.add('is-noting'); conv.querySelector('[data-mode="note"]').click(); var ta = comp.querySelector('textarea'); if (ta) ta.focus();
+    });
+  }
   /* a link to a conversation on a channel or number this employee may not open */
   conv.cciRefresh = function () {
     if (state === 'expired' && onQr()) setState('open'); // the preview case changed and the number is now a QR one
@@ -1932,11 +1951,12 @@
     var wall = conv.querySelector('.cci-wall');
     if (wall) wall.remove();
     [].forEach.call(conv.children, function (c) { c.inert = false; });
+    watchOnly(mayOpen(row) && watching(row));
     if (mayOpen(row)) return;
-    var my = numById(SCENES[scene].only);
+    var my = numById(SCENES[scene].only), mine = my ? 'رقم «' + my.name + '»' : 'أرقام: ' + nums().map(function (n) { return n.name; }).join('، ');
     [].forEach.call(conv.children, function (c) { c.inert = true; });
     conv.insertAdjacentHTML('beforeend', '<div class="cci-wall" role="status"><b>لا تملك صلاحية على هذه المحادثة</b><p>وردت المحادثة عبر ' + (rowNum(row) ? 'رقم «' + rowNum(row).name + '»' : 'دردشة الموقع') +
-      '، وصلاحيتك تقتصر على رقم «' + my.name + '». لفتحها، اطلب الصلاحية من مدير الحساب.</p><a href="inbox.html">العودة إلى محادثاتي</a></div>');
+      '، وصلاحيتك تقتصر على ' + mine + '. لفتحها، اطلب الصلاحية من مدير الحساب.</p><a href="inbox.html">العودة إلى محادثاتي</a></div>');
   };
   function runAct(act) {
     var open = { transfer: '[data-pop="transfer"]', snooze: '[data-pop="snooze"]', handoff: '[data-act="handoff"]' }[act];

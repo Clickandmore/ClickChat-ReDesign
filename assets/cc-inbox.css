@@ -1917,11 +1917,16 @@ html:not(.dark) .cci-row.is-active .cci-ld[data-k="wait"] { background: #fff; }
 .cci-dlg .cci-form2 .cci-fld select { appearance: none; height: 40px; padding: 0 12px; padding-inline-end: 34px; line-height: 38px; font-weight: 500; background: var(--c-panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat left 12px center; } .cci-gm .cci-chks, .cci-gm .cci-cvs { flex: none; }
 
 /* the voice assistant in a conversation (cc-inbox-voice.js) */
-.cci-vinv { display: block; white-space: pre-line; }
-.cci-vinv a { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; margin-top: 8px; padding-top: 4px; border-top: 1px solid rgba(31, 42, 64, .12); font-size: 13.5px; font-weight: 700; color: var(--c-ink); text-decoration: none; }
-.cci-vinv a:hover { text-decoration: underline; } .cci-vinv svg { width: 16px; height: 16px; }
 .cci-vsim { cursor: pointer; }
-.cci-vinv small { display: block; margin-top: 2px; font-size: 11.5px; text-align: center; opacity: .75; } .cci-vinv small.ok { opacity: 1; font-weight: 600; }
+.cci-vdone header > span { flex: 1; } .cci-vdone header b { display: block; } .cci-vdone header small { margin: 0 !important; }
+.cci-vdone header em { padding: 3px 11px; border-radius: 99px; background: var(--c-soft); color: var(--c-body); font-size: 12px; font-style: normal; font-weight: 700; white-space: nowrap; } .cci-vdone header em.open, .cci-vdone header em.end { background: var(--c-sel); color: var(--c-sel-ink); }
+.cci-vsteps { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0 4px; padding: 0; list-style: none; }
+.cci-vsteps li { position: relative; padding-top: 18px; text-align: center; color: var(--c-muted); } .cci-vsteps b { display: block; font-size: 12.5px; font-weight: 600; } .cci-vsteps small { font-size: 11.5px; }
+.cci-vsteps li::before { content: ""; position: absolute; z-index: 1; top: 0; inset-inline-start: calc(50% - 6px); width: 12px; height: 12px; box-sizing: border-box; border: 2px solid var(--c-line); border-radius: 50%; background: var(--c-panel); }
+.cci-vsteps li + li::after { content: ""; position: absolute; top: 5px; inset-inline-end: 50%; width: 100%; height: 2px; background: var(--c-line); }
+.cci-vsteps .ok b { color: var(--c-ink); } .cci-vsteps .ok::before { border-color: #12A47F; background: #12A47F; } .cci-vsteps .ok + .ok::after { background: #12A47F; }
+.cci-vdone dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--c-line-2); } .cci-vdone dl div { display: block; padding: 0; } .cci-vdone dt { font-size: 12px; } .cci-vdone dd { text-align: start; font-weight: 600; }
+.cci-vcb { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--c-soft); } .cci-vcb > svg { width: 18px; height: 18px; flex: none; } .cci-vcb > span { flex: 1; } .cci-vcb b { display: block; font-size: 13.5px; color: var(--c-ink); } .cci-vcb small { font-size: 12px; color: var(--c-muted); }
 .cci-vways { display: grid; gap: 8px; margin-bottom: 14px; }
 .cci-vway { display: flex; align-items: center; gap: 11px; padding: 11px 13px; border: 1px solid var(--c-line); border-radius: 11px; cursor: pointer; } .cci-vway svg { width: 19px; height: 19px; flex: none; } .cci-vway span { flex: 1; }
 .cci-vway b { display: block; font-size: 14px; color: var(--c-ink); } .cci-vway small { display: block; font-size: 12.5px; line-height: 1.6; opacity: .8; }
@@ -1942,3 +1947,10 @@ html:not(.dark) .cci-row.is-active .cci-ld[data-k="wait"] { background: #fff; }
 .cci-pick .cci-opt { border: 1px solid var(--c-line); border-radius: 12px; } .cci-pick .cci-link { justify-self: start; }
 .cci-side-erp.down em { color: var(--c-red-ink); }
 .cci-scene .sep { margin-inline-start: 10px; }
+/* follow only (the employee's level on this number is «متابعة فقط») */
+.cci-num em.see { color: var(--c-muted); font-weight: 500; }
+.cci-conv.is-watch:not(.is-noting) .cci-composer, .cci-conv.is-watch.is-noting .cci-watch { display: none !important; }
+.cci-conv.is-watch .cci-off:not(.cci-watch), .cci-conv.is-watch .cci-erpbar, .cci-conv.is-watch .cci-tabs [data-mode="reply"] { display: none !important; }
+/* what is left: read, search, star, mute, internal note, team discussion, complaint and colleague alert */
+.cci-conv.is-watch :is([data-act="close"], [data-act="archive"], [data-act="block"], [data-act="cats"], [data-act="reopen"], [data-act="reopen-tpl"], [data-act="unsnooze"], [data-act="pdf"], [data-open="delconv"], [data-open="mail"], [data-pop="who"], [data-pop="transfer"], [data-pop="snooze"], [data-pop="reopen"], [data-pop-proxy="who"], [data-pop-proxy="transfer"], [data-pop-proxy="snooze"], [data-cat-rm], [data-utag-add], [data-mt="reply"], [data-mt="react"], [data-react], [data-mact="reply"], [data-mact="forward"], [data-mact="canned"], [data-mact="delete"], [data-mact="erp"], [data-mact="pin"], [data-lb="reply"], [data-lb="forward"], [data-erp="cv"], [data-erp="request"], [data-erp="deal"], [data-erp="bill"], [data-ai="suggest"], [data-ai="improve"]) { display: none !important; }
+.cci-rmenu.is-watch :is([data-row-act="ignore"], [data-row-act="undismiss"], [data-row-act="close"], [data-row-act="archive"], [data-row-act="delete"], [data-row-act="cats"], [data-row-act="block"], [data-row-act="transfer"], [data-row-act="snooze"], [data-row-act="handoff"]) { display: none !important; }

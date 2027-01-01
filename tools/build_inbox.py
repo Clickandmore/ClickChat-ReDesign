@@ -34,11 +34,11 @@ def ver(name):
 
 VIEWS = 'cc-inbox-views.js'
 JS_ICONS = ('x check check-check plus tag square-pen archive chevron-right copy plug-zap file-text reply send search star forward circle-alert '
-            'user-round user-plus contact clipboard-list external-link mic credit-card bot globe log-out bell play eye calendar hourglass house arrow-left-right').split()  # used by cc-inbox-plus.js
+            'user-round user-plus contact clipboard-list external-link mic credit-card bot globe log-out bell phone play eye calendar hourglass house arrow-left-right').split()  # used by cc-inbox-plus.js
 
 
 def head():
-    return (f'<!--cci:head--><link rel="stylesheet" href="{ver("cc-inbox.css")}">'
+    return (f'<!--cci:head--><link rel="stylesheet" href="{ver("cc-inbox.css")}"><link rel="stylesheet" href="{ver("cc-invite.css")}">'
             # opened at another conversation's address: keep the page's own one hidden until it is swapped
             '<script>if(/[?&]c=\\w/.test(location.search))document.documentElement.classList.add("cci-wait")</script>'
             f'<script src="{ver(VIEWS)}" defer></script><script src="{ver("cc-inbox-desk.js")}" defer></script><script src="{ver("cc-inbox-ai.js")}" defer></script><script src="{ver("cc-voice.js")}" defer></script><script src="{ver("cc-inbox-voice.js")}" defer></script><script src="{ver("cc-inbox-plus.js")}" defer></script><script src="{ver("cc-inbox.js")}" defer></script><!--/cci:head-->')
@@ -414,7 +414,7 @@ def side_bar(s):
             + '</div></nav><!--/cci:side-->')
 
 
-SCENES = [('admin', 'مدير · 3 أرقام'), ('many', 'مدير · 8 أرقام'), ('single', 'حساب برقم واحد'), ('agent', 'موظف · رقم المبيعات فقط')]
+SCENES = [('admin', 'مدير · 3 أرقام'), ('many', 'مدير · 8 أرقام'), ('single', 'حساب برقم واحد'), ('agent', 'موظف · رقم المبيعات فقط'), ('watch', 'موظف · يرد على المبيعات ويتابع «المتابعة»')]
 
 
 
