@@ -123,7 +123,7 @@ NAV = [
              ('مساحات العمل', 'workspaces.html', 'layers'),
              ('الاشتراك والفواتير', 'subscription.html', 'credit-card'),
              ('مكتبة الوسائط', 'media.html', 'image'),
-             ('سجل التدقيق', 'audit-log.html', 'clipboard-list'),
+             ('سجل الأنشطة', 'audit-log.html', 'clipboard-list'),
          ]),
          ('المطورين', [
              ('رموز API', 'api-tokens.html', 'key'),

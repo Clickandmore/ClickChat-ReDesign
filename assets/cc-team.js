@@ -1,4 +1,4 @@
-/* Team and permissions (team.html): who sees, watches, answers or manages each number, the roles and the log of changes; and the conversation categories (inbox__labels.html).
+/* Team and permissions (team.html): who sees, watches, answers or manages each number, and the roles; and the conversation categories (inbox__labels.html).
    Design only: everything is a sample kept in this browser. In the app the numbers come from channel_accounts and
    the choice is enforced on the server for lists, search, notifications, realtime events and the mobile app. */
 (function () {
@@ -41,16 +41,16 @@
     var ORDER = ['none', 'watch', 'reply', 'manage'];
     var RIGHTS = [['المحادثات', [['start', 'بدء محادثة جديدة وإرسال القوالب'], ['phone', 'رؤية رقم جوال العميل كاملاً'], ['files', 'تنزيل الملفات وتصدير المحادثات'], ['del', 'حذف المحادثات']]],
       ['الأقسام', [['calls', 'المكالمات'], ['crm', 'العملاء والمبيعات'], ['ads', 'التسويق والحملات'], ['ai', 'الذكاء والأتمتة'], ['reports', 'التقارير'], ['settings', 'إعدادات القنوات']]],
-      ['الإدارة', [['monitor', 'مراقبة المحادثات'], ['team', 'إدارة الفريق والصلاحيات']]]];
+      ['الإدارة', [['monitor', 'مراقبة المحادثات'], ['log', 'سجل الأنشطة'], ['team', 'إدارة الفريق والصلاحيات']]]];
     var ALL = RIGHTS.reduce(function (a, g) { return a.concat(g[1].map(function (x) { return x[0]; })); }, []);
     var LIST = load('ccTeam2', [{ id: 1, n: 'عبدالمنعم امين', e: 'owner@example.test', r: 'owner', lv: {} }, { id: 5, n: 'ريم العتيبي', e: 'reem@example.test', r: 'admin', lv: {} },
       { id: 2, n: 'سارة القحطاني', e: 'sara@example.test', r: 'agent', lv: { sales: 'reply', follow: 'watch' }, open: { sales: 4 } }, { id: 3, n: 'فهد العتيبي', e: 'fahad@example.test', r: 'agent', lv: { sales: 'manage', web: 'reply' }, open: { sales: 2, web: 1 } },
       { id: 4, n: 'نورة الشهري', e: 'noura@example.test', r: 'agent', lv: { support: 'reply' }, open: { support: 6 } }, { id: 6, n: 'خالد الدوسري', e: 'khaled@example.test', r: 'quality', lv: { sales: 'watch', support: 'watch', follow: 'watch', web: 'watch' } }]);
     var ROLES = load('ccRoles', [{ id: 'admin', n: 'مشرف', sys: true, can: ALL.filter(function (x) { return x !== 'team'; }) }, { id: 'agent', n: 'موظف', sys: true, can: ['start', 'phone', 'calls', 'crm'] }, { id: 'quality', n: 'مراقب جودة', can: ['reports', 'monitor'] }]);
     var SET = load('ccNumSet', { billing: { priv: true } });
-    var LOG = load('ccTeamLog', [{ at: '31 ديسمبر 2026، 4:20 م', by: 'عبدالمنعم امين', t: 'جعل رقم «الحسابات» خاصاً' }, { at: '30 ديسمبر 2026، 11:05 ص', by: 'عبدالمنعم امين', t: 'خالد الدوسري على «المبيعات»: من «لا يرى» إلى «متابعة فقط»' }]);
-    var tab = { nums: 'nums', roles: 'roles', log: 'log' }[location.hash.slice(1)] || 'people', draft = {};
-    var EYE = svg('<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>'), LOCK = svg('<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'), GEAR = svg('<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>');
+    var ACTS = load('ccActs', []); // shown on the activity page (cc-activity.js)
+    var tab = { nums: 'nums', roles: 'roles' }[location.hash.slice(1)] || 'people', draft = {};
+    var CLOCK = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'), EYE = svg('<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>'), LOCK = svg('<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'), GEAR = svg('<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>');
     var ini = function (n) { return esc(n.trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('')); };
     var num = function (id) { return NUMS.filter(function (x) { return x[0] === id; })[0]; };
     var opt = function (id) { return SET[id] || {}; };
@@ -64,49 +64,49 @@
     /** Open conversations the person could answer and no longer may: they go back to the queue. */
     var lost = function (u, next) { var o = u.open || {}; return Object.keys(o).reduce(function (c, k) { return c + (can(level(u, k)) && !can(next(k)) ? o[k] : 0); }, 0); };
     var drop = function (u) { Object.keys(u.open || {}).forEach(function (k) { if (!can(level(u, k))) delete u.open[k]; }); };
-    var note = function (t) { var d = new Date(), h = d.getHours(); LOG.unshift({ at: d.getDate() + ' ' + ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][d.getMonth()] + ' ' + d.getFullYear() + '، ' + (h % 12 || 12) + ':' + ('0' + d.getMinutes()).slice(-2) + (h < 12 ? ' ص' : ' م'), by: 'عبدالمنعم امين', t: t }); };
-    var diff = function (u, a, b) { NUMS.forEach(function (n) { var x = a[n[0]] || 'none', y = b[n[0]] || 'none'; if (x !== y) note(u.n + ' على «' + n[1] + '»: من «' + LV[x][0] + '» إلى «' + LV[y][0] + '»'); }); };
+    var note = function (a, d, was, now) { ACTS.unshift({ at: Date.now(), u: 1, a: a, d: d || '', was: was, now: now }); };
+    var diff = function (u, a, b) { NUMS.forEach(function (n) { var x = a[n[0]] || 'none', y = b[n[0]] || 'none'; if (x !== y) note('تعديل صلاحية ' + u.n, n[1], LV[x][0], LV[y][0]); }); };
     var pick = function (l, attrs, label) { return '<select class="ctm-lv" data-l="' + l + '" ' + attrs + ' aria-label="' + esc(label) + '">' + ORDER.map(function (k) { return '<option value="' + k + '"' + (k === l ? ' selected' : '') + '>' + LV[k][0] + '</option>'; }).join('') + '</select>'; };
     var changes = function () { return Object.keys(draft).reduce(function (c, k) { return c + Object.keys(draft[k]).length; }, 0); };
     var who = function (u, sub) { return '<span class="ctm-who"><span class="ctm-av">' + ini(u.n) + '</span><span><b>' + esc(u.n) + '</b><small' + (sub ? '' : ' dir="ltr"') + '>' + esc(sub || u.e) + '</small></span></span>'; };
     var numName = function (n) { return '<i class="ctm-dot" style="--k:' + n[3] + '"></i><b>' + n[1] + '</b>' + (opt(n[0]).priv ? '<em class="ctm-priv" title="رقم خاص">' + LOCK + 'خاص</em>' : ''); };
 
+    /** Nobody but the supervisors can answer on this number. */
+    var alone = function (n) { return !opt(n[0]).priv && !LIST.some(function (u) { return !fixed(u, n[0]) && can(now(u, n[0])); }); };
+
     var VIEWS = {
       people: function () {
         return '<div class="ctm-card"><div class="ctm-row th"><span>الاسم</span><span>الدور</span><span>الأرقام</span><span></span></div>' + LIST.map(function (u) {
-          var seen = NUMS.filter(function (n) { return level(u, n[0]) !== 'none'; });
-          var t = u.r === 'owner' ? '<span class="ctm-tag all">كل الأرقام</span>' : (u.r === 'admin' ? '<span class="ctm-tag all">كل الأرقام عدا الخاصة</span>' : '') + seen.filter(function (n) { return !fixed(u, n[0]); }).map(function (n) { return '<span class="ctm-tag" style="--k:' + n[3] + '"><i></i>' + n[1] + '<small>' + LV[level(u, n[0])][0] + '</small></span>'; }).join('');
-          return '<div class="ctm-row">' + who(u) + '<span>' + esc(role(u.r).n) + (u.wait ? '<br><small class="ctm-mut">بانتظار القبول</small>' : '') + '</span><span class="ctm-tags wide">' + (t || '<span class="ctm-tag none">لا يرى أي رقم</span>') + '</span><span class="ctm-acts">' + (u.r === 'owner' ? '' : '<button type="button" class="ctm-ib" data-a="edit" data-id="' + u.id + '" aria-label="تعديل ' + esc(u.n) + '" title="تعديل">' + IC.edit + '</button><button type="button" class="ctm-ib" data-a="del" data-id="' + u.id + '" aria-label="إزالة ' + esc(u.n) + '" title="إزالة">' + IC.trash + '</button>') + '</span></div>';
+          var g = ['manage', 'reply', 'watch'].map(function (l) { var x = NUMS.filter(function (n) { return !fixed(u, n[0]) && level(u, n[0]) === l; }); return x.length ? '<span class="ctm-can"><em data-l="' + l + '">' + LV[l][0] + '</em>' + x.map(function (n) { return n[1]; }).join('، ') + '</span>' : ''; }).join('');
+          var t = u.r === 'owner' ? '<span class="ctm-can"><em data-l="manage">' + LV.manage[0] + '</em>كل الأرقام</span>' : (u.r === 'admin' ? '<span class="ctm-can"><em data-l="manage">' + LV.manage[0] + '</em>كل الأرقام عدا الخاصة</span>' : '') + g;
+          return '<div class="ctm-row">' + who(u) + '<span>' + esc(role(u.r).n) + (u.wait ? '<br><small class="ctm-mut">بانتظار القبول</small>' : '') + '</span><span class="ctm-cans wide">' + (t || '<span class="ctm-mut">لا يرى أي رقم</span>') + '</span><span class="ctm-acts"><a class="ctm-ib" href="audit-log.html#u=' + u.id + '" aria-label="نشاط ' + esc(u.n) + '" title="النشاط">' + CLOCK + '</a>' + (u.r === 'owner' ? '' : '<button type="button" class="ctm-ib" data-a="edit" data-id="' + u.id + '" aria-label="تعديل ' + esc(u.n) + '" title="تعديل">' + IC.edit + '</button><button type="button" class="ctm-ib" data-a="del" data-id="' + u.id + '" aria-label="إزالة ' + esc(u.n) + '" title="إزالة">' + IC.trash + '</button>') + '</span></div>';
         }).join('') + '</div>';
       },
       nums: function () {
-        return '<div class="ctm-key">' + ORDER.map(function (k) { return '<p><span class="ctm-pill" data-l="' + k + '">' + LV[k][0] + '</span>' + LV[k][1] + '</p>'; }).join('') + '</div>' +
-          '<div class="ctm-card ctm-mx" tabindex="0" role="region" aria-label="صلاحيات الأرقام"><table><thead><tr><th scope="col">الموظف</th>' + NUMS.map(function (n) { return '<th scope="col"><button type="button" data-a="num" data-id="' + n[0] + '" title="إعدادات الرقم"><span>' + numName(n) + '</span><small dir="ltr">' + n[2] + '</small>' + GEAR + '</button></th>'; }).join('') + '</tr></thead><tbody>' + LIST.map(function (u) {
+        return '<div class="ctm-key">' + ORDER.map(function (k) { return '<p data-l="' + k + '"><b>' + LV[k][0] + '</b>' + LV[k][1] + '</p>'; }).join('') + '</div>' +
+          '<div class="ctm-card ctm-mx" tabindex="0" role="region" aria-label="صلاحيات الأرقام"><table><thead><tr><th scope="col">الموظف</th>' + NUMS.map(function (n) { return '<th scope="col"><button type="button" data-a="num" data-id="' + n[0] + '" title="إعدادات الرقم"><span>' + numName(n) + '</span>' + (alone(n) ? '<small class="w">لا يرد عليه موظف</small>' : '<small dir="ltr">' + n[2] + '</small>') + GEAR + '</button></th>'; }).join('') + '</tr></thead><tbody>' + LIST.map(function (u) {
             return '<tr><th scope="row">' + who(u, role(u.r).n) + '</th>' + NUMS.map(function (n) {
               var l = now(u, n[0]), ch = l !== level(u, n[0]);
-              return '<td data-n="' + n[1] + (opt(n[0]).priv ? ' (خاص)' : '') + '"' + (ch ? ' class="ch"' : '') + '>' + (fixed(u, n[0]) ? '<span class="ctm-pill" data-l="manage">' + LV.manage[0] + '</span>' : pick(l, 'data-u="' + u.id + '" data-num="' + n[0] + '"', u.n + '، ' + n[1])) + '</td>';
+              return '<td data-n="' + n[1] + (opt(n[0]).priv ? ' (خاص)' : '') + '"' + (ch ? ' class="ch"' : '') + '>' + (fixed(u, n[0]) ? '<span class="ctm-fix" title="يحدده الدور">' + LV.manage[0] + '</span>' : pick(l, 'data-u="' + u.id + '" data-num="' + n[0] + '"', u.n + '، ' + n[1])) + '</td>';
             }).join('') + '</tr>';
           }).join('') + '</tbody></table></div><p class="ctm-foot">الرقم الجديد لا يراه أي موظف حتى تمنحه الصلاحية. <a href="inbox.html?as=watch">' + EYE + 'الإنبوكس كما يراه الموظف</a></p><div class="ctm-nums">' + NUMS.map(function (n) { return '<button type="button" class="ctm-btn" data-a="num" data-id="' + n[0] + '">' + GEAR + n[1] + (opt(n[0]).priv ? LOCK : '') + '</button>'; }).join('') + '</div>';
       },
       roles: function () {
         var cols = [role('owner')].concat(ROLES);
-        return '<div class="ctm-card ctm-mx" tabindex="0" role="region" aria-label="الأدوار"><table class="rl"><thead><tr><th scope="col">ما يستطيع فعله</th>' + cols.map(function (r) { return '<th scope="col"><span>' + esc(r.n) + '</span><small>' + LIST.filter(function (u) { return u.r === r.id; }).length + ' في الفريق</small>' + (r.sys || r.id === 'owner' ? '' : '<button type="button" class="ctm-ib" data-a="rdel" data-id="' + r.id + '" aria-label="حذف دور ' + esc(r.n) + '" title="حذف الدور">' + IC.trash + '</button>') + '</th>'; }).join('') + '</tr></thead>' + RIGHTS.map(function (g) {
+        return '<div class="ctm-card ctm-mx" tabindex="0" role="region" aria-label="الأدوار"><table class="rl"><thead><tr><th scope="col">ما يستطيع فعله</th>' + cols.map(function (r) { return '<th scope="col"><span>' + esc(r.n) + '</span><small>' + LIST.filter(function (u) { return u.r === r.id; }).length + ' في الفريق</small>' + (r.sys || r.id === 'owner' ? '' : '<button type="button" class="ctm-ib sm" data-a="rdel" data-id="' + r.id + '" aria-label="حذف دور ' + esc(r.n) + '" title="حذف الدور">' + IC.trash + '</button>') + '</th>'; }).join('') + '</tr></thead>' + RIGHTS.map(function (g) {
           return '<tbody><tr class="g"><th scope="rowgroup" colspan="' + (cols.length + 1) + '">' + g[0] + '</th></tr>' + g[1].map(function (x) { return '<tr><th scope="row">' + x[1] + '</th>' + cols.map(function (r) { return '<td data-n="' + esc(r.n) + '"><input type="checkbox" data-r="' + r.id + '" data-k="' + x[0] + '" aria-label="' + esc(r.n + '، ' + x[1]) + '"' + (r.can.indexOf(x[0]) !== -1 ? ' checked' : '') + (r.id === 'owner' ? ' disabled' : '') + '></td>'; }).join('') + '</tr>'; }).join('') + '</tbody>';
         }).join('') + '</table></div><p class="ctm-foot">يُحفظ التغيير مباشرة، ويسري على كل من له هذا الدور. لا يُظهر الدور رقماً لا يراه الموظف.</p>';
-      },
-      log: function () { return '<div class="ctm-card"><div class="ctm-row log th"><span>التغيير</span><span>بواسطة</span><span>الوقت</span></div>' + LOG.slice(0, 50).map(function (x) { return '<div class="ctm-row log"><span>' + esc(x.t) + '</span><span class="ctm-mut">' + esc(x.by) + '</span><span class="ctm-mut">' + esc(x.at) + '</span></div>'; }).join('') + '</div>'; }
+      }
     };
-    var TABS = [['people', 'الموظفون'], ['nums', 'صلاحيات الأرقام'], ['roles', 'الأدوار'], ['log', 'سجل التغييرات']];
+    var TABS = [['people', 'الموظفون'], ['nums', 'صلاحيات الأرقام'], ['roles', 'الأدوار']];
     var paintTeam = function () {
       var x = team.querySelector('.ctm-mx'), left = x ? x.scrollLeft : 0, c = changes(), back = LIST.reduce(function (s, u) { return s + lost(u, function (k) { return now(u, k); }); }, 0);
-      var alone = NUMS.filter(function (n) { return !opt(n[0]).priv && !LIST.some(function (u) { return !fixed(u, n[0]) && can(now(u, n[0])); }); });
-      team.innerHTML = '<div class="ctm-h"><h1>الفريق والصلاحيات</h1><span class="sp"></span>' + (tab === 'roles' ? '<button type="button" class="ctm-btn pri" data-a="role">' + IC.plus + 'دور جديد</button>' : tab === 'people' ? '<button type="button" class="ctm-btn" data-a="invite">' + IC.mail + 'دعوة بالبريد</button><button type="button" class="ctm-btn pri" data-a="add">' + IC.plus + 'إضافة عضو</button>' : '') + '</div>' +
-        '<div class="ctm-tabs" role="tablist" aria-label="الفريق والصلاحيات">' + TABS.map(function (t) { return '<button type="button" role="tab" data-t="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-        (alone.length && (tab === 'nums' || tab === 'people') ? '<p class="ctm-note">' + IC.warn + '<span>لا يرد أي موظف على: ' + alone.map(function (n) { return n[1]; }).join('، ') + '. الرد عليها متاح للمشرفين فقط.</span></p>' : '') + VIEWS[tab]() +
+      team.innerHTML = '<div class="ctm-h"><h1>الفريق والصلاحيات</h1><div class="ctm-seg" role="tablist" aria-label="الفريق والصلاحيات">' + TABS.map(function (t) { return '<button type="button" role="tab" data-t="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div><span class="sp"></span>' + (tab === 'roles' ? '<button type="button" class="ctm-btn pri" data-a="role">' + IC.plus + 'دور جديد</button>' : tab === 'people' ? '<button type="button" class="ctm-btn" data-a="invite">' + IC.mail + 'دعوة بالبريد</button><button type="button" class="ctm-btn pri" data-a="add">' + IC.plus + 'إضافة عضو</button>' : '') + '</div>' +
+        VIEWS[tab]() +
         (c ? '<div class="ctm-bar" role="status"><span><b>' + 'تغييرات لم تُحفظ: ' + c + '</b>' + (back ? '<small>' + conv(back) + ' تعود إلى «غير معيّنة»</small>' : '') + '</span><button type="button" class="ctm-btn" data-a="undo">تراجع</button><button type="button" class="ctm-btn pri" data-a="save">حفظ</button></div>' : '');
       x = team.querySelector('.ctm-mx'); if (x) x.scrollLeft = left;
     };
-    var keepTeam = function () { save('ccTeam2', LIST); save('ccRoles', ROLES); save('ccNumSet', SET); save('ccTeamLog', LOG.slice(0, 50)); paintTeam(); };
+    var keepTeam = function () { save('ccTeam2', LIST); save('ccRoles', ROLES); save('ccNumSet', SET); save('ccActs', ACTS.slice(0, 200)); paintTeam(); };
 
     var member = function (u, invite) {
       var cur = {}; if (u) NUMS.forEach(function (n) { cur[n[0]] = (u.lv || {})[n[0]] || 'none'; });
@@ -137,8 +137,8 @@
             if (!/^\S+@\S+\.\S+$/.test(mail)) return err('اكتب بريداً إلكترونياً صحيحاً.', em);
             if (LIST.some(function (x) { return x !== u && x.e.toLowerCase() === mail.toLowerCase(); })) return err('هذا البريد مسجل لعضو آخر.', em);
             NUMS.forEach(function (k) { var v = q('[name="' + k[0] + '"]').value; if (v !== 'none') lv[k[0]] = v; });
-            if (!u) { u = { id: Date.now(), n: n ? n.value.trim() : mail.split('@')[0], lv: {} }; if (invite) u.wait = true; LIST.push(u); note((invite ? 'دعا ' + mail : 'أضاف ' + u.n) + ' بدور «' + role(r).n + '»'); }
-            else if (u.r !== r) note(u.n + ': من دور «' + role(u.r).n + '» إلى «' + role(r).n + '»');
+            if (!u) { u = { id: Date.now(), n: n ? n.value.trim() : mail.split('@')[0], lv: {} }; if (invite) u.wait = true; LIST.push(u); note(invite ? 'دعوة عضو' : 'إضافة عضو', (invite ? mail : u.n) + ' · ' + role(r).n); }
+            else if (u.r !== r) note('تعديل دور ' + u.n, '', role(u.r).n, role(r).n);
             if (n) u.n = n.value.trim(); u.e = mail; diff(u, u.lv || {}, lv); u.r = r; u.lv = lv; drop(u); delete draft[u.id];
             close(); keepTeam(); toast(invite ? 'أُرسلت الدعوة إلى ' + mail : c ? 'حُفظ التعديل، وعادت ' + conv(c) + ' إلى «غير معيّنة»' : 'حُفظ التعديل');
           });
@@ -151,8 +151,8 @@
         var p = m.querySelector('[name="priv"]'), paint = function () { m.querySelector('[data-sup]').hidden = !(p.checked && !o.priv && sup.length); }; p.addEventListener('change', paint);
         m.querySelector('form').addEventListener('submit', function (e) {
           e.preventDefault(); var s = m.querySelector('[name="shared"]').checked;
-          if (p.checked !== !!o.priv) note((p.checked ? 'جعل رقم «' + n[1] + '» خاصاً' : 'ألغى خصوصية رقم «' + n[1] + '»'));
-          if (s !== !!o.shared) note((s ? 'سمح' : 'أوقف السماح') + ' لمن يرد على «' + n[1] + '» برؤية محادثات زملائه');
+          if (p.checked !== !!o.priv) note(p.checked ? 'جعل الرقم خاصاً' : 'إلغاء خصوصية الرقم', n[1], p.checked ? 'عادي' : 'خاص', p.checked ? 'خاص' : 'عادي');
+          if (s !== !!o.shared) note('رؤية محادثات الزملاء', n[1], s ? 'موقوفة' : 'مسموحة', s ? 'مسموحة' : 'موقوفة');
           SET[id] = { priv: p.checked, shared: s }; LIST.forEach(drop); close(); keepTeam(); toast('حُفظت إعدادات الرقم');
         });
       });
@@ -166,7 +166,7 @@
       } else if (c) {
         var r = role(c.getAttribute('data-r')), k = c.getAttribute('data-k'), name = RIGHTS.reduce(function (a, g) { return a.concat(g[1]); }, []).filter(function (x) { return x[0] === k; })[0][1];
         r.can = r.can.filter(function (x) { return x !== k; }); if (c.checked) r.can.push(k);
-        note((c.checked ? 'منح دور «' : 'سحب من دور «') + r.n + '»: ' + name); keepTeam(); team.querySelector('[data-r="' + r.id + '"][data-k="' + k + '"]').focus(); toast('حُفظ التغيير');
+        note('تعديل دور «' + r.n + '»', name, c.checked ? 'موقوف' : 'مسموح', c.checked ? 'مسموح' : 'موقوف'); keepTeam(); team.querySelector('[data-r="' + r.id + '"][data-k="' + k + '"]').focus(); toast('حُفظ التغيير');
       }
     });
     team.addEventListener('click', function (e) {
@@ -185,14 +185,14 @@
         m.querySelector('form').addEventListener('submit', function (ev) {
           ev.preventDefault(); var n = m.querySelector('[name="n"]'), v = n.value.trim(); if (!v) return err('اكتب اسم الدور.', n);
           if (v === role('owner').n || ROLES.some(function (r) { return r.n === v; })) return err('يوجد دور بهذا الاسم.', n);
-          ROLES.push({ id: 'r' + Date.now(), n: v, can: role(m.querySelector('[name="f"]').value).can.slice() }); note('أضاف دور «' + v + '»'); close(); keepTeam(); toast('أُضيف الدور');
+          ROLES.push({ id: 'r' + Date.now(), n: v, can: role(m.querySelector('[name="f"]').value).can.slice() }); note('إضافة دور', v); close(); keepTeam(); toast('أُضيف الدور');
         });
       });
       else if (a === 'rdel') {
         var r = role(id), has = LIST.filter(function (x) { return x.r === id; }).length;
-        dialog('حذف دور «' + r.n + '»', '<p style="margin:0;line-height:1.8">' + (has ? 'عدد من لهم هذا الدور: ' + has + '. يتحولون إلى دور «موظف»، وتبقى صلاحياتهم على الأرقام كما هي.' : 'لا يستخدم أحد هذا الدور.') + '</p>', 'حذف', function (m, close) { m.querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); LIST.forEach(function (x) { if (x.r === id) x.r = 'agent'; }); ROLES = ROLES.filter(function (x) { return x !== r; }); note('حذف دور «' + r.n + '»'); close(); keepTeam(); toast('حُذف الدور'); }); });
+        dialog('حذف دور «' + r.n + '»', '<p style="margin:0;line-height:1.8">' + (has ? 'عدد من لهم هذا الدور: ' + has + '. يتحولون إلى دور «موظف»، وتبقى صلاحياتهم على الأرقام كما هي.' : 'لا يستخدم أحد هذا الدور.') + '</p>', 'حذف', function (m, close) { m.querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); LIST.forEach(function (x) { if (x.r === id) x.r = 'agent'; }); ROLES = ROLES.filter(function (x) { return x !== r; }); note('حذف دور', r.n); close(); keepTeam(); toast('حُذف الدور'); }); });
       }
-      else if (a === 'del') { var c = lost(u, function () { return 'none'; }); dialog('إزالة ' + u.n, '<p style="margin:0;line-height:1.8">يفقد الوصول فوراً، ويبقى اسمه على ما أرسله من قبل.' + (c ? ' لديه ' + conv(c) + '، وتعود إلى «غير معيّنة».' : '') + '</p>', 'إزالة', function (m, close) { m.querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); LIST = LIST.filter(function (x) { return x !== u; }); delete draft[u.id]; note('أزال ' + u.n + ' من الفريق'); close(); keepTeam(); toast('أُزيل ' + u.n + ' من الفريق'); }); }); }
+      else if (a === 'del') { var c = lost(u, function () { return 'none'; }); dialog('إزالة ' + u.n, '<p style="margin:0;line-height:1.8">يفقد الوصول فوراً، ويبقى اسمه على ما أرسله من قبل.' + (c ? ' لديه ' + conv(c) + '، وتعود إلى «غير معيّنة».' : '') + '</p>', 'إزالة', function (m, close) { m.querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); LIST = LIST.filter(function (x) { return x !== u; }); delete draft[u.id]; note('إزالة عضو', u.n); close(); keepTeam(); toast('أُزيل ' + u.n + ' من الفريق'); }); }); }
     });
     paintTeam();
   }
