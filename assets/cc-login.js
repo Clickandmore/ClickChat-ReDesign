@@ -27,7 +27,7 @@
     steps(4); busy = setTimeout(function () { location.href = 'dashboard.html'; }, 450);
   }
   function steps(n) {
-    document.querySelectorAll('.ccl-steps li, .ccl-prog i').forEach(function (e) { var i = Array.prototype.indexOf.call(e.parentNode.children, e) + 1; e.className = i < n ? 'done' : i === n ? 'on' : ''; if (e.tagName === 'LI') { if (i === n) e.setAttribute('aria-current', 'step'); else e.removeAttribute('aria-current'); } });
+    document.querySelectorAll('.ccl-prog i').forEach(function (e, i) { e.className = i + 1 < n ? 'done' : i + 1 === n ? 'on' : ''; });
     if (NAMES[n - 1]) { document.querySelector('.ccl-prog b').textContent = NAMES[n - 1]; document.querySelector('.ccl-prog small').textContent = 'الخطوة ' + n + ' من 3'; }
   }
 
@@ -68,7 +68,7 @@
     var s = at(); clearInterval(timer); clearTimeout(busy); busy = 0;
     if (s === 'signin') left = 5;
     box.innerHTML = S[s][1](); box.setAttribute('data-s', s);
-    steps(S[s][0]); cells(); document.querySelector('.ccl-prog').hidden = /forgot|sent|reset|locked/.test(s);
+    steps(S[s][0]); cells(); document.querySelector('.ccl-hero').hidden = s !== 'signin'; document.querySelector('.ccl-prog').hidden = /signin|forgot|sent|reset|locked/.test(s);
     var pre = document.querySelector('#ccl-pre'); if (pre) pre.value = s;
     var l = $('[data-left]'); if (l) count(l, s === 'device' ? 600 : 900, mmss, function () { go('signin'); });
     again();

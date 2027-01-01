@@ -1,6 +1,6 @@
 /* Sign-in page (login.html): password, second step, new device, first-time set-up and password reset. Driven by cc-login.js.
    Colours come from the app's own tokens, so the dark theme needs few extra rules. */
-.ccl { --id: #2B4470; --id-2: #1F3358; --id-soft: #EDF1F7; --pane: #E8EEF6; --bad: #A23B40; --ok: #1F7A5C; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; background: var(--surface); color: var(--text); font-size: 15px; line-height: 1.7; }
+.ccl { --id: #2B4470; --id-2: #1F3358; --id-soft: #EDF1F7; --pane: #E8EEF6; --bad: #A23B40; --ok: #1F7A5C; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); min-height: 100vh; min-height: 100dvh; background: var(--surface); color: var(--text); font-size: 15px; line-height: 1.7; }
 .dark .ccl { --id: #A9C2EC; --id-2: #C3D6F5; --id-soft: #1B2C4E; --pane: #101F3C; --bad: #F0959A; --ok: #7FD0B2; }
 .ccl *, .ccl *::before { box-sizing: border-box; } .ccl [hidden] { display: none !important; }
 .ccl svg { width: 18px; height: 18px; flex: none; }
@@ -34,14 +34,18 @@
 .ccl-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; } .ccl-two .ccl-btn { height: 42px; margin: 0; font-size: 14px; }
 .ccl-num { margin: 0 0 22px; padding: 22px; border-radius: 14px; background: var(--id-soft); text-align: center; } .ccl-num b { display: block; color: var(--id); font-size: 46px; line-height: 1.2; font-variant-numeric: tabular-nums; } .ccl-num small { color: var(--muted); font-size: 13.5px; }
 .ccl-rules { margin: -6px 0 20px; padding: 0; list-style: none; color: var(--muted); font-size: 13.5px; } .ccl-rules li { display: flex; align-items: center; gap: 8px; } .ccl-rules svg { width: 15px; height: 15px; opacity: .35; } .ccl-rules .ok { color: var(--ok); } .ccl-rules .ok svg { opacity: 1; }
-.ccl-side { display: flex; flex-direction: column; justify-content: center; margin: 14px; margin-inline-start: 0; padding: 56px; border-radius: 24px; background: var(--pane); }
-.ccl-side h2 { max-width: 12em; margin: 0 0 28px; font-size: 30px; font-weight: 700; line-height: 1.5; }
-.ccl-steps { margin: 0; padding: 0; list-style: none; } .ccl-steps li { position: relative; display: flex; gap: 18px; padding-bottom: 22px; } .ccl-steps li:last-child { padding-bottom: 0; }
-.ccl-steps li:not(:last-child)::before { content: ''; position: absolute; top: 44px; bottom: 0; inset-inline-start: 21px; width: 2px; background: color-mix(in srgb, var(--id) 22%, transparent); } .ccl-steps li.done:not(:last-child)::before { background: var(--id); }
-.ccl-steps i { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--surface); color: var(--id); } .ccl-steps :is(.on, .done) i { background: #2B4470; color: #fff; } .dark .ccl-steps :is(.on, .done) i { background: #3D5C94; }
-.ccl-steps b { display: block; font-size: 16px; font-weight: 600; } .ccl-steps small { display: block; max-width: 30em; color: var(--muted); font-size: 14px; line-height: 1.75; }
+/* The platform on one sheet: channels come in, the work goes out. */
+.ccl-side { display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 14px; margin-inline-start: 0; padding: 36px 44px; border-radius: 24px; background: var(--pane); }
+.ccl-side > * { width: 100%; max-width: 640px; } .ccl-side h2 { margin: 0 0 32px; font-size: 32px; font-weight: 700; line-height: 1.45; text-align: center; text-wrap: balance; }
+.ccl-map ul { display: grid; margin: 0; padding: 0; list-style: none; } .ccl-map .ch { grid-template-columns: repeat(6, 1fr); font-size: 13px; text-align: center; } .ccl-map .ch li { display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; white-space: nowrap; }
+.ccl-map .ch i, .ccl-hero i { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--surface); color: var(--id); box-shadow: 0 1px 2px rgb(11 27 58 / .06), 0 8px 20px -12px rgb(11 27 58 / .3); } .ccl-map .ch svg { width: 26px; height: 26px; }
+.ccl-map .w { display: block; width: 100%; height: auto; overflow: visible; fill: none; stroke: color-mix(in srgb, var(--id) 26%, transparent); stroke-width: 1.5; } .ccl-map .w.in { margin-top: 8px; }
+.ccl-map .go { stroke: var(--id); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 0 200; stroke-dashoffset: 1; }
+.ccl-map .core { display: flex; align-items: center; justify-content: center; gap: 12px; width: max-content; margin: 0 auto; padding: 12px 26px; border-radius: 18px; background: #2B4470; color: #fff; font-size: 19px; font-weight: 700; direction: ltr; box-shadow: 0 0 0 7px color-mix(in srgb, var(--id) 11%, transparent); } .dark .ccl-map .core { background: #3D5C94; } .ccl-map .core img { width: 34px; height: auto; }
+.ccl-map .ab { grid-template-columns: repeat(3, 1fr); gap: 1px; border-radius: 20px; overflow: hidden; background: var(--line); box-shadow: 0 1px 2px rgb(11 27 58 / .05), 0 18px 40px -24px rgb(11 27 58 / .32); } .ccl-map .ab li { padding: 18px; background: var(--surface); } .ccl-map .ab svg { width: 20px; height: 20px; color: var(--id); } .ccl-map .ab b { display: block; margin-top: 6px; font-size: 15px; font-weight: 600; } .ccl-map .ab small { display: block; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.ccl-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 20px; margin: 24px 0 0; color: var(--muted); font-size: 13.5px; } .ccl-link b { color: var(--text); font-weight: 600; } .ccl-hero { display: none; }
 .ccl-tool { padding: 18px 24px; border-top: 1px dashed var(--line); background: var(--bg); color: var(--muted); font-size: 13px; } .ccl-pre { display: flex; align-items: center; justify-content: center; gap: 10px; } .ccl-tool .ccl-sel { border: 1px solid var(--line); background-color: var(--surface); color: var(--text); }
-.dark .ccl-ck input:not(:checked) { background-color: var(--surface-2); } .dark .ccl-ck input { color: #3D5C94; } [dir="ltr"] .ccl-side h2 { max-width: 17em; }
+.dark .ccl-ck input:not(:checked) { background-color: var(--surface-2); } .dark .ccl-ck input { color: #3D5C94; }
 /* Code cells: the field itself lies on top, unseen. */
 .ccl-in.otp input.code { position: absolute; inset: 0; z-index: 1; height: 100%; font-size: 16px; letter-spacing: 0; text-indent: 0; opacity: 0; cursor: text; }
 .cells { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; } .cells i { display: grid; place-items: center; height: 60px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 25px; font-weight: 600; font-style: normal; font-variant-numeric: tabular-nums; }
@@ -51,16 +55,16 @@
 .ccl-me { display: flex; align-items: center; gap: 12px; margin: -6px 0 24px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; } .ccl-me i { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--id-soft); color: var(--id); font-style: normal; font-weight: 600; } .ccl-me bdi { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } [dir="rtl"] .ccl-me bdi { text-align: right; } .ccl-me .ccl-a { flex: none; font-size: 13.5px; }
 .ccl-btn.busy { cursor: progress; } .ccl-btn.busy::after { content: ''; width: 16px; height: 16px; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: ccl-turn .7s linear infinite; } .ccl-btn.pri.done { background: #1F7A5C; } @keyframes ccl-turn { to { transform: rotate(1turn); } }
 .ccl-qr .m { display: none; } .ccl-qr .ccl-a { margin-top: 6px; }
-/* A look at the inbox: own conversations open, a colleague's stays shut. */
-.ccl-show { max-width: 430px; margin: 0 0 34px; padding: 6px 18px; border-radius: 16px; background: var(--surface); box-shadow: 0 1px 2px rgb(11 27 58 / .05), 0 14px 34px -18px rgb(11 27 58 / .28); } .ccl-show p { margin: 0; padding: 10px 0; font-size: 13.5px; font-weight: 600; }
-.ccl-show div { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); } .ccl-show i { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--id-soft); color: var(--id); font-style: normal; font-weight: 600; } .ccl-show i svg { width: 16px; height: 16px; } .ccl-show span { flex: 1; min-width: 0; } .ccl-show b { display: block; font-size: 14px; font-weight: 600; line-height: 1.6; } .ccl-show small { display: block; color: var(--muted); font-size: 13px; line-height: 1.6; } .ccl-show em { align-self: flex-start; color: var(--muted); font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; } .ccl-show u { display: block; width: 110px; height: 9px; margin: 6px 0; border-radius: 5px; background: var(--surface-2); }
 .ccl-prog { display: none; }
-@media (max-height: 760px) { .ccl-show { display: none; } .ccl-side h2 { margin-bottom: 40px; } }
-@media (max-width: 1180px) { .ccl-side { padding: 40px; } .ccl-side h2 { font-size: 27px; } }
+[dir="ltr"] .ccl-side h2 { font-size: 27px; }
+@media (min-width: 1700px) and (min-height: 900px) { .ccl-side > * { max-width: 780px; } .ccl-side h2, [dir="ltr"] .ccl-side h2 { font-size: 38px; } .ccl-map .ch { font-size: 15px; } .ccl-map .ch i { width: 64px; height: 64px; } .ccl-map .ab li { padding: 24px; } .ccl-map .ab b { font-size: 17px; } .ccl-map .ab small, .ccl-link { font-size: 14.5px; } }
+@media (max-height: 760px) { .ccl-side { padding-block: 20px; } .ccl-side h2 { margin-bottom: 18px; font-size: 27px; } .ccl-map .ab li { padding: 12px 16px; } .ccl-link { margin-top: 16px; } }
+@media (max-width: 1240px) { .ccl-side { padding-inline: 26px; } .ccl-side h2 { font-size: 27px; } .ccl-map .ab li { padding: 14px; } .ccl-map .ch { font-size: 12px; } .ccl-map .ch i { width: 48px; height: 48px; } }
 /* Phone and tablet: the side panel's colour becomes the header, and the form is a sheet over it. */
 @media (max-width: 980px) {
   .ccl { grid-template-columns: minmax(0, 1fr); background: var(--pane); } .ccl-side { display: none; } .ccl-top .ccl-ib { border-color: transparent; background: var(--surface); }
   .ccl-prog { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px 12px; width: 100%; max-width: 448px; margin: 0 auto; padding: 4px 24px 22px; } .ccl-prog b { font-size: 15px; font-weight: 600; } .ccl-prog small { order: 1; color: var(--muted); font-size: 13px; } .ccl-prog span { order: 2; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .ccl-prog i { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--id) 20%, transparent); } .ccl-prog :is(.on, .done) { background: var(--id); }
+  .ccl-hero { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 6px 20px 26px; } .ccl-hero p { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.5; text-align: center; text-wrap: balance; } .ccl-hero div { display: flex; gap: 10px; } .ccl-hero i { width: 42px; height: 42px; border-radius: 13px; } .ccl-hero svg { width: 21px; height: 21px; }
   .ccl-box { place-items: start center; padding: 32px 24px 20px; border-radius: 26px 26px 0 0; background: var(--surface); } .ccl-bot { justify-content: center; padding: 14px 24px calc(18px + env(safe-area-inset-bottom)); background: var(--surface); }
 }
 @media (min-width: 561px) and (max-width: 980px) { .ccl-box { padding-top: 64px; } }
@@ -69,4 +73,5 @@
   .ccl .ccl-ib { min-width: 44px; height: 44px; } .ccl-in.pw button { inset-block: 4px; inset-inline-end: 4px; } .ccl-opt .ccl-a, .ccl-row .ccl-a { min-height: 40px; }
   .ccl-qr { display: block; } .ccl-qr .q, .ccl-qr p:not(.m) { display: none; } .ccl-qr .m { display: block; } .ccl-qr a.m { display: flex; margin: 14px 0; } .ccl-end { text-align: center; }
 }
-@media (prefers-reduced-motion: no-preference) { .ccl-card > * { animation: ccl-in .22s ease-out; } @keyframes ccl-in { from { opacity: 0; transform: translateY(6px); } } }
+@media (max-width: 980px) and (max-height: 700px) { .ccl-hero { padding-bottom: 18px; } .ccl-hero p { font-size: 18px; } .ccl-hero div { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .ccl-map .go { animation: ccl-go 4s linear infinite; } @keyframes ccl-go { to { stroke-dashoffset: -199; } } .ccl-card > * { animation: ccl-in .22s ease-out; } @keyframes ccl-in { from { opacity: 0; transform: translateY(6px); } } }
