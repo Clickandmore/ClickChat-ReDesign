@@ -1342,11 +1342,6 @@ html:not(.dark) .cci-row.is-active > span > span:first-child[style*="background"
 /* rows: name and date, message and unread, number and owner with the waiting time */
 .cci-rtags, .cci-row .cci-live + .cci-live { display: none !important; }
 .cci-row > span:last-child { padding-block: 9px !important; gap: 1px !important; }
-.cci-r3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 18px; font-size: 11.5px; color: var(--c-muted); }
-.cci-r3 > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cci-r3 .cci-nd { width: 7px; height: 7px; margin-inline-end: 5px; }
-.cci-r3 em { flex: none; font-style: normal; font-weight: 600; color: var(--c-red-ink); }
-.cci-r3 .cci-live { font-size: 11.5px; }
 
 /* thread: readable width, sender inside the bubble, one line above the composer */
 .cci-demo { display: none; }
@@ -1387,32 +1382,26 @@ html:not(.dark) .cci-row.is-active > span > span:first-child[style*="background"
 
 .cci-scene-st { flex: none; display: flex; align-items: center; gap: 6px; margin-inline-start: auto; padding-inline-start: 12px; font-weight: 700; }
 .cci-scene-st select { height: 26px; padding: 0 8px; padding-inline-end: 26px; border: 1px solid #E8ECF2; border-radius: 8px; background-color: #fff; font: inherit; font-weight: 600; color: #2B4470; }
-.cci-r3 .cci-nd { vertical-align: 1px; }
 .cci-nrow { flex: none; display: flex; gap: 16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
 .cci-nrow[hidden] { display: none; }
 .cci-nrow button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; border-bottom: 2px solid transparent; font-size: 13px; font-weight: 600; color: var(--c-muted); white-space: nowrap; cursor: pointer; }
 .cci-nrow button[aria-pressed="true"] { color: var(--c-sel-ink); border-bottom-color: var(--c-btn); }
 .cci-nrow:not([hidden]) + .cci-chips { padding-top: 10px !important; }
 @media (min-width: 1024px) { .cci-nrow { display: none; } }
-.cci-r3 .cci-nd { overflow: hidden; line-height: 0; }
 
 /* ================================================================== finish: row, header, details
    One card shape (12px) for the selected row and the details sections, one pill for the status,
-   one tinted label for the number. Wallpaper, bubbles and colour rule stay as above. */
+   Wallpaper, bubbles and colour rule stay as above. */
 .cci-wait .cci-conv { visibility: hidden; }
 .cci-in .cci-scroll, .cci-in .cci-info { animation: cciIn .16s ease-out; }
 @keyframes cciIn { from { opacity: 0; } }
 .cci, .cci-rmenu, .cci-ltoast { --c-face: linear-gradient(145deg, #F3F7FC, #DFE8F4); --c-face-ink: #4C6490; --c-soft: #F3F6FA; }
 .dark .cci, .dark .cci-rmenu, .dark .cci-ltoast { --c-face: linear-gradient(145deg, #223658, #182948); --c-face-ink: #C3D2EA; --c-soft: #132442; }
 
-/* status pill and number label: same look in the row, the header and the details */
+/* status pill: same look in the header and the details */
 .cci-hst { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--c-sel); color: var(--c-sel-ink); font-size: 11.5px; font-weight: 700; font-style: normal; line-height: 1; }
 .cci-hst[data-k="closed"] { background: var(--c-line-2); color: var(--c-muted); }
 .cci-hst[data-k="snoozed"] { background: var(--c-amber-soft); color: var(--c-amber-ink); }
-.cci-rn { --t: var(--n, #7A8AA3); flex: none; display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 6px; background: color-mix(in srgb, var(--t) 11%, transparent); color: color-mix(in srgb, var(--t) 78%, #16233C); font-size: 11px; font-weight: 600; font-style: normal; white-space: nowrap; }
-.dark .cci-rn { background: color-mix(in srgb, var(--t) 24%, transparent); color: color-mix(in srgb, var(--t) 55%, #fff); }
-.cci-ro { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-style: normal; }
-.cci-ro.none { color: var(--c-amber-ink); font-weight: 600; }
 
 /* rows: inset cards without lines */
 .cci-list .flex-1.overflow-y-auto { padding: 6px 8px 12px; scrollbar-width: thin; scrollbar-color: var(--c-line) transparent; }
@@ -1425,10 +1414,6 @@ html:not(.dark) .cci-row.is-active > span > span:first-child[style*="background"
 .cci-row bdi { font-size: 14.5px; font-weight: 700; }
 .cci-row .text-\[14px\] { font-size: 13px !important; line-height: 21px; }
 .cci-row.is-unread .text-\[14px\] .truncate { color: var(--c-navy); font-weight: 600; }
-.cci-r3 { height: 21px; }
-.cci-r3 > span:first-child { display: flex; align-items: center; gap: 7px; }
-.cci-r3 em { font-size: 11.5px; }
-.cci-r3 em[hidden] { display: none; }
 .cci-unread { height: 19px; min-width: 19px; padding: 0 5px; line-height: 19px; }
 
 /* faces: one soft tone, the channel mark sits outside the letters */
@@ -1558,22 +1543,15 @@ html:not(.dark) :is(.cci, .cci-rmenu, .cci-ltoast) { --c-id: #2C4473; --c-id-2: 
 .cci-id { padding-top: 8px; background: linear-gradient(var(--c-id) 44px, var(--c-panel) 44px); }
 .cci .cci-id .cci-av { box-shadow: 0 0 0 4px var(--c-panel); }
 
-/* ---------- rows, shared by the three looks */
-.cci-r3 { display: none; }
+/* ---------- rows: two lines, newest first */
 .cci-row > span:last-child { padding-block: 13px !important; gap: 3px !important; }
 .cci-row bdi { font-size: 15px; }
 .cci-row .cci-rstar, .cci-row .cci-rpin { color: var(--c-muted); }
 .cci-row [aria-label="فشل الإرسال"] { color: var(--c-red-ink) !important; }
-.cci-when { display: none; flex: none; font-size: 11.5px; font-weight: 600; color: var(--c-red-ink); }
 .cci-x { flex: none; display: inline-flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--c-muted); }
 .cci-x:empty { display: none; }
 .cci-x i { font-style: normal; }
 .cci-x .none { color: var(--c-amber-ink); font-weight: 600; }
-.cci-x .on { display: inline-flex; align-items: center; gap: 5px; color: var(--c-live-ink); font-weight: 600; }
-.cci-x .on::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c-live); }
-.cci-row.is-late .cci-when { display: inline; }
-.cci-row.is-late .cci-when { order: 2; }
-.cci-list:not(.look-cards) .cci-row.is-late .text-\[12px\] { display: none; }
 /* the channel mark takes the number's colour, the same dot as in the bar */
 .cci .cci-row.has-num [title="WhatsApp"], .cci .cci-row.has-num [title="WhatsApp"] * { color: var(--n) !important; }
 
@@ -1584,36 +1562,22 @@ html:not(.dark) :is(.cci, .cci-rmenu, .cci-ltoast) { --c-id: #2C4473; --c-id-2: 
 .cci-row.is-active :is(.text-\[14px\], .text-\[14px\] .truncate, .cci-x, [aria-label="خيارات المحادثة"]) { color: #D3DDEF !important; }
 .cci-row.is-active :is(.text-\[12px\], .text-\[14px\] svg) { color: #B9C8E2 !important; }
 .cci-row.is-active :is(.cci-x .none) { color: #F1DDB2; }
-.cci-row.is-active :is(.cci-when, [aria-label="فشل الإرسال"]) { color: #FFC4C4 !important; }
-.cci-row.is-active :is(.cci-x .on) { color: #A9E5CF; }
-.cci-row.is-active .cci-x .on::before { background: #5FD0A8; }
+.cci-row.is-active :is(.cci-x .late, [aria-label="فشل الإرسال"]) { color: #FFC4C4 !important; }
 .cci-row.is-active .cci-rq { background: rgba(255,255,255,.14); color: #fff; box-shadow: none; }
 .cci-row.is-active:focus-visible { outline-color: #fff; outline-offset: -4px; }
 
-/* ---------- look 2: cards, with the number written */
-.look-cards .flex-1.overflow-y-auto { padding: 10px 10px 14px; background: var(--c-soft); }
-.look-cards .cci-row { margin-bottom: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--c-line), 0 1px 2px rgba(28,43,74,.05); }
-.look-cards .cci-row, .look-cards .cci-row:hover { background: var(--c-panel) !important; }
-.look-cards .cci-row:hover { box-shadow: inset 0 0 0 1px #C6D2E6, 0 3px 8px rgba(28,43,74,.08); }
-.look-cards .cci-row.is-active, .look-cards .cci-row.is-active:hover { background: var(--c-id) !important; box-shadow: 0 4px 12px rgba(28,43,74,.22); }
-.look-cards .cci-row.has-num::before { content: ""; display: block; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 4px; border-radius: 0; background: var(--n); }
-.look-cards .cci-row > span:last-child { padding-block: 10px !important; gap: 2px !important; }
-.look-cards .cci-r3 { display: flex; }
-.look-cards :is(.cci-x, .cci-when) { display: none !important; }
-.look-cards .cci-rn { height: auto; padding: 0; background: none; color: var(--c-muted); font-size: 11.5px; }
-.look-cards .cci-row.is-active .cci-rn { color: #D3DDEF; }
-.look-cards .cci-row.is-active .cci-ro { color: #F1DDB2; }
-.look-cards .cci-row.is-active .cci-r3 em { color: #FFC4C4; }
-.look-cards .cci-row.is-active .cci-live { color: #A9E5CF; }
-.look-cards .cci-rn + .cci-ro::before { content: "·"; margin-inline-end: 7px; color: var(--c-faint); }
 
-/* ---------- look 3: short rows under headings */
-.cci-gh { position: sticky; top: -6px; z-index: 3; display: flex; align-items: center; gap: 8px; margin: 0 -8px; padding: 12px 18px 6px; background: var(--c-panel); font-size: 12.5px; color: var(--c-id); }
-.dark .cci-gh { color: var(--c-sel-ink); }
-.cci-gh span { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--c-sel); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
-.cci-gh::after { content: ""; flex: 1; height: 1px; background: var(--c-line); }
-
-.cci-scene-sep { flex: none; width: 1px; height: 16px; margin: 0 8px; background: #DCE2EB; }
 .cci-scene button[aria-pressed="true"] { background: #2C4473; color: #fff; }
 .cci-row.is-active .text-\[14px\] svg[aria-label="فشل الإرسال"] { color: #FFB3B3 !important; }
 .cci-row .text-\[14px\] .truncate:empty::before { content: "رسالة لا يمكن عرضها"; font-style: italic; opacity: .75; }
+/* as in WhatsApp: a hairline from the text on, none around the open or hovered row; green time only when unread */
+.cci-x .late { display: grid; color: var(--c-red-ink); }
+.cci-x .late svg { width: 15px; height: 15px; color: inherit !important; }
+.cci-row .cci-live { font-size: 11.5px; }
+.cci-row .cci-live.off { display: none; }
+.cci-row.is-active .cci-live { color: #A9E5CF; }
+.cci-row.is-active .cci-live::before { background: #5FD0A8; }
+.cci-row { margin-bottom: 1px; }
+.cci-row > span:last-child { position: relative; }
+.cci-row > span:last-child::after { content: ""; position: absolute; inset-inline: 0 10px; bottom: -1px; height: 1px; background: var(--c-line-2); }
+.cci-row:is(.is-active, :hover) > span:last-child::after, .cci-row:has(+ .cci-row:is(.is-active, :hover)) > span:last-child::after { background: none; }

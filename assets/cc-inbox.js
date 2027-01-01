@@ -69,15 +69,9 @@
   allRows.forEach(function (r, i) {
     r.cciWa = !!r.querySelector('[title="WhatsApp"]');
     r.cciSeq = r.textContent.indexOf('Mahmoud Amer') !== -1 ? 0 : i;
-    /* third line, same places on every row: number and owner at the start, waiting time or presence at the end */
-    var t = document.createElement('span'); t.className = 'cci-r3'; t.innerHTML = '<span></span>';
-    var live = r.querySelector('.cci-live'), late = /منذ\s*\d+\s*\S/.exec(rtags(r));
-    if (live) t.appendChild(live);
-    else if (late) t.insertAdjacentHTML('beforeend', '<em title="بانتظار ردك">' + since(late[0]) + '</em>');
-    r.cciTag = t.firstChild; r.lastElementChild.appendChild(t);
-    /* short form: the wait takes the date's place, and the second line ends with what needs attention only */
-    var when = r.querySelector('.text-\\[12px\\]'), opt = r.querySelector('[aria-label="خيارات المحادثة"]');
-    if (late) when.insertAdjacentHTML('afterend', '<span class="cci-when" title="بانتظار ردك · ' + when.textContent + '">' + since(late[0]) + '</span>');
+    /* two lines: name and time, then the last message and only what needs attention. Waiting keeps its length in the tooltip */
+    var late = /منذ\s*\d+\s*\S/.exec(rtags(r)), opt = r.querySelector('[aria-label="خيارات المحادثة"]');
+    r.cciLate = late ? since(late[0]) : ''; r.cciAt = -i;
     r.cciX = document.createElement('span'); r.cciX.className = 'cci-x';
     opt.parentNode.insertBefore(r.cciX, r.querySelector('.cci-unread') || opt);
   });
@@ -114,6 +108,7 @@
       b.setAttribute('aria-checked', (b.getAttribute('data-num') || '') === F.num ? 'true' : 'false');
     });
   }
+  var CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   function waitingOn(id) { return allRows.filter(function (r) { return r.cciFolder === 'open' && (rowNum(r) || {}).id === id && CHIPS['بانتظار ردك'](r); }).length; }
   function dot(n) { return '<i class="cci-nd" style="--n:' + n.c + '">' + n.code + '</i>'; }
   /** Everything that depends on the case: the numbers under WhatsApp, the employee's own number, the phone menu. */
@@ -166,14 +161,11 @@
     side.querySelectorAll('[data-side-num]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-side-num') === F.num ? 'true' : 'false'); });
     allRows.forEach(function (r) {
       var n = manyNums() && !F.num && rowNum(r), free = isFree(r), to = r.cciOwner || ME;
-      r.cciTag.innerHTML = (n ? '<i class="cci-rn" style="--n:' + n.c + '">' + n.name + '</i>' : r.cciWa ? '' : '<i class="cci-rn">دردشة الموقع</i>') +
-        (free ? '<i class="cci-ro none">غير مسندة</i>' : to === ME ? '' : '<i class="cci-ro">' + to + '</i>'); // yours is the normal case: not written
-      var lv = r.querySelector('.cci-r3 .cci-live'), mark = r.querySelector('[title="WhatsApp"], [data-num-mark]');
-      r.cciX.innerHTML = (lv && !lv.classList.contains('off') ? '<i class="on">متصل</i>' : '') + (free ? '<i class="none">غير مسندة</i>' : to === ME ? '' : '<i>' + to + '</i>');
-      r.classList.toggle('is-late', !r.cciReplied && !!r.querySelector('.cci-when'));
+      var mark = r.querySelector('[title="WhatsApp"], [data-num-mark]');
+      r.cciX.innerHTML = (free ? '<i class="none">غير مسندة</i>' : to === ME ? '' : '<i>' + to + '</i>') + // yours is the normal case: not written
+        (r.cciLate && !r.cciReplied ? '<i class="late" role="img" title="بانتظار ردك ' + r.cciLate + '" aria-label="بانتظار ردك ' + r.cciLate + '">' + CLOCK + '</i>' : '');
       r.classList.toggle('has-num', !!n); if (n) r.style.setProperty('--n', n.c);
       if (mark && r.cciWa) { mark.setAttribute('data-num-mark', ''); mark.parentNode.title = n ? 'واتساب · ' + n.name : 'واتساب'; }
-      var em = r.querySelector('.cci-r3 em'); if (em) em.hidden = !!r.cciReplied;
     });
     side.querySelectorAll('[data-side-ch]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-side-ch') === F.channel ? 'true' : 'false'); });
     side.querySelectorAll('[data-side-chip]').forEach(function (b) {
@@ -235,37 +227,18 @@
       allRows[0].parentNode.appendChild(noneEl);
     }
     noneEl.hidden = any > 0;
-    paintSide(); paintLook();
+    paintSide(); sortRows();
   }
-  /* how a row looks: short (two lines), cards, or short rows under headings. Chosen in the preview strip, or ?rows=cards */
-  var LOOKS = ['brief', 'cards', 'groups'], look = new URLSearchParams(location.search).get('rows');
-  try { look = look || localStorage.getItem('cciRows'); } catch (e) {}
-  if (LOOKS.indexOf(look) === -1) look = 'brief';
-  var GROUPS = [['مثبتة', function (r) { return r.classList.contains('is-pinned'); }], ['بانتظار ردك', function (r) { return CHIPS['بانتظار ردك'](r); }],
-    ['اليوم', function (r) { return /[صم]$/.test(r.querySelector('.text-\\[12px\\]').textContent.trim()); }], ['سابقاً', function () { return true; }]];
-  var order = null;
-  function paintLook() {
-    var box = allRows[0].parentNode;
-    LOOKS.forEach(function (k) { list.classList.toggle('look-' + k, k === look); });
-    document.querySelectorAll('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-look') === look ? 'true' : 'false'); });
-    box.querySelectorAll('.cci-gh').forEach(function (h) { h.remove(); });
-    if (look !== 'groups') {
-      if (order) { order.forEach(function (r) { box.insertBefore(r, noneEl); }); order = null; }
-      return;
-    }
-    if (!order) order = [].slice.call(box.querySelectorAll('.cci-row'));
-    var focused = document.activeElement, left = order.slice();
-    GROUPS.forEach(function (g) {
-      var mine = left.filter(g[1]), seen = mine.filter(function (r) { return !r.classList.contains('is-gone'); }).length;
-      left = left.filter(function (r) { return mine.indexOf(r) === -1; });
-      if (seen) { var h = document.createElement('p'); h.className = 'cci-gh'; h.innerHTML = '<b>' + g[0] + '</b><span>' + seen + '</span>'; box.insertBefore(h, noneEl); }
-      mine.forEach(function (r) { box.insertBefore(r, noneEl); });
+  /** Newest first, pinned above them; a reply brings its row to the top. */
+  function sortRows() {
+    var box = allRows[0].parentNode, now = [].slice.call(box.querySelectorAll('.cci-row')), want = now.slice().sort(function (a, b) {
+      return b.classList.contains('is-pinned') - a.classList.contains('is-pinned') || b.cciAt - a.cciAt;
     });
-    if (focused && focused !== document.activeElement && box.contains(focused)) focused.focus({ preventScroll: true });
+    if (want.every(function (r, i) { return r === now[i]; })) return;
+    var focused = document.activeElement;
+    want.forEach(function (r) { box.insertBefore(r, noneEl); });
+    if (box.contains(focused) && focused !== document.activeElement) focused.focus({ preventScroll: true });
   }
-  document.querySelectorAll('[data-look]').forEach(function (b) {
-    b.addEventListener('click', function () { look = b.getAttribute('data-look'); try { localStorage.setItem('cciRows', look); } catch (e) {} applyList(); });
-  });
 
   /* the status tabs drop down from the title */
   var fold = list && list.querySelector('.cci-fold');
@@ -470,7 +443,6 @@
         break;
       case 'pin': row.classList.toggle('is-pinned'); rowIcon(row, 'cci-rpin', row.classList.contains('is-pinned'), ico('pin'));
         applyList();
-        if (look !== 'groups' && row.classList.contains('is-pinned')) row.parentNode.insertBefore(row, row.parentNode.querySelector('.cci-row'));
         ltoastShow(row.classList.contains('is-pinned') ? 'تم تثبيت المحادثة أعلى القائمة' : 'أُلغي تثبيت المحادثة'); break;
       case 'star': row.classList.toggle('is-starred'); rowIcon(row, 'cci-rstar', row.classList.contains('is-starred'), ico('star'));
         ltoastShow(row.classList.contains('is-starred') ? 'تم تمييز المحادثة بنجمة' : 'أُزيلت النجمة'); break;
@@ -546,7 +518,7 @@
     var p = preview(r), d = r.querySelector('.text-\\[12px\\]');
     if (p) { p.textContent = text; var ic = p.previousElementSibling; if (ic) ic.remove(); }
     if (d) { d.textContent = time; d.removeAttribute('title'); }
-    r.cciReplied = true; applyList();
+    r.cciReplied = true; r.cciAt = Date.now(); applyList();
   }
   function markRead(r) { r.classList.remove('is-unread'); var b = r.querySelector('.cci-unread'); if (b) b.remove(); }
 
