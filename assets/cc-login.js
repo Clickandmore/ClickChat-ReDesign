@@ -145,5 +145,5 @@
   ls.addEventListener('click', function () { pref('ccLang', lang === 'en' ? 'ar' : 'en'); ask.delete('lang'); var q = ask.toString(); if (location.search === (q ? '?' + q : '')) location.reload(); else location.search = q; });
   document.querySelector('#ccl-pre').addEventListener('change', function () { go(this.value); });
   paint(true);
-  if (lang === 'en') { var shot = document.querySelector('.ccl-shot img'); shot.src = shot.dataset.en; var en = document.createElement('script'); en.src = 'assets/cc-en.js?v=8602b40d'; document.head.appendChild(en); }
+  if (lang === 'en') { document.querySelectorAll('.ccl-wall img').forEach(function (i) { i.src = i.dataset.en; }); var en = document.createElement('script'); en.src = 'assets/cc-en.js?v=66f70f9e'; document.head.appendChild(en); }
 })();
