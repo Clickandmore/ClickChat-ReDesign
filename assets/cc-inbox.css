@@ -1868,3 +1868,13 @@ html:not(.dark) .cci-row.is-active bdi { color: var(--c-navy); }
 .dark .cci { --c-sel: #15294A; }
 @media (min-width: 1024px) and (max-width: 1599px) { .cci-rcat .more { display: none; } }
 .dark .cci:not([data-look="green"]) { --w-pat: 0; } .dark .cci-row.is-active { background: #1A2C50 !important; }
+/* the AI assistant with ClickERP (cc-inbox-ai.js): its settings, and the card waiting for an employee */
+.cci-tg select { flex: none; height: 34px; padding: 0 10px; padding-inline-end: 28px; border: 1px solid var(--c-line); border-radius: 8px; background-color: var(--c-panel); font: inherit; font-size: 12.5px; color: var(--c-ink); }
+.cci-aim { flex: none; font-size: 12.5px; font-style: normal; color: var(--c-muted); }
+.cci-tgs + .cci-hint { margin-top: 8px; line-height: 1.7; }
+.cci-ask { align-self: center; width: min(460px, 100%); margin: 10px auto; padding: 14px 16px; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-panel); box-shadow: 0 1px 2px rgba(16, 24, 40, .06); }
+.cci-ask header { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--c-ink); } .cci-ask header svg { width: 18px; height: 18px; color: var(--c-id); } .cci-ask header small { margin-inline-start: auto; font-size: 12px; color: var(--c-muted); }
+.cci-ask dl { margin: 10px 0 0; } .cci-ask dl div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; } .cci-ask dt { color: var(--c-muted); } .cci-ask dd { margin: 0; color: var(--c-ink); text-align: end; }
+.cci-ask p { margin: 10px 0 0; font-size: 13.5px; line-height: 1.8; color: var(--c-body); }
+.cci-ask footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cci .cci-chip.ask { flex: none; background: var(--c-amber-soft) !important; color: var(--c-amber-ink) !important; }

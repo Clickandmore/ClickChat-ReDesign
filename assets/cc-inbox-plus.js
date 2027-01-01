@@ -189,7 +189,7 @@
     var all = A.nums(), n = all.length, opt = [['cv', 'السير الذاتية', 'البحث عن المتاح ومشاركته مع العميل'], ['contracts', 'العقود ومراحلها', 'الاستقدام والتأجير'], ['money', 'الفواتير والمتبقي', 'تظهر المبالغ لمن يملك صلاحية المالية فقط'], ['requests', 'تسجيل الطلبات والشكاوى', 'تُنشأ في ClickERP من الرسالة مباشرة']];
     function step(k, done, t, d, x) { return '<li class="' + (done ? 'done' : 'now') + '"><i>' + (done ? ic('check') : k) + '</i><div><b>' + t + '</b><p>' + d + '</p>' + (x || '') + '</div></li>'; }
     dialog({
-      title: 'ربط واتساب بنظام ClickERP', sub: ERP.on ? 'الربط يعمل الآن' : 'أربع خطوات، وتُنفذ مرة واحدة لكل شركة', wide: true,
+      title: 'ربط واتساب بنظام ClickERP', sub: ERP.on ? 'الربط يعمل الآن' : 'خمس خطوات، وتُنفذ مرة واحدة لكل شركة', wide: true,
       body: '<ol class="cci-steps">' +
         step(1, true, 'أرقام واتساب متصلة بـ ClickChat', (n > 1 ? 'عدد الأرقام: ' + n + '، ويحدد المدير من يرى كل رقم.' : 'رقم واحد.') + ' الربط مع ClickERP واحد للنوعين، ويختلف الإرسال فقط.', numKinds(all)) +
         step(2, ERP.on, 'ربط الشركة بنظام ClickERP', ERP.on ? 'متصل بالنظام ' + ltr('erp.example.com') + '.' : 'أنشئ مفتاح الربط هنا، ثم ألصقه في ClickERP من إعدادات التواصل.',
@@ -197,10 +197,11 @@
         step(3, ERP.on, 'التعرف على العميل من رقم جواله', 'عند وصول رسالة يُبحث عن الرقم في ClickERP، فيظهر ملف العميل وعقوده بجانب المحادثة. وإن لم يوجد، يمكنك ربطه بعميل أو إضافته.') +
         step(4, ERP.on, 'ما يظهر للموظف داخل المحادثة', 'تطبق صلاحيات الموظف نفسها في ClickERP.', '<div class="cci-tgs">' + opt.map(function (o) {
           return '<label class="cci-tg"><span><b>' + o[1] + '</b><small>' + o[2] + '</small></span><input type="checkbox" role="switch" data-s="' + o[0] + '"' + (ERP.show[o[0]] ? ' checked' : '') + (ERP.on ? '' : ' disabled') + '></label>';
-        }).join('') + '</div>') + '</ol>',
+        }).join('') + '</div>') +
+        step(5, ERP.on, 'ما يستطيعه المساعد الذكي', 'يقرأ رسالة العميل ويرد من ClickERP في المحادثات التي يتولاها.', window.CCI_AI.settings(ERP.on)) + '</ol>',
       foot: '<a class="cci-link cci-hint" href="guides__integration.html">دليل الربط للمبرمج</a>' + (ERP.on ? '<button type="button" class="cci-btn ghost" data-off>إيقاف الربط</button><button type="button" class="cci-btn" data-x>تم</button>' : '<button type="button" class="cci-btn" data-on autofocus>' + ic('plug-zap') + 'تحقق من الربط</button>'),
       on: function (m) {
-        m.addEventListener('change', function (e) { var k = e.target.getAttribute('data-s'); if (k) { ERP.show[k] = e.target.checked; save('cciErpShow', ERP.show); erpPaint(); } });
+        m.addEventListener('change', function (e) { if (window.CCI_AI.change(e.target)) return; var k = e.target.getAttribute('data-s'); if (k) { ERP.show[k] = e.target.checked; save('cciErpShow', ERP.show); erpPaint(); } });
         m.addEventListener('click', function (e) {
           var b = e.target.closest('[data-copy], [data-on], [data-off]'); if (!b) return;
           if (b.hasAttribute('data-copy')) { A.ltoast('نُسخ المفتاح (للعرض فقط)'); return; }
@@ -393,14 +394,21 @@
         foot: '<button type="button" class="cci-btn ghost" data-x>إلغاء</button><button type="button" class="cci-btn" data-go autofocus>حجز وإنشاء العقد</button>',
         on: function (m) {
           m.querySelector('[data-go]').addEventListener('click', function () {
-            var tell = m.querySelector('[data-tell]').checked, no = 'RC-' + (2058 + cl.deals.length - 1);
-            cl.deals.unshift({ id: no, kind: 'عقد استقدام', who: c.n + ' · ' + c.job, stage: 0, total: c.price, paid: 0, due: '8 يناير', inv: 'INV-' + (3340 + cl.deals.length) });
-            cl.sent.forEach(function (s) { if (s.id === id) s.st = 'booked'; }); c.held = true;
-            closeDialog(); X.append('sys', '<span>حُجزت السيرة ' + id + ' وأُنشئ العقد ' + no + ' في ClickERP بواسطة ' + A.me + '</span>'); conv.cciErp();
+            var tell = m.querySelector('[data-tell]').checked, no = nextDeal(cl);
+            closeDialog(); book(cl, c);
             if (tell) compose('تم حجز اختياركم بنجاح، ورقم عقد الاستقدام ' + no + '. سنرسل لكم رابط توثيق العقد في مساند.');
           });
         }
       });
+    }
+    function nextDeal(cl) { return 'RC-' + (2058 + cl.deals.length - 1); }
+    /** Reserve the worker and open the contract; used by the dialog and by the assistant's approved card. */
+    function book(cl, c) {
+      var no = nextDeal(cl);
+      cl.deals.unshift({ id: no, kind: 'عقد استقدام', who: c.n + ' · ' + c.job, stage: 0, total: c.price, paid: 0, due: '8 يناير', inv: 'INV-' + (3340 + cl.deals.length) });
+      cl.sent.forEach(function (s) { if (s.id === c.id) s.st = 'booked'; }); c.held = true;
+      X.append('sys', '<span>حُجزت السيرة ' + c.id + ' وأُنشئ العقد ' + no + ' في ClickERP بواسطة ' + A.me + '</span>'); conv.cciErp();
+      return no;
     }
     function reqDialog(text) {
       if (!gate()) return;
@@ -450,6 +458,7 @@
       else compose(k === 'bill' ? billText(d) : dealText(d));
     }
     conv.cciErpAct = erpAct;
+    if (wa) window.CCI_AI.conv(conv, row, X, { erp: ERP, stages: STAGES, cvs: CVS, me: A.me, agent: A.agent, esc: esc, ltr: ltr, ic: ic, sar: sar, client: client, cvById: cvById, cvCard: cvCard, dealText: dealText, billText: billText, left: left, moneyOk: moneyOk, compose: compose, book: book, repaint: repaint });
     function pane() {
       var s = ERP.show, cl = client(row);
       if (!ERP.on) return '<div class="cci-erp0">' + ic('plug-zap') + '<b>لم يُربط ClickERP بعد</b><p>بعد الربط تظهر هنا بيانات العميل وعقوده وفواتيره، وتُشارك السير الذاتية من المحادثة مباشرة.</p><button type="button" class="cci-btn" data-erp="link">خطوات الربط</button></div>';
@@ -593,7 +602,7 @@
       setTimeout(erpPaint, 0);
     },
     inCat: inCat, catMenu: catMenu, compose: newChat, icon: ic, sample: sample, conv: convInit, looks: lookDialog, erp: linkDialog,
-    marks: function (r) { return chips(catsOf(r)); },
+    marks: function (r) { return r.cciAsk ? '<em class="cci-chip ask" title="جهّز المساعد إجراءً ينتظر موافقتك">بانتظار موافقتك</em>' : chips(catsOf(r)); },
     format: function (t) { return t.replace(/(^|\s)\*([^*\n]+)\*(?=\s|$|[.,،!?؟])/g, '$1<b>$2</b>').replace(/(^|\s)_([^_\n]+)_(?=\s|$|[.,،!?؟])/g, '$1<i>$2</i>').replace(/(^|\s)~([^~\n]+)~(?=\s|$|[.,،!?؟])/g, '$1<s>$2</s>'); },
     paint: function () {
       var F = A.F, side = document.querySelector('.cci-side .cci-side-cats'), act = document.activeElement, keep = act && act.getAttribute && act.getAttribute('data-cat');
