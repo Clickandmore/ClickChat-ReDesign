@@ -120,6 +120,7 @@ NAV = [
          ('الحساب', [
              ('الإعدادات العامة', 'settings.html', 'settings'),
              ('الفريق', 'team.html', 'users'),
+             ('الأمان', 'profile__two-factor.html', 'shield-check'),
              ('مساحات العمل', 'workspaces.html', 'layers'),
              ('الاشتراك والفواتير', 'subscription.html', 'credit-card'),
              ('مكتبة الوسائط', 'media.html', 'image'),
@@ -166,8 +167,7 @@ PARENT = {
     'settings__notifications.html': 'settings.html',
     'settings__profile__sounds.html': 'settings.html',
     'profile.html': 'settings.html',
-    'profile__sessions.html': 'settings.html',
-    'profile__two-factor.html': 'settings.html',
+    'profile__sessions.html': 'profile__two-factor.html',
     'support__create.html': 'support.html',
     'telephony__dev.html': 'telephony__center.html',
     'telephony__extensions.html': 'telephony__center.html',

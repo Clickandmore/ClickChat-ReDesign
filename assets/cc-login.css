@@ -1,0 +1,45 @@
+/* Sign-in page (login.html): password, second step, new device, first-time set-up and password reset. Driven by cc-login.js.
+   Colours come from the app's own tokens, so the dark theme needs few extra rules. */
+.ccl { --id: #2B4470; --id-2: #1F3358; --id-soft: #EDF1F7; --pane: #E8EEF6; --bad: #A23B40; --ok: #1F7A5C; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: 100vh; background: var(--surface); color: var(--text); font-size: 15px; line-height: 1.7; }
+.dark .ccl { --id: #A9C2EC; --id-2: #C3D6F5; --id-soft: #1B2C4E; --pane: #101F3C; --bad: #F0959A; --ok: #7FD0B2; }
+.ccl *, .ccl *::before { box-sizing: border-box; } .ccl [hidden] { display: none !important; }
+.ccl svg { width: 18px; height: 18px; flex: none; }
+.ccl-main { display: flex; flex-direction: column; min-width: 0; }
+.ccl-top, .ccl-bot { display: flex; align-items: center; gap: 10px; padding: 24px 40px; } .ccl-top img { height: 38px; width: auto; } .ccl-top .sp { flex: 1; }
+.ccl .logo-d, .dark .ccl .logo-l { display: none; } .dark .ccl .logo-d { display: block; }
+.ccl-bot { flex-wrap: wrap; gap: 4px 20px; color: var(--muted); font-size: 13px; } .ccl-bot a { color: inherit; } .ccl-bot a:hover { color: var(--text); } .ccl-bot .sp { flex: 1; }
+.ccl-sel { height: 38px; padding-block: 0; padding-inline: 12px 32px; border: 1px solid var(--line); border-radius: 10px; background-color: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
+.ccl-ib { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--muted); cursor: pointer; } .ccl-ib:hover { background: var(--surface-2); color: var(--text); }
+.ccl-box { flex: 1; display: grid; place-items: center; padding: 24px; } .ccl-card { width: min(400px, 100%); }
+.ccl h1 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.35; } .ccl h1:focus { outline: 0; } .ccl-sub { margin: 8px 0 28px; color: var(--muted); } .ccl-sub b { color: var(--text); font-weight: 600; }
+.ccl-back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 18px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; } .ccl-back:hover { color: var(--text); } [dir="ltr"] .ccl-back svg { transform: scaleX(-1); }
+.ccl-f { display: block; margin-bottom: 18px; } .ccl-l { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: 14px; font-weight: 600; }
+.ccl-in { position: relative; display: block; }
+.ccl-in input { width: 100%; height: 50px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; } .ccl-in input[dir="ltr"] { text-align: left; } .ccl-in input::placeholder { color: var(--muted); opacity: .7; }
+.ccl-in input:hover { border-color: var(--muted); } .ccl-in input:focus { outline: 2px solid var(--id); outline-offset: 0; border-color: transparent; box-shadow: none; } .ccl-in input.bad { border-color: var(--bad); }
+.ccl-in.pw input { padding-inline-end: 50px; } .ccl-in.pw button { position: absolute; inset-block: 6px; inset-inline-end: 6px; border: 0; }
+.ccl-in input.code { height: 60px; padding: 0; text-align: center; font-size: 27px; font-weight: 600; letter-spacing: .38em; text-indent: .38em; font-variant-numeric: tabular-nums; } .ccl-in input.code.rec { font-size: 21px; letter-spacing: .12em; text-indent: .12em; }
+.ccl-btn { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; height: 50px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; } .ccl-btn:hover { background: var(--surface-2); }
+.ccl-btn.pri { border-color: transparent; background: #2B4470; color: #fff; } .ccl-btn.pri:hover { background: #1F3358; } .dark .ccl-btn.pri { background: #3D5C94; } .dark .ccl-btn.pri:hover { background: #4A6BA8; } .ccl-btn:disabled { opacity: .5; cursor: default; }
+.ccl-btn + .ccl-btn { margin-top: 10px; }
+.ccl :is(button, a, select):focus-visible { outline: 2px solid var(--id); outline-offset: 2px; }
+.ccl-a { padding: 0; border: 0; background: none; color: var(--id); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .ccl-a:hover { text-decoration: underline; } .ccl-a:disabled { color: var(--muted); font-weight: 400; text-decoration: none; cursor: default; }
+.ccl-or { display: flex; align-items: center; gap: 14px; margin: 22px 0; color: var(--muted); font-size: 13px; } .ccl-or::before, .ccl-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.ccl-end { margin: 28px 0 0; color: var(--muted); font-size: 14px; } .ccl-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 20px 0 0; }
+.ccl-err { margin: 8px 0 0; color: var(--bad); font-size: 14px; font-weight: 600; }
+.ccl-ck { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 18px; font-size: 14px; cursor: pointer; } .ccl-ck input { width: 18px; height: 18px; margin-top: 3px; border: 1px solid var(--muted); border-radius: 5px; color: #2B4470; }
+.ccl-pick { display: grid; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; } .ccl-pick button { display: flex; align-items: center; gap: 14px; padding: 15px 16px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: start; cursor: pointer; } .ccl-pick button:first-child { border-top: 0; } .ccl-pick button:hover { background: var(--surface-2); } .ccl-pick button:focus-visible { outline-offset: -2px; } .ccl-pick > button > svg { color: var(--id); } .ccl-pick span { flex: 1; } .ccl-pick b { display: block; font-weight: 600; } .ccl-pick small { display: block; color: var(--muted); font-size: 13px; }
+.ccl-qr { display: flex; align-items: center; gap: 20px; margin-bottom: 22px; } .ccl-qr .q { flex: none; width: 156px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: #fff; } .ccl-qr .q svg { display: block; width: 100%; height: auto; } .ccl-qr p { margin: 0 0 8px; font-size: 14px; } .ccl-qr code { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.8; word-break: break-all; text-align: left; }
+.ccl-codes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin: 0 0 14px; padding: 18px 22px; border-radius: 14px; background: var(--surface-2); list-style: none; font-family: ui-monospace, Menlo, monospace; font-size: 15px; } .ccl-codes li { text-align: center; }
+.ccl-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; } .ccl-two .ccl-btn { height: 42px; margin: 0; font-size: 14px; }
+.ccl-num { margin: 0 0 22px; padding: 22px; border-radius: 14px; background: var(--id-soft); text-align: center; } .ccl-num b { display: block; color: var(--id); font-size: 46px; line-height: 1.2; font-variant-numeric: tabular-nums; } .ccl-num small { color: var(--muted); font-size: 13.5px; }
+.ccl-rules { margin: -6px 0 20px; padding: 0; list-style: none; color: var(--muted); font-size: 13.5px; } .ccl-rules li { display: flex; align-items: center; gap: 8px; } .ccl-rules svg { width: 15px; height: 15px; opacity: .35; } .ccl-rules .ok { color: var(--ok); } .ccl-rules .ok svg { opacity: 1; }
+.ccl-side { display: flex; flex-direction: column; justify-content: center; margin: 14px; margin-inline-start: 0; padding: 56px; border-radius: 24px; background: var(--pane); }
+.ccl-side h2 { max-width: 12em; margin: 0 0 44px; font-size: 32px; font-weight: 700; line-height: 1.5; }
+.ccl-steps { margin: 0; padding: 0; list-style: none; } .ccl-steps li { position: relative; display: flex; gap: 18px; padding-bottom: 34px; } .ccl-steps li:last-child { padding-bottom: 0; }
+.ccl-steps li:not(:last-child)::before { content: ''; position: absolute; top: 44px; bottom: 0; inset-inline-start: 21px; width: 2px; background: color-mix(in srgb, var(--id) 22%, transparent); } .ccl-steps li.done:not(:last-child)::before { background: var(--id); }
+.ccl-steps i { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--surface); color: var(--id); } .ccl-steps :is(.on, .done) i { background: #2B4470; color: #fff; } .dark .ccl-steps :is(.on, .done) i { background: #3D5C94; }
+.ccl-steps b { display: block; font-size: 16px; font-weight: 600; } .ccl-steps small { display: block; max-width: 30em; color: var(--muted); font-size: 14px; line-height: 1.75; }
+.ccl-pre { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 980px) { .ccl { grid-template-columns: minmax(0, 1fr); } .ccl-side { display: none; } }
+@media (max-width: 560px) { .ccl-top, .ccl-bot { padding: 16px 20px; } .ccl-box { padding: 16px 20px; place-items: start center; } .ccl h1 { font-size: 25px; } .ccl-qr { align-items: flex-start; gap: 14px; } .ccl-qr .q { width: 132px; } .ccl-bot .sp { display: none; } }

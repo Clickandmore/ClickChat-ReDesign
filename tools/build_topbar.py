@@ -89,6 +89,7 @@ def account():
         '<div class="cct-row"><span>المظهر</span>' + seg('المظهر', [('sun', 'فاتح'), ('moon', 'داكن'), ('monitor', 'تلقائي')]) + '</div>'
         '<hr>'
         f'<a class="cct-mi" href="profile.html" role="menuitem">{icon("user-round")}<span><b>ملفي الشخصي</b></span></a>'
+        f'<a class="cct-mi" href="profile__two-factor.html" role="menuitem">{icon("shield-check")}<span><b>الأمان والأجهزة</b></span></a>'
         f'<a class="cct-mi" href="settings__notifications.html" role="menuitem">{icon("bell")}<span><b>إعدادات الإشعارات والأصوات</b></span></a>'
         f'<a class="cct-mi danger" href="login.html" role="menuitem">{icon("log-out", "cct-flip")}<span><b>تسجيل الخروج</b></span></a>'
         '</div>')
