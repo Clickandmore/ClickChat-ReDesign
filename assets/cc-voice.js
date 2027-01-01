@@ -17,7 +17,7 @@
     places: {
       site: { on: true, look: 'stack', label: 'تحدث معنا', offline: true },
       chat: { on: true, home: true, composer: true, offer: true },
-      wa: { on: true, hours: '24', once: true, auto: false, msg: 'يسعدنا خدمتكم. يمكنكم التحدث الآن مع المساعد الصوتي، والسؤال عن الخدمات والأسعار وحالة العقد.' }
+      wa: { on: true, hours: '24', once: true, ask: true, auto: false, msg: 'يسعدنا خدمتكم. يمكنكم التحدث الآن مع المساعد الصوتي، والسؤال عن الخدمات والأسعار وحالة العقد.' }
     },
     persona: { name: 'مساعد كليك', voice: 'calm', speak: 'formal', langs: true, pace: 'normal', hello: 'أهلاً بكم، أنا {الاسم}، مساعد آلي. كيف يمكنني خدمتكم؟' },
     know: { base: 'support', faqs: true, extra: '' },

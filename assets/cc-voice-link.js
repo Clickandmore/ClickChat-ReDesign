@@ -12,5 +12,6 @@
     });
   }
   if (window.speechSynthesis) speechSynthesis.getVoices();
+  try { localStorage.setItem('ccVoiceOpened', key + '|' + Date.now()); } catch (e) { /* private mode */ }
   open();
 })();

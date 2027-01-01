@@ -1921,6 +1921,13 @@ html:not(.dark) .cci-row.is-active .cci-ld[data-k="wait"] { background: #fff; }
 .cci-vinv a { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; margin-top: 8px; padding-top: 4px; border-top: 1px solid rgba(31, 42, 64, .12); font-size: 13.5px; font-weight: 700; color: var(--c-ink); text-decoration: none; }
 .cci-vinv a:hover { text-decoration: underline; } .cci-vinv svg { width: 16px; height: 16px; }
 .cci-vsim { cursor: pointer; }
+.cci-vinv small { display: block; margin-top: 2px; font-size: 11.5px; text-align: center; opacity: .75; } .cci-vinv small.ok { opacity: 1; font-weight: 600; }
+.cci-vways { display: grid; gap: 8px; margin-bottom: 14px; }
+.cci-vway { display: flex; align-items: center; gap: 11px; padding: 11px 13px; border: 1px solid var(--c-line); border-radius: 11px; cursor: pointer; } .cci-vway svg { width: 19px; height: 19px; flex: none; } .cci-vway span { flex: 1; }
+.cci-vway b { display: block; font-size: 14px; color: var(--c-ink); } .cci-vway small { display: block; font-size: 12.5px; line-height: 1.6; opacity: .8; }
+.cci-vway input { order: 1; flex: none; width: 17px; height: 17px; accent-color: #2C4473; } .cci-vway:has(:checked) { border-color: #2C4473; box-shadow: 0 0 0 1px #2C4473; } .cci-vway.off { opacity: .6; cursor: default; }
+.cci-vold { font-weight: 600; }
+.cci-vways ~ [data-form] { display: grid; gap: 10px; } .cci-vways ~ [data-form] > * { margin: 0; }
 
 /* ---- 1 Jan 2027: fields ClickERP needs in an order, and the tab while ClickERP is not answering ---- */
 .cci-form2 hr.full { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid var(--c-line); }

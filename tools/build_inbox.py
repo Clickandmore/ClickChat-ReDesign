@@ -806,7 +806,7 @@ def composer(kind):
         att.append(f'<button type="button" role="menuitem" data-erp="deal"><span style="background:#EAF1FF;color:#2554C7">{icon("clipboard-list")}</span>حالة العقد</button>')
     else:
         att.append(f'<button type="button" role="menuitem" data-act="askphone"><span style="background:#E7F9F3;color:#087F62">{icon("smartphone")}</span>طلب رقم واتساب</button>')
-    att.append(f'<button type="button" role="menuitem" data-voice="invite"><span style="background:#EAF1FF;color:#2554C7">{icon("mic")}</span>مكالمة مع المساعد الصوتي</button>')
+    att.append(f'<button type="button" role="menuitem" data-voice="invite"><span style="background:#EAF1FF;color:#2554C7">{icon("bot")}</span>دعوة المساعد</button>')
     qr = ''.join(f'<button type="button" class="cci-qr-i" role="option" data-text="{t}"><b dir="ltr">{k}</b><span><strong>{n}</strong><small>{t}</small></span></button>' for k, n, t in CANNED)
     emo = ''.join(f'<button type="button" aria-label="{e}">{e}</button>' for e in EMOJI)
     mic = (f'<button type="button" class="cci-send" aria-label="تسجيل رسالة صوتية">{icon("mic", "i-mic")}{icon("send", "i-send")}</button>' if kind == 'wa'

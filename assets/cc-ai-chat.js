@@ -88,6 +88,7 @@
     contract: ['وين وصل عقدي؟', 'عقدكم في مرحلة إصدار التأشيرة، وهي المرحلة الرابعة من سبع. سنبلغكم عند انتقاله.', 'عقدك الحين في مرحلة إصدار التأشيرة، الرابعة من سبع. بنبلغك أول ما ينتقل.', 'contract', ''],
     money: ['كم باقي علي؟', 'المتبقي على عقدكم 4,200 ريال، ويستحق عند وصول العاملة.', 'باقي عليك 4,200 ريال، تستحق عند وصول العاملة.', 'money', ''],
     book: ['أبغى أحجز السيرة D-118', 'جهزت طلب الحجز، وسيصلكم التأكيد بعد مراجعته من أحد موظفينا.', 'جهزت لك طلب الحجز، وبيوصلك التأكيد بعد ما يراجعه الموظف.', 'book', ''],
+    call: ['أبغى مكالمة بدل الكتابة', '', '', 'call', ''],
     gap: [GAPS[0][1], '', '', 'gap', ''],
     human: ['أبغى أكلم موظف', '', '', 'human', '']
   };
@@ -102,6 +103,11 @@
     if (k === 'human' || String(b.words).split(/[,،]/).some(function (w) { w = w.trim(); return w && q[0].indexOf(w) >= 0; })) return hand('طلب العميل موظفاً');
     if (skipped) chat.push({ w: 'evt', t: 'تعذر الاتصال بـ ' + A.PROV[skipped.p].t + (e ? '، وتولى ' + A.PROV[e.p].t + ' الرد. لا يشعر العميل بذلك.' : '، ولا يوجد بديل.') });
     if (!e) return hand('تعطل مزوّد الذكاء');
+    if (k === 'call') {
+      var v = V.load(), on = v.on && (view === 'wa' ? v.places.wa.on && v.places.wa.ask : v.places.chat.on);
+      if (!on) return hand('طلب العميل مكالمة، والمساعد الصوتي متوقف');
+      say('بكل سرور. اضغطوا الزر للتحدث مع مساعدنا الصوتي الآن، دون تثبيت أي تطبيق.', 'دعوة'); chat[chat.length - 1].link = true; return;
+    }
     if (k === 'gap') {
       if (S.gaps.g1 && b.base) return say(S.gaps.g1, 'من قاعدة المعرفة');
       miss++; say(b.fallback, 'لا توجد معلومة'); if (miss >= +b.misses) hand('سؤال بلا إجابة'); return;
@@ -120,7 +126,7 @@
   function stage() {
     var box = root.querySelector('[data-stage]'), b = S.bots[id], wa = view === 'wa', off = !b.on, body = off ? '<div class="cca-evt">الروبوت متوقف، فتصل الرسائل إلى الموظفين مباشرة.</div>' : chat.map(function (m) {
       if (m.w === 'evt') return '<div class="cca-evt">' + esc(m.t) + '</div>';
-      return '<div class="' + (wa ? 'm' : 'pv-m') + (m.w === 'me' ? ' me' : '') + '"' + (m.w === 'me' && !wa ? ' style="background:#2C4473"' : '') + '>' + esc(m.t) + (m.s ? '<span class="cca-src">' + esc(m.s) + '</span>' : '') + '</div>';
+      return '<div class="' + (wa ? 'm' : 'pv-m') + (m.w === 'me' ? ' me' : '') + '"' + (m.w === 'me' && !wa ? ' style="background:#2C4473"' : '') + '>' + esc(m.t) + (m.link ? '<a class="cca-call" href="voice-call.html?from=' + (wa ? 'wa' : 'chat') + '" target="_blank" rel="noopener">' + I('voice') + 'التحدث مع المساعد</a>' : '') + (m.s ? '<span class="cca-src">' + esc(m.s) + '</span>' : '') + '</div>';
     }).join('');
     var tries = '<div class="cca-try">' + (off ? '' : done ? '<div><button type="button" data-act="reset">بدء محادثة جديدة</button></div>' : '<small>اختر ما يكتبه العميل</small><div>' + Object.keys(Q).map(function (k) { return '<button type="button" data-q="' + k + '">' + Q[k][0] + '</button>'; }).join('') + '</div>') + '</div>';
     box.innerHTML = wa ? '<div class="ccv-wa"><header><span>C</span><div><b>كليك آند مور</b><small>حساب أعمال</small></div></header><div>' + body + '</div>' + tries + '</div>'
