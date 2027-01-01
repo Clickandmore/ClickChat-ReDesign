@@ -8,6 +8,8 @@ What it does:
     inbox__conversation.html. Safe to re-run: each hook is added once.
   * inbox__conversation.html: generated from inbox.html with one conversation open
     (thread, composer, customer details panel). Rebuilt from scratch on every run.
+  * assets/cc-inbox-views.js: the same two conversations and the empty state as strings, so cc-inbox.js
+    switches conversations in place. Each row has its own address (?c=<row>), for reload, back and sharing.
 
 Kept in step with the live app (Click-Chat: Pages/Inbox/Wa.jsx, Components/Inbox/ContactSidePanel.jsx),
 last pulled 30 Dec 2026. Anything with data-show="a b" is shown only in those states (see STATES in
@@ -30,8 +32,15 @@ def ver(name):
     return f'assets/{name}?v=' + hashlib.md5(open(os.path.join(ROOT, 'assets', name), 'rb').read()).hexdigest()[:8]
 
 
-HEAD = (f'<!--cci:head--><link rel="stylesheet" href="{ver("cc-inbox.css")}">'
-        f'<script src="{ver("cc-inbox.js")}" defer></script><!--/cci:head-->')
+VIEWS = 'cc-inbox-views.js'
+
+
+def head():
+    return (f'<!--cci:head--><link rel="stylesheet" href="{ver("cc-inbox.css")}">'
+            # opened at another conversation's address: keep the page's own one hidden until it is swapped
+            '<script>if(/[?&]c=\\d/.test(location.search))document.documentElement.classList.add("cci-wait")</script>'
+            f'<script src="{ver(VIEWS)}" defer></script><script src="{ver("cc-inbox.js")}" defer></script><!--/cci:head-->')
+
 
 # Avatar tints from the snapshot (rgb on a black label) -> palette tint + matching ink.
 AVATAR = {
@@ -194,6 +203,47 @@ def web_row(s):
     return s[:first] + r + r2 + s[first:]
 
 
+LAST = ('10:48 ص', 'كما أرسلت لك عرض السعر عبر البريد الإلكتروني 📧')  # the open conversation's last message
+
+
+def row_span(s, i):
+    """Start and end of the row that holds position i."""
+    a = s.rfind('<div class="cci-row ', 0, i)
+    depth = 0
+    for m in re.finditer(r'<(/?)div\b[^>]*>', s[a:]):
+        depth += -1 if m.group(1) else 1
+        if depth == 0:
+            return a, a + m.end()
+
+
+def main_row(s):
+    """The sample conversation in full: today's time and last message, right under the newest row."""
+    if 'data-main' in s:
+        return s
+    a, b = row_span(s, s.find(f'<bdi>{NAME}</bdi>'))
+    r, s = s[a:b], s[:a] + s[b:]
+    r = r.replace(' data-href=', ' data-main data-href=', 1)
+    r = re.sub(r'(<span class="text-\[12px\] shrink-0 text-\[var\(--wa-sub\)\]")[^>]*>[^<]*', lambda m: f'{m.group(1)}>{LAST[0]}', r, count=1)
+    r = re.sub(r'(<span class="truncate">)[^<]*', lambda m: m.group(1) + LAST[1], r, count=1, flags=re.S)
+    fail = re.search(r'<svg(?:(?!<svg).)*?aria-label="فشل الإرسال".*?</svg>', s, flags=re.S).group(0)  # not sent, as in the thread
+    r = r.replace('<span class="truncate">' + LAST[1], fail + '<span class="truncate">' + LAST[1], 1)
+    _, j = row_span(s, s.find(f'data-href="{WEB_HREF}"'))
+    return s[:j] + r + s[j:]
+
+
+def addresses(s):
+    """Every WhatsApp row but the main one gets its own address."""
+    n = [-1]
+
+    def sub(m):
+        n[0] += 1
+        t = m.group(0)
+        if 'data-main' in t or WEB_HREF in t:
+            return t
+        return re.sub(r'data-href="[^"]*"', f'data-href="{CONV_HREF}?c={n[0]}"', t)
+    return re.sub(r'<div class="cci-row [^>]*>', sub, s)
+
+
 def row_menu():
     """One menu for every list row, opened from the row's options button (as in Wa.jsx)."""
     def it(act, ic, label, extra=''):
@@ -317,6 +367,7 @@ def style_list(s):
     s = avatar_colors(s)
     s = mark_unread(s, 'gamla4704', 2)
     s = web_row(s)
+    s = addresses(main_row(s))
     # 05/11/2026 -> 5 نوفمبر, with the full date on hover; a year other than the snapshot's stays
     s = re.sub(r'(<span class="text-\[12px\] shrink-0 text-\[var\(--wa-sub\)\]")>(\d\d)/(\d\d)/2026</span>',
                lambda m: f'{m.group(1)} title="{m.group(2)}/{m.group(3)}/2026">{int(m.group(2))} {MONTHS[int(m.group(3)) - 1]}</span>', s)
@@ -332,7 +383,7 @@ def style_list(s):
     s = re.sub(r'<div class="cci-rmenu" role="menu" aria-label="خيارات المحادثة".*?data-row-act="undo">تراجع</button></div>', '', s, flags=re.S)
     s = re.sub(r'<!--cci:list-->.*?<!--/cci:list-->', '', s, flags=re.S)
     s = s.replace('</body>', row_menu() + list_extras() + '</body>', 1)
-    return s.replace('</head>', HEAD + '</head>', 1)
+    return s
 
 
 # ------------------------------------------------------------------ open conversation
@@ -561,6 +612,11 @@ def web_thread():
     ])
 
 
+# a window with its side panel: what the button opens (the person icon already means "assigned to")
+PANEL = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+         'stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>')
+
+
 def header(kind, av, name, sub):
     who = popbox('who',
                  '<p class="cci-pop-h">من يرد على هذه المحادثة؟</p>'
@@ -624,13 +680,14 @@ def header(kind, av, name, sub):
         f'<button type="button" class="cci-who" data-cci-info="toggle" aria-expanded="true" title="معلومات جهة الاتصال">{av}'
         f'<span style="min-width:0"><b>{name}</b><small class="cci-sub">{sub}</small></span></button>'
         + pw(pill_who, who) + pw(pill_tr, transfer) +
-        '<span class="cci-vsep cci-hide-md"></span>'
+        '<span class="cci-hgrp">'
         f'<button type="button" class="cci-ib" data-act="search" aria-label="بحث في المحادثة" title="بحث في المحادثة">{icon("search")}</button>'
         + pw(f'<button type="button" class="cci-ib cci-hide-sm" data-pop="ai" aria-haspopup="menu" aria-expanded="false" aria-label="مساعد المحادثة" title="مساعد المحادثة">{icon("sparkles")}</button>', ai)
         + ('' if kind == 'web' else pw(f'<button type="button" class="cci-ib cci-hide-sm" data-pop="snooze" aria-haspopup="menu" aria-expanded="false" aria-label="تأجيل" title="تأجيل">{icon("clock")}</button>', snooze))
+        + '</span>'
         + f'<button type="button" class="cci-btn ghost cci-hide-md" data-act="close" title="إغلاق المحادثة">{icon("circle-check")}<span>إغلاق</span></button>'
         + pw(f'<button type="button" class="cci-ib" data-pop="more" aria-haspopup="menu" aria-expanded="false" aria-label="المزيد" title="المزيد">{icon("ellipsis-vertical")}</button>', more)
-        + f'<button type="button" class="cci-ib on" data-cci-info="toggle" aria-label="تفاصيل العميل" title="تفاصيل العميل">{icon("user-round")}</button>'
+        + f'<button type="button" class="cci-ib on" data-cci-info="toggle" aria-label="تفاصيل العميل" title="تفاصيل العميل">{PANEL}</button>'
         '</header>'
         '<div class="cci-find" hidden>'
         f'<label>{icon("search")}<input type="search" placeholder="ابحث في الرسائل" aria-label="ابحث في الرسائل"></label>'
@@ -883,7 +940,7 @@ def contact_secs(wa, web=False):
                kv('عميل منذ', '18 نوفمبر 2026' if web else '4 نوفمبر 2026')
                + kv('النوع', 'عائد' if web else 'جديد')
                + kv('المصدر', 'Google Ads' if web else 'واتساب')
-               + kv('تقييم العميل', f'<bdi dir="ltr">{"72" if web else "64"}/100</bdi>')
+               + kv('تقييم العميل', f'<span class="cci-gauge" aria-hidden="true"><i style="width:{72 if web else 64}%"></i></span><bdi dir="ltr" class="cci-score">{"72" if web else "64"}/100</bdi>')
                + kv('الفرصة', f'<span class="cci-gauge" aria-hidden="true"><i style="width:{gauge}%"></i></span>{gauge}%'))
     return (sec('قنوات التواصل', ch) + data
             + sec('وسوم المستخدم', f'<div class="cci-tags" data-utags>{tags}<button type="button" class="cci-tag add" data-utag-add>{icon("plus")}إضافة وسم</button></div>'))
@@ -905,7 +962,7 @@ def contact_tail(web=False):
         recent = rec('', 'message-circle', '#16A34A', '04/11/2026', 'مفتوحة', 'السلام عليكم', True) + rec('inbox__webchat.html', 'globe', '#0E7490', '29/10/2026', 'مغلقة', 'أبغى أعرف خدماتكم')
     notes = sec('ملاحظات على العميل',
                 '<textarea class="cci-input cci-cnote" rows="2" placeholder="ملاحظة يراها الفريق في كل محادثات هذا العميل…" aria-label="ملاحظة على العميل"></textarea>'
-                '<div style="text-align:end;margin-top:6px"><button type="button" class="cci-btn" style="height:32px" data-act="cnote" disabled>إضافة</button></div>'
+                '<div class="cci-cnote-a"><button type="button" class="cci-btn" style="height:32px" data-act="cnote" disabled>إضافة</button></div>'
                 f'<div class="cci-cnotes"><div class="cci-note"><header><b>سارة أحمد</b> · 01/12/2026<button type="button" data-cnote-rm aria-label="حذف">{icon("trash-2")}</button></header>يفضّل التواصل بعد العصر.</div></div>')
     return (notes + sec('المحادثات الأخيرة', f'<div class="cci-recs">{recent}</div>', open_=False)
             + sec('موافقات التواصل', kv('واتساب', wa_ok) + kv('الرسائل النصية', no) + kv('البريد الإلكتروني', no), open_=False))
@@ -919,7 +976,8 @@ def info_panel(wa):
         '<div class="cci-info-top"><b>تفاصيل العميل</b>'
         f'<button type="button" class="cci-ib cci-close" data-cci-info="close" aria-label="إغلاق">{icon("x")}</button>'
         f'<button type="button" class="cci-ib cci-collapse" data-cci-info="close" aria-label="طي اللوحة" title="طي اللوحة">{icon("chevrons-left")}</button></div>'
-        f'<div class="cci-id">{av}<div class="cci-id-t"><b>{NAME}</b><span class="ph" dir="ltr">{PHONE}</span></div>'
+        f'<div class="cci-id">{av}<div class="cci-id-t"><b>{NAME}</b><span class="ph"><bdi dir="ltr">{PHONE}</bdi><button type="button" data-act="copyphone" aria-label="نسخ الرقم" title="نسخ الرقم">{icon("copy")}</button></span>'
+        '<span class="cci-id-c"><em class="cci-hst cci-st-v">مفتوحة</em><span class="cci-via-v">المبيعات</span></span></div>'
         '<div class="cci-acts">'
         f'<a href="contacts.html">{icon("contact")}الملف</a>'
         f'<button type="button" data-pop-proxy="transfer">{icon("arrow-right-left")}تحويل</button>'
@@ -990,7 +1048,7 @@ def web_info(wa):
 def conversation(wa, kind='wa'):
     if kind == 'wa':
         av = f'<span class="cci-av" style="background:#EAF1FF;color:#2554C7">MA<span class="cci-chb">{wa}</span></span>'
-        sub = f'<span class="cci-dot"></span><span class="cci-sub-t">مفتوحة · عبر المبيعات</span>'
+        sub = f'<span class="cci-sub-t"><em class="cci-hst">مفتوحة</em>المبيعات</span>'
         banner = (
             f'<div class="cci-banner snz" role="status" data-show="snoozed" hidden>{icon("clock")}<p>مؤجلة حتى <b class="cci-snz-t">غداً 9:00 ص</b></p>'
             '<button type="button" class="cci-btn ghost" data-act="unsnooze">إلغاء التأجيل</button></div>'
@@ -1030,7 +1088,10 @@ def conversation(wa, kind='wa'):
             f'<button type="button" class="cci-tobottom" hidden aria-label="انزل لآخر رسالة">{icon("arrow-down")}<b hidden>0</b></button></div>'
             f'{foot}{composer(kind)}</section>'
             f'{info}<div class="cci-scrim" data-cci-info="close"></div>{viewer()}{msg_menu()}{modals(kind)}'
-            f'<div class="cci-toast" role="status" aria-live="polite" hidden></div></div>')
+            f'<div class="cci-toast" role="status" aria-live="polite" hidden></div></div><!--/cci:conv-->')
+
+
+END = 'رسالة جديدة</button></div></div></div>'  # the empty state's last words
 
 
 def build_conversation(s, kind='wa'):
@@ -1048,29 +1109,32 @@ def build_conversation(s, kind='wa'):
         start = s.rfind('<div class="cci-row ', 0, j)
         s = s[:start] + s[start:].replace('class="cci-row ', 'class="cci-row is-active ', 1).replace('role="link">', 'role="link" aria-current="page">', 1)
         a = s.find('<div class="flex-1 min-w-0 flex relative">')
-        end_marker = 'رسالة جديدة</button></div></div></div>'
-        b = s.find(end_marker, a)
-        return s[:a] + conversation(wa, kind) + s[b + len(end_marker):]
+        b = s.find(END, a)
+        return s[:a] + conversation(wa, kind) + s[b + len(END):]
 
-    # Mark the open conversation in the list and bring its preview up to date.
+    # Mark the open conversation in the list.
     i = s.find(f'<bdi>{NAME}</bdi>', s.find(f'data-href="{CONV_HREF}"'))
     start = s.rfind('<div class="cci-row ', 0, i)
     s = s[:start] + s[start:].replace('class="cci-row ', 'class="cci-row is-active ', 1).replace('role="link">', 'role="link" aria-current="page">', 1)
-    i = s.find(f'<bdi>{NAME}</bdi>', start)
-    s = s[:i] + re.sub(r'(<span class="text-\[12px\] shrink-0 text-\[var\(--wa-sub\)\]")[^>]*>[^<]*', r'\g<1>>10:42 ص', s[i:], count=1)
-    s = s[:i] + re.sub(r'(<span class="truncate">)[^<]*', r'\g<1>أهلاً أستاذ محمود، استلمنا الملف 👍', s[i:], count=1, flags=re.S)
-
     a = s.find('<div class="flex-1 min-w-0 flex relative">')
-    end_marker = 'رسالة جديدة</button></div></div></div>'
-    b = s.find(end_marker, a)
+    b = s.find(END, a)
     if a < 0 or b < 0:
         raise SystemExit('build_inbox: empty-state block not found')
-    return s[:a] + conversation(wa, kind) + s[b + len(end_marker):]
+    return s[:a] + conversation(wa, kind) + s[b + len(END):]
 
 
 if __name__ == '__main__':
     s = style_list(open(SRC, encoding='utf-8').read())
-    open(SRC, 'w', encoding='utf-8').write(s)
-    open(OUT, 'w', encoding='utf-8').write(build_conversation(s))
-    open(os.path.join(ROOT, WEB_HREF), 'w', encoding='utf-8').write(build_conversation(s, 'web'))
-    print('ok: inbox.html, inbox__conversation.html, inbox__webchat.html')
+    conv, web = build_conversation(s), build_conversation(s, 'web')
+    i = s.index('<div class="flex-1 min-w-0 flex relative">')
+    views = {'home': s[i:s.index(END, i) + len(END)]}
+    for key, page in (('wa', conv), ('web', web)):
+        i = page.index('<div class="cci-conv')
+        views[key] = page[i:page.index('<!--/cci:conv-->', i)]
+    with open(os.path.join(ROOT, 'assets', VIEWS), 'w', encoding='utf-8') as f:
+        f.write('/* Built by tools/build_inbox.py, do not edit: the conversation views cc-inbox.js switches between. */\n'
+                'window.CCI_VIEWS = ' + json.dumps(views, ensure_ascii=False) + ';\n')
+    h = head()
+    for path, page in ((SRC, s), (OUT, conv), (os.path.join(ROOT, WEB_HREF), web)):
+        open(path, 'w', encoding='utf-8').write(page.replace('</head>', h + '</head>', 1))
+    print('ok: inbox.html, inbox__conversation.html, inbox__webchat.html, assets/' + VIEWS)
