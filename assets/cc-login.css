@@ -1,25 +1,25 @@
 /* Sign-in page (login.html): password, second step, new device, first-time set-up and password reset. Driven by cc-login.js.
    Colours come from the app's own tokens, so the dark theme needs few extra rules. */
-.ccl { --id: #2B4470; --id-2: #1F3358; --id-soft: #EDF1F7; --pane: #E8EEF6; --bad: #A23B40; --ok: #1F7A5C; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: 100vh; background: var(--surface); color: var(--text); font-size: 15px; line-height: 1.7; }
+.ccl { --id: #2B4470; --id-2: #1F3358; --id-soft: #EDF1F7; --pane: #E8EEF6; --bad: #A23B40; --ok: #1F7A5C; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; background: var(--surface); color: var(--text); font-size: 15px; line-height: 1.7; }
 .dark .ccl { --id: #A9C2EC; --id-2: #C3D6F5; --id-soft: #1B2C4E; --pane: #101F3C; --bad: #F0959A; --ok: #7FD0B2; }
 .ccl *, .ccl *::before { box-sizing: border-box; } .ccl [hidden] { display: none !important; }
 .ccl svg { width: 18px; height: 18px; flex: none; }
 .ccl-main { display: flex; flex-direction: column; min-width: 0; }
 .ccl-top, .ccl-bot { display: flex; align-items: center; gap: 10px; padding: 24px 40px; } .ccl-top img { height: 38px; width: auto; } .ccl-top .sp { flex: 1; }
 .ccl .logo-d, .dark .ccl .logo-l { display: none; } .dark .ccl .logo-d { display: block; }
-.ccl-bot { flex-wrap: wrap; gap: 4px 20px; color: var(--muted); font-size: 13px; } .ccl-bot a { color: inherit; } .ccl-bot a:hover { color: var(--text); } .ccl-bot .sp { flex: 1; }
+.ccl-bot { flex-wrap: wrap; gap: 4px 20px; color: var(--muted); font-size: 13px; } .ccl-bot a { color: inherit; } .ccl-bot a:hover { color: var(--text); } 
 .ccl-sel { height: 38px; padding-block: 0; padding-inline: 12px 32px; border: 1px solid var(--line); border-radius: 10px; background-color: var(--surface); color: var(--text); font: inherit; font-size: 13px; }
-.ccl-ib { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--muted); cursor: pointer; } .ccl-ib:hover { background: var(--surface-2); color: var(--text); }
+.ccl-ib { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--muted); cursor: pointer; } .ccl-ib:hover { background: var(--surface-2); color: var(--text); } .ccl-ib.lang { width: auto; padding: 0 14px; color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; }
 .ccl-box { flex: 1; display: grid; place-items: center; padding: 24px; } .ccl-card { width: min(400px, 100%); }
 .ccl h1 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.35; } .ccl h1:focus { outline: 0; } .ccl-sub { margin: 8px 0 28px; color: var(--muted); } .ccl-sub b { color: var(--text); font-weight: 600; }
 .ccl-back { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 18px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; } .ccl-back:hover { color: var(--text); } [dir="ltr"] .ccl-back svg { transform: scaleX(-1); }
 .ccl-f { display: block; margin-bottom: 18px; } .ccl-l { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: 14px; font-weight: 600; }
 .ccl-in { position: relative; display: block; }
-.ccl-in input { width: 100%; height: 50px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; } .ccl-in input[dir="ltr"] { text-align: left; } .ccl-in input::placeholder { color: var(--muted); opacity: .7; }
+.ccl-in input { width: 100%; height: 52px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; } .ccl-in input[dir="ltr"] { text-align: left; } .ccl-in input::placeholder { color: var(--muted); opacity: .7; }
 .ccl-in input:hover { border-color: var(--muted); } .ccl-in input:focus { outline: 2px solid var(--id); outline-offset: 0; border-color: transparent; box-shadow: none; } .ccl-in input.bad { border-color: var(--bad); }
-.ccl-in.pw input { padding-inline-end: 50px; } .ccl-in.pw button { position: absolute; inset-block: 6px; inset-inline-end: 6px; border: 0; }
+.ccl-in.pw input { padding-inline-end: 50px; } .ccl-in.pw button { position: absolute; inset-block: 7px; inset-inline-end: 6px; border: 0; }
 .ccl-in input.code { height: 60px; padding: 0; text-align: center; font-size: 27px; font-weight: 600; letter-spacing: .38em; text-indent: .38em; font-variant-numeric: tabular-nums; } .ccl-in input.code.rec { font-size: 21px; letter-spacing: .12em; text-indent: .12em; }
-.ccl-btn { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; height: 50px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; } .ccl-btn:hover { background: var(--surface-2); }
+.ccl-btn { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; } .ccl-btn:hover { background: var(--surface-2); }
 .ccl-btn.pri { border-color: transparent; background: #2B4470; color: #fff; } .ccl-btn.pri:hover { background: #1F3358; } .dark .ccl-btn.pri { background: #3D5C94; } .dark .ccl-btn.pri:hover { background: #4A6BA8; } .ccl-btn:disabled { opacity: .5; cursor: default; }
 .ccl-btn + .ccl-btn { margin-top: 10px; }
 .ccl :is(button, a, select):focus-visible { outline: 2px solid var(--id); outline-offset: 2px; }
@@ -35,11 +35,38 @@
 .ccl-num { margin: 0 0 22px; padding: 22px; border-radius: 14px; background: var(--id-soft); text-align: center; } .ccl-num b { display: block; color: var(--id); font-size: 46px; line-height: 1.2; font-variant-numeric: tabular-nums; } .ccl-num small { color: var(--muted); font-size: 13.5px; }
 .ccl-rules { margin: -6px 0 20px; padding: 0; list-style: none; color: var(--muted); font-size: 13.5px; } .ccl-rules li { display: flex; align-items: center; gap: 8px; } .ccl-rules svg { width: 15px; height: 15px; opacity: .35; } .ccl-rules .ok { color: var(--ok); } .ccl-rules .ok svg { opacity: 1; }
 .ccl-side { display: flex; flex-direction: column; justify-content: center; margin: 14px; margin-inline-start: 0; padding: 56px; border-radius: 24px; background: var(--pane); }
-.ccl-side h2 { max-width: 12em; margin: 0 0 44px; font-size: 32px; font-weight: 700; line-height: 1.5; }
-.ccl-steps { margin: 0; padding: 0; list-style: none; } .ccl-steps li { position: relative; display: flex; gap: 18px; padding-bottom: 34px; } .ccl-steps li:last-child { padding-bottom: 0; }
+.ccl-side h2 { max-width: 12em; margin: 0 0 28px; font-size: 30px; font-weight: 700; line-height: 1.5; }
+.ccl-steps { margin: 0; padding: 0; list-style: none; } .ccl-steps li { position: relative; display: flex; gap: 18px; padding-bottom: 22px; } .ccl-steps li:last-child { padding-bottom: 0; }
 .ccl-steps li:not(:last-child)::before { content: ''; position: absolute; top: 44px; bottom: 0; inset-inline-start: 21px; width: 2px; background: color-mix(in srgb, var(--id) 22%, transparent); } .ccl-steps li.done:not(:last-child)::before { background: var(--id); }
 .ccl-steps i { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--surface); color: var(--id); } .ccl-steps :is(.on, .done) i { background: #2B4470; color: #fff; } .dark .ccl-steps :is(.on, .done) i { background: #3D5C94; }
 .ccl-steps b { display: block; font-size: 16px; font-weight: 600; } .ccl-steps small { display: block; max-width: 30em; color: var(--muted); font-size: 14px; line-height: 1.75; }
-.ccl-pre { display: flex; align-items: center; gap: 8px; }
-@media (max-width: 980px) { .ccl { grid-template-columns: minmax(0, 1fr); } .ccl-side { display: none; } }
-@media (max-width: 560px) { .ccl-top, .ccl-bot { padding: 16px 20px; } .ccl-box { padding: 16px 20px; place-items: start center; } .ccl h1 { font-size: 25px; } .ccl-qr { align-items: flex-start; gap: 14px; } .ccl-qr .q { width: 132px; } .ccl-bot .sp { display: none; } }
+.ccl-tool { padding: 18px 24px; border-top: 1px dashed var(--line); background: var(--bg); color: var(--muted); font-size: 13px; } .ccl-pre { display: flex; align-items: center; justify-content: center; gap: 10px; } .ccl-tool .ccl-sel { border: 1px solid var(--line); background-color: var(--surface); color: var(--text); }
+.dark .ccl-ck input:not(:checked) { background-color: var(--surface-2); } .dark .ccl-ck input { color: #3D5C94; } [dir="ltr"] .ccl-side h2 { max-width: 17em; }
+/* Code cells: the field itself lies on top, unseen. */
+.ccl-in.otp input.code { position: absolute; inset: 0; z-index: 1; height: 100%; font-size: 16px; letter-spacing: 0; text-indent: 0; opacity: 0; cursor: text; }
+.cells { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; } .cells i { display: grid; place-items: center; height: 60px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 25px; font-weight: 600; font-style: normal; font-variant-numeric: tabular-nums; }
+.otp input:hover ~ .cells i { border-color: var(--muted); } .otp input:focus ~ .cells .at { outline: 2px solid var(--id); border-color: transparent; } .otp input.bad ~ .cells i { border-color: var(--bad); }
+.ccl-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 22px; } .ccl-opt .ccl-ck { margin: 0; }
+.ccl-hint { margin: -10px 0 14px; color: var(--muted); font-size: 13.5px; } .ccl-hint:empty { display: none; }
+.ccl-me { display: flex; align-items: center; gap: 12px; margin: -6px 0 24px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; } .ccl-me i { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--id-soft); color: var(--id); font-style: normal; font-weight: 600; } .ccl-me bdi { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } [dir="rtl"] .ccl-me bdi { text-align: right; } .ccl-me .ccl-a { flex: none; font-size: 13.5px; }
+.ccl-btn.busy { cursor: progress; } .ccl-btn.busy::after { content: ''; width: 16px; height: 16px; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: ccl-turn .7s linear infinite; } .ccl-btn.pri.done { background: #1F7A5C; } @keyframes ccl-turn { to { transform: rotate(1turn); } }
+.ccl-qr .m { display: none; } .ccl-qr .ccl-a { margin-top: 6px; }
+/* A look at the inbox: own conversations open, a colleague's stays shut. */
+.ccl-show { max-width: 430px; margin: 0 0 34px; padding: 6px 18px; border-radius: 16px; background: var(--surface); box-shadow: 0 1px 2px rgb(11 27 58 / .05), 0 14px 34px -18px rgb(11 27 58 / .28); } .ccl-show p { margin: 0; padding: 10px 0; font-size: 13.5px; font-weight: 600; }
+.ccl-show div { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); } .ccl-show i { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--id-soft); color: var(--id); font-style: normal; font-weight: 600; } .ccl-show i svg { width: 16px; height: 16px; } .ccl-show span { flex: 1; min-width: 0; } .ccl-show b { display: block; font-size: 14px; font-weight: 600; line-height: 1.6; } .ccl-show small { display: block; color: var(--muted); font-size: 13px; line-height: 1.6; } .ccl-show em { align-self: flex-start; color: var(--muted); font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; } .ccl-show u { display: block; width: 110px; height: 9px; margin: 6px 0; border-radius: 5px; background: var(--surface-2); }
+.ccl-prog { display: none; }
+@media (max-height: 760px) { .ccl-show { display: none; } .ccl-side h2 { margin-bottom: 40px; } }
+@media (max-width: 1180px) { .ccl-side { padding: 40px; } .ccl-side h2 { font-size: 27px; } }
+/* Phone and tablet: the side panel's colour becomes the header, and the form is a sheet over it. */
+@media (max-width: 980px) {
+  .ccl { grid-template-columns: minmax(0, 1fr); background: var(--pane); } .ccl-side { display: none; } .ccl-top .ccl-ib { border-color: transparent; background: var(--surface); }
+  .ccl-prog { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px 12px; width: 100%; max-width: 448px; margin: 0 auto; padding: 4px 24px 22px; } .ccl-prog b { font-size: 15px; font-weight: 600; } .ccl-prog small { order: 1; color: var(--muted); font-size: 13px; } .ccl-prog span { order: 2; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .ccl-prog i { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--id) 20%, transparent); } .ccl-prog :is(.on, .done) { background: var(--id); }
+  .ccl-box { place-items: start center; padding: 32px 24px 20px; border-radius: 26px 26px 0 0; background: var(--surface); } .ccl-bot { justify-content: center; padding: 14px 24px calc(18px + env(safe-area-inset-bottom)); background: var(--surface); }
+}
+@media (min-width: 561px) and (max-width: 980px) { .ccl-box { padding-top: 64px; } }
+@media (max-width: 560px) {
+  .ccl-top { padding: 16px 20px; } .ccl-box { padding-inline: 20px; } .ccl-prog { padding-inline: 20px; } .ccl h1 { font-size: 25px; } .ccl-sub { margin-bottom: 24px; } .cells { gap: 7px; } .cells i { height: 56px; }
+  .ccl .ccl-ib { min-width: 44px; height: 44px; } .ccl-in.pw button { inset-block: 4px; inset-inline-end: 4px; } .ccl-opt .ccl-a, .ccl-row .ccl-a { min-height: 40px; }
+  .ccl-qr { display: block; } .ccl-qr .q, .ccl-qr p:not(.m) { display: none; } .ccl-qr .m { display: block; } .ccl-qr a.m { display: flex; margin: 14px 0; } .ccl-end { text-align: center; }
+}
+@media (prefers-reduced-motion: no-preference) { .ccl-card > * { animation: ccl-in .22s ease-out; } @keyframes ccl-in { from { opacity: 0; transform: translateY(6px); } } }
