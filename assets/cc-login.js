@@ -138,12 +138,12 @@
   window.addEventListener('hashchange', paint);
 
   var night = window.matchMedia('(prefers-color-scheme: dark)'), theme = ask.get('theme') || pref('ccTheme') || 'light', lang = ask.get('lang') || pref('ccLang') || 'ar';
-  function dark() { root.classList.toggle('dark', theme === 'dark' || (theme === 'auto' && night.matches)); document.querySelector('meta[name="theme-color"]').content = root.classList.contains('dark') ? '#101F3C' : '#E8EEF6'; }
+  function dark() { root.classList.toggle('dark', theme === 'dark' || (theme === 'auto' && night.matches)); document.querySelector('meta[name="theme-color"]').content = '#23427A'; }
   dark(); night.addEventListener('change', dark);
   document.querySelector('[data-theme-b]').addEventListener('click', function () { theme = root.classList.contains('dark') ? 'light' : 'dark'; pref('ccTheme', theme); dark(); });
   var ls = document.querySelector('#ccl-lang'); ls.innerHTML = lang === 'en' ? '<bdi>العربية</bdi>' : 'English'; ls.lang = lang === 'en' ? 'ar' : 'en';
   ls.addEventListener('click', function () { pref('ccLang', lang === 'en' ? 'ar' : 'en'); ask.delete('lang'); var q = ask.toString(); if (location.search === (q ? '?' + q : '')) location.reload(); else location.search = q; });
   document.querySelector('#ccl-pre').addEventListener('change', function () { go(this.value); });
   paint(true);
-  if (lang === 'en') { var en = document.createElement('script'); en.src = 'assets/cc-en.js?v=3b4a7840'; document.head.appendChild(en); }
+  if (lang === 'en') { var shot = document.querySelector('.ccl-shot img'); shot.src = shot.dataset.en; var en = document.createElement('script'); en.src = 'assets/cc-en.js?v=8602b40d'; document.head.appendChild(en); }
 })();
