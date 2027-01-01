@@ -11,6 +11,7 @@ Run from anywhere (safe to re-run):
   * settings__website-chat__sites.html: the empty state becomes a site card with
     «إعدادات الدردشة ومظهرها» and «كود التثبيت».
 """
+import hashlib
 import os
 import re
 
@@ -18,8 +19,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITES = os.path.join(ROOT, 'settings__website-chat__sites.html')
 WIDGET = os.path.join(ROOT, 'settings__website-chat__widget.html')
 
-HEAD = ('<!--ccw:head--><link rel="stylesheet" href="assets/cc-widget.css">'
-        '<script src="assets/cc-widget.js" defer></script><!--/ccw:head-->')
+def ver(name):
+    return f'assets/{name}?v=' + hashlib.md5(open(os.path.join(ROOT, 'assets', name), 'rb').read()).hexdigest()[:8]
+
+
+HEAD = (f'<!--ccw:head--><link rel="stylesheet" href="{ver("cc-widget.css")}"><link rel="stylesheet" href="{ver("cc-voice.css")}">'
+        f'<script src="{ver("cc-voice.js")}" defer></script><script src="{ver("cc-widget.js")}" defer></script><!--/ccw:head-->')
 
 MAIN_RE = re.compile(r'<main class="cw-app cw-shell[^"]*">.*?</main>', re.S)
 

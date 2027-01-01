@@ -1919,3 +1919,9 @@ html:not(.dark) .cci-row.is-active .cci-ld[data-k="wait"] { background: #fff; } 
 .cci-seep { margin: 12px 0 8px; padding: 16px; border: 1px solid var(--c-line); border-radius: 12px; } .cci-seep header { display: flex; align-items: center; gap: 10px; } .cci-seep header b, .cci-seep header small { display: block; } .cci-seep dl { margin: 12px 0 0; } .cci-seep dl div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--c-line-2); font-size: 13px; } .cci-seep dt { color: var(--c-muted); } .cci-seep dd { margin: 0; }
 @media (max-width: 560px) { .cci-form2 { grid-template-columns: 1fr; } }
 .cci-dlg .cci-form2 .cci-fld select { appearance: none; height: 40px; padding: 0 12px; padding-inline-end: 34px; line-height: 38px; font-weight: 500; background: var(--c-panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat left 12px center; } .cci-gm .cci-chks, .cci-gm .cci-cvs { flex: none; }
+
+/* the voice assistant in a conversation (cc-inbox-voice.js) */
+.cci-vinv { display: block; white-space: pre-line; }
+.cci-vinv a { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; margin-top: 8px; padding-top: 4px; border-top: 1px solid rgba(31, 42, 64, .12); font-size: 13.5px; font-weight: 700; color: var(--c-ink); text-decoration: none; }
+.cci-vinv a:hover { text-decoration: underline; } .cci-vinv svg { width: 16px; height: 16px; }
+.cci-vsim { cursor: pointer; }

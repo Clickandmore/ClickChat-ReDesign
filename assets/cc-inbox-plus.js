@@ -454,6 +454,7 @@
     var kit = { dialog: dialog, close: closeDialog, rowName: A.rowName, newClient: function (name) { var c = make(name, 0); c.code = 'C-' + (1490 + num(row)); c.branch = 'فرع الرياض'; return c; }, uniq: function (k) { return CVS.map(function (c) { return c[k]; }).filter(function (n, i, a) { return a.indexOf(n) === i; }); }, erp: ERP, stages: STAGES, cvs: CVS, me: A.me, agent: A.agent, esc: esc, ltr: ltr, ic: ic, sar: sar, client: client, cvById: cvById, cvCard: cvCard, dealText: dealText, billText: billText, left: left, moneyOk: moneyOk, compose: compose, book: book, repaint: repaint };
     var desk = wa ? window.CCI_DESK.conv(conv, row, X, kit) : null; kit.desk = desk;
     if (wa) window.CCI_AI.conv(conv, row, X, kit);
+    window.CCI_VOICE.conv(conv, row, X, kit, wa);
     function pane() {
       var s = ERP.show, cl = client(row);
       if (!ERP.on) return '<div class="cci-erp0">' + ic('plug-zap') + '<b>لم يُربط ClickERP بعد</b><p>بعد الربط تظهر هنا بيانات العميل وعقوده وفواتيره، وتُشارك السير الذاتية من المحادثة مباشرة.</p><button type="button" class="cci-btn" data-erp="link">خطوات الربط</button></div>';

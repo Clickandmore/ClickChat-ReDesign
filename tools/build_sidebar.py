@@ -81,6 +81,7 @@ NAV = [
          ('الذكاء الاصطناعي', [
              ('نظرة عامة', 'ai.html', 'sparkles'),
              ('روبوتات الدردشة', 'ai__chatbots.html', 'bot'),
+             ('المساعد الصوتي', 'ai__voice.html', 'mic'),
              ('قواعد المعرفة', 'ai__knowledge-bases.html', 'database'),
              ('مزوّدو AI', 'ai__providers.html', 'cpu'),
          ]),
@@ -178,7 +179,7 @@ PARENT = {
     'onboarding.html': 'dashboard.html',
 }
 
-SKIP = {'index.html', 'login.html'}
+SKIP = {'index.html', 'login.html', 'voice-call.html'}
 
 
 def icon(name, cls=''):

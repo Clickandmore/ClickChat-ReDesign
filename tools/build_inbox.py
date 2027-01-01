@@ -34,14 +34,14 @@ def ver(name):
 
 VIEWS = 'cc-inbox-views.js'
 JS_ICONS = ('x check check-check plus tag square-pen archive chevron-right copy plug-zap file-text reply send search star forward circle-alert '
-            'user-round user-plus contact clipboard-list external-link credit-card bot globe log-out bell play eye calendar hourglass house arrow-left-right').split()  # used by cc-inbox-plus.js
+            'user-round user-plus contact clipboard-list external-link mic credit-card bot globe log-out bell play eye calendar hourglass house arrow-left-right').split()  # used by cc-inbox-plus.js
 
 
 def head():
     return (f'<!--cci:head--><link rel="stylesheet" href="{ver("cc-inbox.css")}">'
             # opened at another conversation's address: keep the page's own one hidden until it is swapped
             '<script>if(/[?&]c=\\w/.test(location.search))document.documentElement.classList.add("cci-wait")</script>'
-            f'<script src="{ver(VIEWS)}" defer></script><script src="{ver("cc-inbox-desk.js")}" defer></script><script src="{ver("cc-inbox-ai.js")}" defer></script><script src="{ver("cc-inbox-plus.js")}" defer></script><script src="{ver("cc-inbox.js")}" defer></script><!--/cci:head-->')
+            f'<script src="{ver(VIEWS)}" defer></script><script src="{ver("cc-inbox-desk.js")}" defer></script><script src="{ver("cc-inbox-ai.js")}" defer></script><script src="{ver("cc-voice.js")}" defer></script><script src="{ver("cc-inbox-voice.js")}" defer></script><script src="{ver("cc-inbox-plus.js")}" defer></script><script src="{ver("cc-inbox.js")}" defer></script><!--/cci:head-->')
 
 
 # Avatar tints from the snapshot (rgb on a black label) -> palette tint + matching ink.
@@ -801,6 +801,7 @@ def composer(kind):
         att.append(f'<button type="button" role="menuitem" data-erp="deal"><span style="background:#EAF1FF;color:#2554C7">{icon("clipboard-list")}</span>حالة العقد</button>')
     else:
         att.append(f'<button type="button" role="menuitem" data-act="askphone"><span style="background:#E7F9F3;color:#087F62">{icon("smartphone")}</span>طلب رقم واتساب</button>')
+    att.append(f'<button type="button" role="menuitem" data-voice="invite"><span style="background:#EAF1FF;color:#2554C7">{icon("mic")}</span>مكالمة مع المساعد الصوتي</button>')
     qr = ''.join(f'<button type="button" class="cci-qr-i" role="option" data-text="{t}"><b dir="ltr">{k}</b><span><strong>{n}</strong><small>{t}</small></span></button>' for k, n, t in CANNED)
     emo = ''.join(f'<button type="button" aria-label="{e}">{e}</button>' for e in EMOJI)
     mic = (f'<button type="button" class="cci-send" aria-label="تسجيل رسالة صوتية">{icon("mic", "i-mic")}{icon("send", "i-send")}</button>' if kind == 'wa'

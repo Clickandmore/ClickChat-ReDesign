@@ -93,6 +93,9 @@
   }
 
   var saved = load();
+  /* the voice assistant has one store for all its places (cc-voice.js); only where it stands on this site is set here */
+  var V = window.CCV;
+  saved.voice = V.load();
   var S = clone(saved);
 
   function get(path) { return path.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, S); }
@@ -108,6 +111,7 @@
   var P = {
     code: '<path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/>',
     circle: '<circle cx="12" cy="12" r="10"/>',
+    voice: '<path d="M3 10v4"/><path d="M7.5 6v12"/><path d="M12 3v18"/><path d="M16.5 7v10"/><path d="M21 10v4"/>',
     chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
     window: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/>',
     form: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
@@ -163,7 +167,7 @@
     { label: 'التثبيت والظهور', items: [['install', 'كود التثبيت والنطاقات', 'code'], ['visibility', 'الظهور وقياس الزوار', 'eye']] },
     { label: 'المظهر', items: [['launcher', 'زر الدردشة', 'chat'], ['window', 'نافذة الدردشة', 'window']] },
     { label: 'المحادثة', items: [['forms', 'بيانات الزائر', 'form'], ['responses', 'الرسائل التلقائية', 'reply'], ['ratings', 'التقييم', 'star']] },
-    { label: 'المساعد الذكي', items: [['bot', 'المساعد وإكمال بيانات العميل', 'bot'], ['knowledge', 'قاعدة المعرفة', 'book'], ['faqs', 'الأسئلة المتكررة', 'help']] },
+    { label: 'المساعد الذكي', items: [['bot', 'المساعد وإكمال بيانات العميل', 'bot'], ['voice', 'المساعد الصوتي', 'voice'], ['knowledge', 'قاعدة المعرفة', 'book'], ['faqs', 'الأسئلة المتكررة', 'help']] },
     { label: 'الخصوصية والإعدادات', items: [['privacy', 'الخصوصية والموافقة', 'shield'], ['config', 'إعدادات عامة', 'gear']] }
   ];
   var TITLES = {}, ICONS = {};
@@ -177,12 +181,13 @@
     responses: 'رسائل تُرسل تلقائياً في مراحل المحادثة. اكتب % لإدراج متغير.',
     ratings: 'سؤال يظهر للزائر عند انتهاء المحادثة.',
     bot: 'يرد المساعد على الزائر من قاعدة المعرفة والأسئلة المتكررة، ويكمل بيانات العميل قبل تحويله إلى موظف.',
+    voice: 'زر يتحدث به الزائر صوتياً مع المساعد، بجانب زر الدردشة أو داخلها.',
     knowledge: 'الملفات والصفحات التي يجيب منها المساعد. لا يجيب المساعد إلا عمّا هو موجود هنا.',
     faqs: 'أسئلة وأجوبة جاهزة تظهر للزائر في الدردشة وفي تبويب المساعدة، ويستخدمها المساعد في إجاباته.',
     privacy: 'طريقة طلب موافقة الزائر، وما يُحفظ من بياناته، ومدة الاحتفاظ بها.',
     config: 'أوقات العمل، ومدة الانتظار، والإغلاق التلقائي، وتخصيصات متقدمة.'
   };
-  var VIEW_OF = { install: 'launcher', visibility: 'launcher', launcher: 'launcher', window: 'home', forms: 'form', responses: 'chat', ratings: 'rating', bot: 'chat', knowledge: 'chat', faqs: 'help', privacy: 'consent', config: 'chat' };
+  var VIEW_OF = { install: 'launcher', visibility: 'launcher', launcher: 'launcher', window: 'home', forms: 'form', responses: 'chat', ratings: 'rating', bot: 'chat', voice: 'launcher', knowledge: 'chat', faqs: 'help', privacy: 'consent', config: 'chat' };
 
   var page = (location.hash || '').slice(1);
   if (!TITLES[page]) page = 'launcher';
@@ -482,6 +487,16 @@
       note('جرّب المساعد في المعاينة: اكتب سؤالاً في خانة الرسالة، مثل «كم سعر المتجر؟».');
   };
 
+  B.voice = function () {
+    var v = S.voice;
+    return (v.on ? '' : note('المساعد الصوتي متوقف من <a href="ai__voice.html">صفحة إعداداته</a>، فلا يظهر على الموقع.', 'warn')) +
+      V.sitePlace(v, { card: card, row: row, toggle: toggle, input: input }, 'voice.') +
+      card('داخل نافذة الدردشة', '',
+        row('إتاحته في الدردشة', toggle('voice.places.chat.on', true)) + (v.places.chat.on ?
+          row('في الصفحة الرئيسية للدردشة', toggle('voice.places.chat.home')) + row('زر بجانب خانة الكتابة', toggle('voice.places.chat.composer')) : '')) +
+      card('بقية الإعدادات', 'الصوت والأسلوب وبيانات ClickERP والحدود مشتركة بين الموقع وواتساب.', '<a class="ccw-btn sm" href="ai__voice.html">' + I('ext') + 'إعدادات المساعد الصوتي</a>');
+  };
+
   var KIND = { file: ['file', 'ملف'], url: ['link', 'صفحة ويب'], text: ['text', 'نص'] };
   var STATUS = { ready: ['ok', 'جاهز'], indexing: ['busy', 'قيد المعالجة'], failed: ['bad', 'يحتاج مراجعة'] };
   B.knowledge = function () {
@@ -732,6 +747,7 @@
       '<h4>' + esc(W.title) + '</h4><p>' + esc(W.desc) + '</p></div><div class="pv-cards">' +
       (h.chat ? '<button type="button" class="pv-card pv-start" data-pv="chat"><div><b>' + (online || S.bot.on ? 'ابدأ محادثة' : 'اترك رسالتك') + '</b><small>' +
         (S.bot.on ? 'يرد المساعد فوراً، ويتوفر الموظفون ' + (online ? 'الآن' : 'في أوقات العمل') : online ? 'نرد عادةً خلال دقائق' : 'نحن خارج أوقات العمل الآن') + '</small></div><span class="pv-go" style="background:' + base(S.launcher.color) + '">' + I('send') + '</span></button>' : '') +
+      (S.voice.on && S.voice.places.chat.on && S.voice.places.chat.home ? '<button type="button" class="pv-card pv-start" data-vc-open><div><b>تحدث مع المساعد</b><small>مكالمة صوتية، يجيب فوراً</small></div><span class="pv-go" style="background:' + base(S.launcher.color) + '">' + I('voice') + '</span></button>' : '') +
       (h.faqs && S.faqs.inHome && faqs.length ? '<div class="pv-card"><div class="pv-search">' + I('search') + '<span>ابحث في الأسئلة المتكررة</span></div>' + faqs.map(function (f) {
         return '<button type="button" class="pv-faqrow" data-pv-ask="' + esc(f.q) + '"><span>' + esc(f.q) + '</span>' + I('back') + '</button>';
       }).join('') + '</div>' : '') +
@@ -771,7 +787,7 @@
     return '<div class="pv-chat">' + pvHeader(title, sub) + progress + '<div class="pv-body" data-pv-body>' + body + '</div>' +
       (bot && S.bot.handover.showButton && !convo.asking ? '<button type="button" class="pv-human" data-pv-human>' + I('headset') + 'التحدث إلى موظف</button>' : '') + waOk +
       '<form class="pv-comp" data-pv-form><input placeholder="' + ph + '" aria-label="رسالة تجريبية" data-pv-in' + (convo.asking === 'phone' ? ' inputmode="tel" dir="ltr"' : '') + '>' +
-      '<span class="pv-ci">' + I('clip') + '</span><span class="pv-ci">' + I('smile') + '</span><button type="submit" class="pv-send" style="background:' + col + '" aria-label="إرسال">' + I('send') + '</button></form>' +
+      (S.voice.on && S.voice.places.chat.on && S.voice.places.chat.composer ? '<button type="button" class="ccv-mic" data-vc-open aria-label="التحدث مع المساعد" title="التحدث مع المساعد">' + I('voice') + '</button>' : '') + '<span class="pv-ci">' + I('clip') + '</span><span class="pv-ci">' + I('smile') + '</span><button type="submit" class="pv-send" style="background:' + col + '" aria-label="إرسال">' + I('send') + '</button></form>' +
       '<p class="pv-pw">مدعوم من ClickChat' + (S.privacy.policyUrl ? ' · <span>سياسة الخصوصية</span>' : '') + '</p></div>';
   }
 
@@ -822,7 +838,8 @@
     var open = view !== 'launcher';
     var msg = !L.hideMessage && !open && L.style === 'coin' ?
       '<div class="pv-bubble"><span class="pv-bav" style="background:' + paint(L.color) + '">ن</span><div><b>نورة · كليك آند مور</b><span>' + esc(L.message) + '</span></div><button type="button" class="pv-bx" aria-label="إغلاق الرسالة" data-pv="launcher">' + I('x') + '</button></div>' : '';
-    return msg + lbtn(open ? 'open' : !online ? 'offline' : msg ? 'unread' : 'closed');
+    var btn = lbtn(open ? 'open' : !online ? 'offline' : msg ? 'unread' : 'closed');
+    return open ? btn : msg + V.dock(S.voice, btn, paint(L.color), online, glyph(L.icon));
   }
 
   /* what the hidden mode records, shown only in the preview */
@@ -840,6 +857,9 @@
       (ev.length ? '<ul>' + ev.map(function (e) { return '<li>' + I(e[0]) + '<span>' + e[1] + '</span><time>' + e[2] + '</time></li>'; }).join('') + '</ul>' : '<p>اختر ما يُقاس من قسم «قياس الزوار».</p>') + '</div>';
   }
 
+  /* a voice call in the preview: kept while the page around it is redrawn */
+  var voiceCall = null;
+  function dropCall() { if (voiceCall) { voiceCall.destroy(); voiceCall = null; } }
   function renderPreview() {
     var box = root.querySelector('[data-pv-stage]');
     if (!box) return;
@@ -848,7 +868,7 @@
     var side = mobile ? L.mside : L.side, x = mobile ? L.mx : L.x, y = mobile ? L.my : L.y;
     var path = L.visibility === 'pages' && L.rules.mode === 'show' && L.rules.paths[0] ? L.rules.paths[0].replace(/\*$/, '') : '';
     var hiddenMode = L.visibility === 'hidden', actionMode = L.visibility === 'action'; // action: a button of the site itself opens the chat
-    var panel = { launcher: '', home: pvHome(), chat: pvChat(), form: pvForm(), help: pvHelp(), rating: pvRating(), consent: pvConsent() }[view];
+    var panel = { launcher: '', home: pvHome(), chat: pvChat(), form: pvForm(), help: pvHelp(), rating: pvRating(), consent: pvConsent(), voice: '<div class="ccv-slot" data-slot></div>' }[view];
     if (S.install.hideMobile && mobile && !actionMode) panel = '';
     var dock = 'style="' + (side === 'right' ? 'right' : 'left') + ':' + Math.round(x * 0.7) + 'px;bottom:' + Math.round(y * 0.7) + 'px"';
     var size = mobile ? 'full' : S.window.size;
@@ -860,6 +880,12 @@
         '<div class="pv-dock ' + side + '" ' + dock + '>' + (panel ? '<div class="pv-panel ' + size + '">' + panel + '</div>' : '') + (panel && size === 'full' ? '' : launcher()) + '</div>') +
       (actionMode && view === 'launcher' ? '<button type="button" class="pv-actbtn" data-pv="home">الدعم الفني</button>' : '') +
       (hiddenMode && view === 'launcher' ? trackPanel() : '');
+    var vs = box.querySelector('[data-slot]');
+    if (!vs) dropCall();
+    else {
+      if (!voiceCall) voiceCall = V.call(document.createElement('div'), { S: V.clone(S.voice), color: base(L.color), from: 'site', onType: function () { view = 'chat'; renderPreview(); }, onClose: function () { view = 'launcher'; renderPreview(); } });
+      vs.appendChild(voiceCall.el);
+    }
     var b = box.querySelector('[data-pv-body]');
     if (b) b.scrollTop = b.scrollHeight;
     root.querySelectorAll('[data-view]').forEach(function (el) { el.setAttribute('aria-selected', String(el.getAttribute('data-view') === view)); });
@@ -910,6 +936,7 @@
   }
   function changed(re, keepConvo) {
     if (!keepConvo) convo = null;
+    dropCall();
     if (re) renderBody();
     else if (page === 'launcher') {
       var sh = root.querySelector('[data-lshow]');
@@ -956,6 +983,8 @@
     var t = e.target.closest('button, a, [data-drop]');
     if (!t || !root.contains(t)) return;
 
+    if (t.closest('.vc')) return;
+    if (t.hasAttribute('data-vc-open')) { dropCall(); view = 'voice'; renderPreview(); return; }
     if (t.hasAttribute('data-go')) { e.preventDefault(); go(t.getAttribute('data-go')); return; }
     if (t.hasAttribute('data-view')) { view = t.getAttribute('data-view'); renderPreview(); return; }
     if (t.hasAttribute('data-device')) { device = t.getAttribute('data-device'); t.parentNode.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-checked', String(b === t)); }); renderPreview(); return; }
@@ -979,6 +1008,7 @@
     switch (act) {
       case 'save':
         saved = clone(S);
+        V.save(S.voice);
         try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (err) { /* private mode */ }
         renderSave(); toast('حُفظت التغييرات. تظهر في موقعك خلال دقيقة.');
         break;
