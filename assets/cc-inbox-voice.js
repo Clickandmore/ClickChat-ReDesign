@@ -17,13 +17,14 @@
     /** Who may be invited: the chat assistant takes over writing, the voice assistant gets a call link. */
     function radio(l) { return [].filter.call(el.querySelectorAll('.cci-pop [role="menuitemradio"]'), function (b) { return b.getAttribute('data-label') === l; })[0]; }
     function callOn(S) { return S.on && (wa ? S.places.wa.on : S.places.chat.on && S.places.chat.offer); }
+    function qr() { return wa && K.qr(); } // linked by QR: the link is written in the text
     function now() { return new Date().toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' }); }
     function place(n) { var sc = el.querySelector('.cci-scroll'), ty = sc.querySelector('.cci-typing'); while (ty && ty.parentNode !== sc) ty = ty.parentNode; sc.insertBefore(n, ty); sc.scrollTop = sc.scrollHeight; } // above «typing…»
     function close(v, t) { var b = v.bub && v.bub.querySelector('a.vci-b'); if (b) { b.removeAttribute('href'); b.setAttribute('aria-disabled', 'true'); b.textContent = t; } }
     /** What the customer gets, and under it the team's own card that follows the call to its end. */
     function bubble(text, o) {
       var S = V.load();
-      X.append('out', (o.tpl ? '<span class="cci-tplb">قالب · دعوة إلى مكالمة</span>' : o.bot ? '<span class="cci-from bot">المساعد الذكي</span>' : '') + V.invite(S, { text: text, topic: o.topic, wa: wa, href: 'voice-call.html?from=' + (wa ? 'wa' : 'chat') + '&c=' + encodeURIComponent(key) }));
+      X.append('out', (o.tpl ? '<span class="cci-tplb">قالب · دعوة إلى مكالمة</span>' : o.bot ? '<span class="cci-from bot">المساعد الذكي</span>' : '') + V.invite(S, { text: text, topic: o.topic, wa: wa, qr: qr(), href: 'voice-call.html?from=' + (wa ? 'wa' : 'chat') + '&c=' + encodeURIComponent(key) }));
       var all = el.querySelectorAll('.vci'); return all[all.length - 1];
     }
     function send(text, o) {
@@ -70,7 +71,7 @@
       K.dialog({
         title: 'دعوة المساعد إلى المحادثة', sub: wa ? 'العميل على واتساب، ولا يحتاج إلى تثبيت أي تطبيق' : 'الزائر على الموقع',
         body: '<div class="cci-vways">' + (bot ? opt('text', 'bot', 'يرد كتابةً هنا', his ? 'المساعد يرد في هذه المحادثة الآن' : 'يتولى الرد بدلاً منك في المحادثة نفسها', his) : '') +
-          opt('call', 'mic', 'مكالمة صوتية', on ? (wa ? 'تصل العميل رسالة فيها زر يفتح المكالمة في المتصفح' : 'تظهر للزائر بطاقة يضغطها ليتحدث') : 'متوقفة، وتُفعّل من إعدادات المساعد الصوتي', !on) + '</div><div data-form></div>',
+          opt('call', 'mic', 'مكالمة صوتية', on ? (wa ? 'تصل العميل رسالة فيها ' + (qr() ? 'رابط' : 'زر') + ' يفتح المكالمة في المتصفح، ثم يعود إلى المحادثة' : 'تظهر للزائر بطاقة يضغطها ليتحدث') : 'متوقفة، وتُفعّل من إعدادات المساعد الصوتي', !on) + '</div><div data-form></div>',
         foot: (on ? '' : '<a class="cci-btn ghost" href="ai__voice.html#places">إعدادات المساعد الصوتي</a>') + '<button type="button" class="cci-btn ghost" data-x>إلغاء</button><button type="button" class="cci-btn" data-go></button>',
         on: function (m) {
           var form = m.querySelector('[data-form]'), go = m.querySelector('[data-go]');

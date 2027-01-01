@@ -57,6 +57,8 @@
     shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+    copy: '<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
+    out: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
     redo: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'
   };
   function I(n, cls) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="' + (cls || 'vc-i') + '" aria-hidden="true">' + P[n] + '</svg>'; }
@@ -122,9 +124,9 @@
         '<p>' + esc(S.privacy.consent) + '</p><ul><li>' + I('mic') + 'سيطلب المتصفح إذن استخدام الميكروفون</li><li>' + I('shield') + 'لا تذكر رقم الهوية أو رمز التحقق بصوتك</li></ul></div>' +
         '<footer class="vc-f col"><button type="button" class="vc-b pri" data-v="go">' + I('mic') + 'موافق، ابدأ المكالمة</button><button type="button" class="vc-b" data-v="type">' + esc(o.typeLabel || 'المتابعة كتابةً') + '</button></footer>';
     }
-    function notice(title, body, again) {
+    function notice(title, body, again, extra) {
       el.innerHTML = head('مساعد آلي', false) + '<div class="vc-c"><span class="vc-big">' + I('alert') + '</span><h2>' + title + '</h2><p>' + body + '</p></div><footer class="vc-f col">' +
-        (again ? '<button type="button" class="vc-b pri" data-v="go">' + again + '</button>' : '') + '<button type="button" class="vc-b' + (again ? '' : ' pri') + '" data-v="type">' + esc(o.typeLabel || 'المتابعة كتابةً') + '</button></footer>';
+        (extra || '') + (again ? '<button type="button" class="vc-b pri" data-v="go">' + again + '</button>' : '') + '<button type="button" class="vc-b' + (again || extra ? '' : ' pri') + '" data-v="type">' + esc(o.typeLabel || 'المتابعة كتابةً') + '</button></footer>';
     }
     function start() {
       el.innerHTML = head('مساعد آلي', true) + '<div class="vc-top"><div class="vc-wave" aria-hidden="true">' + bars() + '</div><p class="vc-st" role="status"></p></div>' +
@@ -237,6 +239,7 @@
       if (q) { if (muted) { line('sys', 'الميكروفون مكتوم، ولن يسمعك المساعد'); return; } heard(ASK.filter(function (a) { return a.k === q; })[0]); }
       else if (b.hasAttribute('data-rate')) { b.parentNode.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); rec.useful = b.textContent; }
       else if (v === 'go') start();
+      else if (v === 'copy') { if (navigator.clipboard) navigator.clipboard.writeText(new URL('voice-call.html', location.href).href).catch(function () {}); b.innerHTML = I('check') + 'نُسخ الرابط'; }
       else if (v === 'again') { secs = 0; rec = { from: o.from, secs: 0, lines: [], tools: [], topics: [], verified: false, callback: null }; muted = false; start(); }
       else if (v === 'end') finish();
       else if (v === 'mute') { muted = !muted; b.setAttribute('aria-pressed', String(muted)); b.innerHTML = I(muted ? 'micOff' : 'mic') + '<span>' + (muted ? 'إلغاء الكتم' : 'كتم') + '</span>'; if (state === 'listen') set('listen'); }
@@ -244,6 +247,7 @@
       else if (v === 'type' || v === 'close') { stop(); rec.why = rec.why || (v === 'type' ? 'تابع العميل كتابةً' : 'أغلق العميل النافذة'); seal(); (v === 'type' ? o.onType || o.onClose : o.onClose || o.onType || function () {})(rec); }
     }
     if (o.view === 'denied') notice('لا يمكن استخدام الميكروفون', 'اسمح باستخدام الميكروفون من إعدادات المتصفح ثم أعد المحاولة، أو تابع كتابةً.', 'إعادة المحاولة');
+    else if (o.view === 'inapp') notice('افتح الصفحة في المتصفح', 'لا يعمل الميكروفون داخل هذه النافذة. انسخ الرابط والصقه في Safari أو Chrome، ثم ابدأ المكالمة.', '', '<button type="button" class="vc-b pri" data-v="copy">' + I('copy') + 'نسخ الرابط</button>');
     else if (o.view === 'full') notice('المساعد الصوتي غير متاح الآن', 'يمكنك متابعة المحادثة كتابةً، وسنرد عليك.', '');
     else consent();
     return { el: el, destroy: function () { alive = false; stop(); el.removeEventListener('click', onClick); } };
@@ -282,11 +286,21 @@
   var HOURS = { 1: 'ساعة واحدة', 24: '24 ساعة', 72: '3 أيام' };
   function topics(S) { var t = S.inv.topics.split(/[,،\n]/).map(function (x) { return x.trim(); }).filter(Boolean); return t.length ? t : ['استفسار عام']; }
   function valid(S) { return HOURS[S.places.wa.hours] + (S.places.wa.once ? '، ولمكالمة واحدة' : ''); }
+  function mins(S) { return 'حتى ' + S.limits.max + (S.limits.max > 2 && S.limits.max < 11 ? ' دقائق' : ' دقيقة'); }
+  /** In WhatsApp its own look applies: bold title, plain lines, grey footer, and a button under the message.
+      A number linked by QR has no dependable buttons (o.qr), so the link itself is written in the text. */
+  function waInvite(S, o) {
+    var t = o.href ? ['<a class="vci-b', '" href="' + esc(o.href) + '" target="_blank" rel="noopener">', '</a>'] : ['<button type="button" class="vci-b', '" data-vc-open>', '</button>'];
+    return '<span class="vci wa"><b class="vci-h">' + esc(S.inv.title) + '</b> <span class="vci-m">' + esc(o.text) + (S.inv.details ? '\n' + (o.topic ? '\nالموضوع: ' + esc(o.topic) : '') + '\nالمدة: ' + mins(S) : '') + '</span>' +
+      (o.qr ? '<span class="vci-u">' + esc(S.inv.btn) + ':</span>' + t[0] + ' link' + t[1] + '<bdi dir="ltr">https://clickandmore.sa/v/8K2F4</bdi>' + t[2] : '') +
+      (S.inv.details ? '<span class="vci-n">الرابط صالح ' + valid(S) + '</span>' : '') + (o.qr ? '' : t[0] + t[1] + I('out') + esc(S.inv.btn) + t[2]) + '</span>';
+  }
   function invite(S, o) {
     function r(a, b) { return '<span><i>' + a + '</i>' + esc(b) + '</span>'; }
+    if (o.wa) return waInvite(S, o);
     var b = I('voice') + esc(S.inv.btn);
     return '<span class="vci"><span class="vci-t"><span>' + I('voice') + '</span>' + esc(S.inv.title) + '</span> <span class="vci-m">' + esc(o.text) + '</span>' +
-      (S.inv.details ? '<span class="vci-d">' + (o.topic ? r('الموضوع', o.topic) : '') + r('المدة', 'حتى ' + S.limits.max + (S.limits.max > 2 && S.limits.max < 11 ? ' دقائق' : ' دقيقة')) + (o.wa ? r('الرابط', 'صالح ' + valid(S)) : '') + '</span>' : '') +
+      (S.inv.details ? '<span class="vci-d">' + (o.topic ? r('الموضوع', o.topic) : '') + r('المدة', mins(S)) + '</span>' : '') +
       (o.href ? '<a class="vci-b" href="' + esc(o.href) + '" target="_blank" rel="noopener">' + b + '</a>' : '<button type="button" class="vci-b" data-vc-open>' + b + '</button>') + '</span>';
   }
   function after(S, r) { return r.callback ? 'شكراً لتحدثكم معنا. سجّلنا طلبكم، وسيتصل بكم أحد موظفينا. الموعد: ' + r.callback.when + '.' : S.inv.afterMsg; }

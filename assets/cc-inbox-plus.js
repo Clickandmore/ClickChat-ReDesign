@@ -473,7 +473,7 @@
       else compose(k === 'bill' ? billText(d) : dealText(d));
     }
     conv.cciErpAct = erpAct;
-    var kit = { dialog: dialog, close: closeDialog, rowName: A.rowName, newClient: function (name) { var c = make(name, 0); c.code = 'C-' + (1490 + num(row)); c.branch = 'فرع الرياض'; return c; }, uniq: function (k) { return CVS.map(function (c) { return c[k]; }).filter(function (n, i, a) { return a.indexOf(n) === i; }); }, erp: ERP, stages: STAGES, cvs: CVS, me: A.me, agent: A.agent, esc: esc, ltr: ltr, ic: ic, sar: sar, client: function (r) { return ERP.st === 'ok' ? client(r) : undefined; }, cvById: cvById, cvCard: cvCard, dealText: dealText, billText: billText, left: left, moneyOk: moneyOk, compose: compose, book: book, repaint: repaint };
+    var kit = { qr: function () { return !!(A.rowNum(row) || {}).qr; }, dialog: dialog, close: closeDialog, rowName: A.rowName, newClient: function (name) { var c = make(name, 0); c.code = 'C-' + (1490 + num(row)); c.branch = 'فرع الرياض'; return c; }, uniq: function (k) { return CVS.map(function (c) { return c[k]; }).filter(function (n, i, a) { return a.indexOf(n) === i; }); }, erp: ERP, stages: STAGES, cvs: CVS, me: A.me, agent: A.agent, esc: esc, ltr: ltr, ic: ic, sar: sar, client: function (r) { return ERP.st === 'ok' ? client(r) : undefined; }, cvById: cvById, cvCard: cvCard, dealText: dealText, billText: billText, left: left, moneyOk: moneyOk, compose: compose, book: book, repaint: repaint };
     var desk = wa ? window.CCI_DESK.conv(conv, row, X, kit) : null; kit.desk = desk;
     if (wa) window.CCI_AI.conv(conv, row, X, kit);
     window.CCI_VOICE.conv(conv, row, X, kit, wa);
